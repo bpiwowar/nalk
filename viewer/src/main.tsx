@@ -38,9 +38,12 @@ const widgets: Record<string, Widget> = {
 };
 
 // kind: "todo" (red, 🚧) or "check" (#to-check: amber, 👀)
-function TodoNote({ note, kind }: { note: string; kind?: string }) {
+function TodoNote({ note, kind, given }: { note: string; kind?: string; given?: boolean }) {
   const check = kind === "check";
   const dev = document.body.dataset.dev === "true";
+  // dev server: the default note ("to check", "work in progress") would
+  // repeat the slide's type badge, top right (slide-types.ts)
+  if (dev && given === false) return null;
   const color = check ? "#a35a00" : "#cc0000";
   return (
     <div style={{ display: "flex", justifyContent: "flex-end" }}>

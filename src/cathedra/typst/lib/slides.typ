@@ -907,7 +907,7 @@
 // M); in print (PDF, handout), no note: the type only (`make outline`, W).
 // Compiled with `--input todo=0` (what the students get: the production
 // site, its PDFs), nothing at all: no note, no type.
-#let _work-note(kind, icon, color, fill, note) = {
+#let _work-note(kind, icon, color, fill, note, given: true) = {
   if not show-work { return }
   slide-type(kind)
   if is-web {
@@ -915,7 +915,9 @@
       "todo-note",
       width: 14cm,
       height: 1.2em,
-      props: (note: plain(note), kind: kind),
+      // `given`: false for the default note, which the dev server leaves
+      // out (its badge of the slide's types already says it)
+      props: (note: plain(note), kind: kind, given: given),
     ))
   }
 }
@@ -927,7 +929,7 @@
 /// handout.
 #let todo(..note) = {
   let n = note.pos().at(0, default: [work in progress])
-  _work-note("todo", "🚧", rgb("#cc0000"), rgb("#fff0f0"), n)
+  _work-note("todo", "🚧", rgb("#cc0000"), rgb("#fff0f0"), n, given: note.pos().len() > 0)
 }
 
 /// To check: a slide written (or rewritten) that its author has not yet
@@ -935,7 +937,7 @@
 /// (same `--input todo=0`, same M on the web). The note can be empty.
 #let to-check(..note) = {
   let n = note.pos().at(0, default: [to check])
-  _work-note("check", "👀", rgb("#a35a00"), rgb("#fff6e0"), n)
+  _work-note("check", "👀", rgb("#a35a00"), rgb("#fff6e0"), n, given: note.pos().len() > 0)
 }
 
 /// Full reference(s), small, at the end of a slide. Each is a bib key
@@ -950,7 +952,9 @@
 /// option), else to the DOI, else to the URL. An identifier not in the .bib
 /// shows as a link, and, when cathedra compiles, marks the slide `check`
 /// (with ZOTERO, `cathedra sync` fetches it from Zotero into the .bib). In a
-/// `context`.
+/// `context`. `above` is the space before (0.9em, in the slide's text size):
+/// `#reference(above: 0.2em, …)` for a slide whose content already ends with
+/// some space.
 #let dev = sys.inputs.at("dev", default: "0") == "1"
 #let ref-url(key) = {
   let l = course-data.get().ref-links.at(str(key), default: (:))
@@ -1044,11 +1048,11 @@
   if x.key != none { cite(x.key, form: "full") } else if x.url != none { link(x.url, x.shown) } else { x.shown }
 }
 
-#let reference(..keys) = {
+#let reference(above: 0.9em, ..keys) = {
   // what the deck's list of references collects (`references-list`):
   // outside the `context`, so that the template sees it in the deck's body
   [#metadata(keys.pos())<reference-src>]
-  block(above: 0.9em, text(size: 0.55em, fill: ref-color, style: "italic", context {
+  block(above: if above == 0 { 0pt } else { above }, text(size: 0.55em, fill: ref-color, style: "italic", context {
     let data = course-data.get()
     for k in keys.pos() {
       let x = _ref-resolve(k, data)
