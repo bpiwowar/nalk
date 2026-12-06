@@ -20,7 +20,8 @@ import { Sources, SvgObject } from "./engine-widgets";
 import { loadSvgManifest, mountSvgPage, unmountSvgPage } from "./svg-pages";
 import { initTiming, isReceiver } from "./timing";
 import { initSpeaker } from "./speaker";
-import { applyShown, flash, initSlideTypes, initTodoMask, isPresenting, isTodoMasked, removeHidden, setDeckTypesClick, showDeckTypes, showSlideType, toggleTodoMask, typesOf } from "./slide-types";
+import { showNotesBadge } from "./notes-badge";
+import { applyShown, flash, initSlideTypes, initTodoMask, isPresenting, isTodoMasked, removeHidden, setDeckTypesClick, setWhyLookup, showDeckTypes, showSlideType, toggleTodoMask, typesOf } from "./slide-types";
 
 showLoading();
 
@@ -214,6 +215,8 @@ deck.on("ready", (e: any) => renderAround(e.currentSlide));
 deck.on("slidechanged", (e: any) => renderAround(e.currentSlide));
 // authoring mode: the current slide's types, top right (slide-types.ts)
 for (const ev of ["ready", "slidechanged"]) deck.on(ev, (e: any) => showSlideType(e.currentSlide));
+// the dev builds: an icon on the slides with speaker notes (notes-badge.ts)
+for (const ev of ["ready", "slidechanged"]) deck.on(ev, (e: any) => showNotesBadge(e.currentSlide));
 deck.on("overviewshown", showOverview);
 deck.on("overviewhidden", hideOverview);
 for (const ev of ["fragmentshown", "fragmenthidden", "slidechanged", "ready"]) deck.on(ev, updateWidgets);
@@ -229,10 +232,14 @@ let outlineIndex = index(outline);
 // presentation mode's icons: every slide type of the deck, shown or not
 const deckTypes = () => showDeckTypes([...new Set(outlineIndex.order.flatMap((n) => typesOf(n as any)))]);
 deckTypes();
+// the badge's hover: why the slide has its types (slide-types.ts)
+setWhyLookup((g) => outlineIndex.order.filter((n) => n.g === g).flatMap((n) => n.why ?? []));
+showSlideType(deck.getCurrentSlide());
 const setOutline = (o: Outline) => {
   outline = o;
   outlineIndex = index(o);
   deckTypes();
+  showSlideType(deck.getCurrentSlide());
 };
 
 /** Show leaf slide `g` (at fragment `f`). */
@@ -436,6 +443,7 @@ async function applyUpdate(msg: Extract<DevMsg, { type: "update" }>) {
     deck.sync();
     goTo(target, f);
     showSlideType(deck.getCurrentSlide());
+    showNotesBadge(deck.getCurrentSlide());
   } else {
     // Same structure: the mounted pages take their new SVG (a page whose
     // hash did not change is left as it is; the others are mounted lazily)

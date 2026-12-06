@@ -292,6 +292,10 @@
 /// them on the slide with `slide-type-marks()`.
 #let slide-type(..names) = [#metadata(names.pos())<slide-type>]
 
+/// Why the slide has the type `kind` (a string): shown on hover over its
+/// badge in the dev server (`#to-check`'s note, a reference not in the .bib).
+#let slide-type-why(kind, why) = [#metadata((why: kind, text: why))<slide-type-why>]
+
 /// The time this slide took when it was given on `date` ("YYYY-MM-DD"):
 /// `duration` as "4m30s". Several per slide (one per time it was given);
 /// written by `cathedra timing apply` from the times recorded while
@@ -910,6 +914,8 @@
 #let _work-note(kind, icon, color, fill, note, given: true) = {
   if not show-work { return }
   slide-type(kind)
+  // the reason on hover: the note, else the mark itself
+  slide-type-why(kind, if given { plain(note) } else if kind == "check" { "#to-check" } else { "#" + kind })
   if is-web {
     place(top + right, dy: -1.2em, float: false, interactive(
       "todo-note",
@@ -1061,6 +1067,7 @@
         // to check (`generated`: the .bib's ids are known)
         if x.key == none and generated and show-work {
           slide-type("check")
+          slide-type-why("check", "reference not in the bibliography: " + x.shown)
           // the note on the web only (not in a PDF or a handout)
           if is-web {
             h(0.4em)

@@ -296,22 +296,48 @@ def fetch(
         return _fetch(bib, src, items, missing)
 
 
+def _in_bib(r: dict, keys: set, known: set, titles: set) -> bool:
+    """Whether the cited reference `r` is in the .bib (its key, an
+    identifier, else its title), or has nothing to look it up by."""
+    title, _ = title_part(r["text"])
+    return bool(
+        (r["key"] and r["key"] in keys)
+        or (r["ident"] and r["ident"] in known)
+        or (not r["key"] and not r["ident"] and norm_title(title) in titles)
+        or not (r["ident"] or title)
+    )
+
+
+def _bib_index(text: str) -> tuple[set, set, set]:
+    """The keys, identifiers and (normalised) titles of a .bib."""
+    return (
+        {k for k, _ in entries(text)},
+        {i for _, c in entries(text) for i in entry_ids(c)},
+        {norm_title(detex(bfield(c, "title") or "")) for _, c in entries(text)},
+    )
+
+
+def written(r: dict) -> str:
+    """A cited reference as written in the sources."""
+    return r["raw"] or r["text"] or f"<{r['key']}>"
+
+
+def unresolved(bib: str, src: pathlib.Path) -> list[str]:
+    """The references cited in the sources and missing from the .bib, as
+    written (no Zotero lookup)."""
+    keys, known, titles = _bib_index(pathlib.Path(bib).read_text())
+    return [written(r) for r in cited(src) if not _in_bib(r, keys, known, titles)]
+
+
 def _fetch(bib: str, src: pathlib.Path, items: dict, missing: set[str] | None) -> int:
     path = pathlib.Path(bib)
     text = path.read_text()
-    known = {i for _, c in entries(text) for i in entry_ids(c)}
-    keys = {k for k, _ in entries(text)}
-    titles = {norm_title(detex(bfield(c, "title") or "")) for _, c in entries(text)}
+    keys, known, titles = _bib_index(text)
     added = []
     for r in cited(src):
-        title, year = title_part(r["text"])
-        if (
-            (r["key"] and r["key"] in keys)
-            or (r["ident"] and r["ident"] in known)
-            or (not r["key"] and not r["ident"] and norm_title(title) in titles)
-            or not (r["ident"] or title)
-        ):
+        if _in_bib(r, keys, known, titles):
             continue
+        title, year = title_part(r["text"])
         written = r["raw"] or r["text"] or f"<{r['key']}>"
         if missing is not None and written in missing:
             continue

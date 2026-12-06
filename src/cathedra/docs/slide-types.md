@@ -12,6 +12,12 @@ outline and the structure browser show a badge, and the slide a small grey
 icon at the top right (a type with no icon shows as its name; `todo` has
 its own note, below).
 
+In the dev server, hovering a type in the badges at the top right of the
+window tells why the slide has it: the note of a `#todo` / `#to-check` (else
+the mark itself), a `#reference` not in the bibliography (which marks the
+slide `check`). A template or a module gives its own reason with
+`#slide-type-why("check", "…")`, next to its `#slide-type`.
+
 The template draws the icons: `academic` puts `#slide-type-marks()` at the
 right of its header, and its `slide-types:` option changes them: `none`
 hides them, a function of the types (an array of strings) draws its own:

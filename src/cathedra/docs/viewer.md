@@ -55,6 +55,19 @@ In the dev server, an `#img(…, origin: "zotero://…")` and the icon of a
 reference's text, or *figure* and the item key), even when there is one,
 to pick with ↑ ↓ / 1–9 and Enter: Zotero opens only on that choice.
 
+With the course's ZOTERO option, **Z** also lists (⚠) the references cited in
+the course and not in the .bib, and a *Recheck Zotero* row (or **R**): the
+dev server looks them up in Zotero again (a reference not found is otherwise
+not looked up again until the server restarts: add it to Zotero, then
+recheck), appends those found to the .bib and rebuilds the deck.
+
+## Speaker notes (📝)
+
+A slide with speaker notes (Touying's `#speaker-note[…]`) shows a 📝 *notes*
+button at the top left of the window, in every build but the production
+site (which has no notes at all): a click shows them under it. They are
+also in the speaker view (**S**). **M** hides the button, as the work marks.
+
 ## Presentation mode (M, dev server)
 
 In the dev server, **M** switches between authoring and presenting (the

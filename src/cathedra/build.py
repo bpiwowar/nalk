@@ -168,13 +168,23 @@ class BuildResult:
     outline: bool = False
 
 
+def _without_notes(node: dict) -> dict:
+    """The outline without the speaker notes (Touying's), for the students."""
+    out = {k: v for k, v in node.items() if k != "notes"}
+    if "children" in node:
+        out["children"] = [_without_notes(c) for c in node["children"]]
+    return out
+
+
 class DeckBuild:
     """The web deck of `deck` into `<out>/<deck id>/`.
 
     `dev`: a deck for its author (E / shift-E open the sources, references
     link to Zotero, the help H); `serve`: for the dev server (annotation
     boxes, the outline's absolute paths); `notes=False`: without the
-    `#todo` / `#to-check` notes (`--input todo=0`), for the students."""
+    `#todo` / `#to-check` notes (`--input todo=0`) nor the speaker notes
+    (Touying's `#speaker-note`: not in the HTML, not in the outline), for
+    the students."""
 
     def __init__(
         self,
@@ -194,6 +204,7 @@ class DeckBuild:
         inputs = {"target": "web"}
         if self.dev:
             inputs["dev"] = "1"
+        self.notes = notes
         if not notes:
             inputs["todo"] = "0"
         self.inputs = inputs
@@ -300,7 +311,10 @@ class DeckBuild:
             if not cur and g not in level_of:
                 cur.append("main")
         outline_json = json_dump(
-            {**outline, "root": str(self.course.root) if self.dev else None}
+            {
+                **(outline if self.notes else _without_notes(outline)),
+                "root": str(self.course.root) if self.dev else None,
+            }
         )
         widgets = meta["interactive"]
         if self.serve:
@@ -405,9 +419,13 @@ class DeckBuild:
             if n.get("kind") != "slide":
                 continue
             secs, measured = outline_mod.slide_time(n, rate)
+            # Touying's notes (`cathedra-note`: the dev builds show an icon on
+            # the slides that have some); none for the students
             parts = [
-                "<p>" + html.escape(x).replace("\n", "<br>") + "</p>"
-                for x in n.get("notes") or []
+                '<p class="cathedra-note">'
+                + html.escape(x).replace("\n", "<br>")
+                + "</p>"
+                for x in (n.get("notes") or [] if self.notes else [])
             ]
             if measured:
                 line = [

@@ -44,7 +44,7 @@ OUTLINE_VERSION = 3
 
 # the labels of the structure query, in document order
 SELECTOR = (
-    "selector(<page-marker>).or(<synopsis>).or(<module-meta>).or(<slide-type>)"
+    "selector(<page-marker>).or(<synopsis>).or(<module-meta>).or(<slide-type>).or(<slide-type-why>)"
     ".or(<timing>).or(<time-target>).or(<pdfpc>)"
 )
 STRUCTURE_EXPR = f"query({SELECTOR}).map(x => x.value)"
@@ -360,12 +360,17 @@ def deck_structure(  # noqa: C901
     # #target: the time to spend on the next (sub)section, seconds
     pending_target: int | None = None
     pending_types: list[str] = []
+    # #slide-type-why: (type, why) of the next slide
+    pending_why: list[dict] = []
     # #timing (timing.py) and Touying's speaker notes, of the next slide
     pending_timings: list[dict] = []
     pending_notes: list[str] = []
     seen: set[str] = set()
 
     def add_pending(node: dict) -> None:
+        for w in pending_why:
+            if w not in node.setdefault("why", []):
+                node["why"].append(w)
         for t in pending_timings:
             if t not in node.setdefault("timings", []):
                 node["timings"].append(t)
@@ -380,6 +385,9 @@ def deck_structure(  # noqa: C901
                     pending_types.append(t)
             continue
         if not isinstance(x, dict):
+            continue
+        if "why" in x:
+            pending_why.append({"type": x["why"], "text": str(x.get("text") or "")})
             continue
         if "t" in x:  # Touying's pdfpc data: only the notes
             if x.get("t") == "Note" and str(x.get("v") or "").strip():
@@ -409,7 +417,7 @@ def deck_structure(  # noqa: C901
                         prev["types"].append(t)
                 add_pending(prev)
             pending_types = []
-            pending_timings, pending_notes = [], []
+            pending_timings, pending_notes, pending_why = [], [], []
             continue
         seen.add(key)
         src = locate(x)
@@ -465,7 +473,7 @@ def deck_structure(  # noqa: C901
             (subsection or section or outline)["children"].append(node)
             state["prev"] = node
         pending_types = []
-        pending_timings, pending_notes = [], []
+        pending_timings, pending_notes, pending_why = [], [], []
 
     outline["lang"] = markers[0].get("lang") if markers else None
     details: dict = {}

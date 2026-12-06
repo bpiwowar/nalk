@@ -79,7 +79,8 @@ are never typed by hand.
   in a PDF, can be the `origin:` of an `#img`. The picture Zotero rendered is
   copied into the course, and the image keeps a link back to the annotation.
 - **Z** in the dev server lists the Zotero items of the slide's references
-  and figures (a picker, even for one), and opens the one picked.
+  and figures (a picker, even for one), and opens the one picked; with
+  ZOTERO, also the references not in the .bib, and a recheck in Zotero.
 
 ## Without cathedra
 

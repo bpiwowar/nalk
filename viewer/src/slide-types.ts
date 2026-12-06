@@ -99,6 +99,7 @@ body[data-dev="true"]:not(.presenting) #deck-types:not(:empty) { display: flex; 
 #slide-type { position: fixed; right: 10px; top: 8px; z-index: 3400; display: none; gap: 6px;
   font: 600 16px/1.4 system-ui, sans-serif; pointer-events: none; }
 body[data-dev="true"]:not(.presenting) #slide-type:not(:empty) { display: flex; }
+#slide-type span.why { pointer-events: auto; cursor: help; }
 #slide-type span { padding: 3px 10px; border-radius: 14px; color: #fff; background: #555;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
 #slide-type .main { background: rgb(80 80 90 / 0.35); font-weight: 400; }
@@ -246,6 +247,12 @@ export function flash(message: string) {
 
 /** Authoring mode (dev server): the types of the current slide, prominent in
  *  the top-right corner (title and section pages: none). */
+let whyOf: (g: number) => { type: string; text: string }[] = () => [];
+/** Where the reasons of a slide's types come from (main.tsx: the outline). */
+export function setWhyLookup(fn: (g: number) => { type: string; text: string }[]) {
+  whyOf = fn;
+}
+
 export function showSlideType(section: HTMLElement | null | undefined) {
   if (!isDev()) return;
   let el = document.getElementById("slide-type");
@@ -262,6 +269,12 @@ export function showSlideType(section: HTMLElement | null | undefined) {
       const span = document.createElement("span");
       span.className = x;
       span.textContent = `${SLIDE_TYPES[x]?.icon ?? "•"} ${typeName(x)}`;
+      // hover: why the slide has the type (a note, a reference not in the .bib)
+      const why = section ? whyOf(Number(section.dataset.g)).filter((w) => w.type === x && w.text) : [];
+      if (why.length) {
+        span.title = [...new Set(why.map((w) => w.text))].join("\n");
+        span.classList.add("why");
+      }
       return span;
     }),
   );

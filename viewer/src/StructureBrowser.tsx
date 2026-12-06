@@ -15,6 +15,9 @@ export type Node = {
   src: Src | null;
   chain: Src[];
   types: string[];
+  // why it has a type (#slide-type-why: a #to-check note, a reference not
+  // in the .bib), shown on hover over its badge
+  why?: { type: string; text: string }[];
   synopsis?: string | null;
   children: Node[];
 };

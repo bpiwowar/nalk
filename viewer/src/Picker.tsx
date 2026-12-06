@@ -19,6 +19,8 @@ export function Picker(props: {
   onClose: () => void;
   empty?: string;
   help?: string;
+  // keys of the whole list, whatever the row (e.g. R: recheck, in Z)
+  keys?: Record<string, () => void>;
 }) {
   const { title, items, onPick, onClose } = props;
   const [sel, setSel] = React.useState(0);
@@ -34,6 +36,7 @@ export function Picker(props: {
     else if (e.key === "ArrowUp") setSel((i) => Math.max(0, i - 1));
     else if (e.key === "Enter" && items[sel]) onPick(sel);
     else if (n >= 1 && n <= Math.min(9, items.length)) onPick(n - 1);
+    else if (props.keys?.[e.key.toLowerCase()]) props.keys[e.key.toLowerCase()]();
     else {
       const a = items[sel]?.actions?.find((a) => a.key && a.key.toLowerCase() === e.key.toLowerCase());
       if (!a) return;

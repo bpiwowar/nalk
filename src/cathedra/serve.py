@@ -35,7 +35,7 @@ from pathlib import Path
 from aiohttp import web
 from watchfiles import awatch
 
-from . import images, sync, timing
+from . import images, sync, timing, zotero
 from .build import DeckBuild, warn
 from .paths import DOCS, TYPST, Course, wip_active, wip_gate
 
@@ -139,6 +139,38 @@ class DevServer:
         self.send({"type": "option", "overflow": on})
         asyncio.create_task(self.rebuild())
         return web.json_response({"overflow": on})
+
+    def _zotero_state(self) -> dict:
+        assert self.zotero_bib
+        return {
+            "zotero": zotero.available(),
+            "missing": sync.unresolved(self.zotero_bib, self.course.src),
+        }
+
+    async def zotero_get(self, request: web.Request) -> web.Response:
+        """Z in the viewer: the references cited and not in the .bib, and
+        whether Zotero is running. `{"off": true}` without ZOTERO."""
+        if not self.zotero_bib:
+            return web.json_response({"off": True})
+        return web.json_response(await asyncio.to_thread(self._zotero_state))
+
+    async def zotero_recheck(self, request: web.Request) -> web.Response:
+        """Z, recheck: look the missing references up in Zotero again (those
+        not found before too: added to Zotero since), then rebuild if any
+        was added to the .bib. `{"added": n, "missing": […], "zotero": bool}`."""
+        if not self.zotero_bib:
+            return web.json_response({"off": True})
+        self.not_in_zotero.clear()
+        try:
+            added = await asyncio.to_thread(
+                sync.fetch_new, self.zotero_bib, self.course.src, self.not_in_zotero
+            )
+            state = await asyncio.to_thread(self._zotero_state)
+        except Exception as e:  # the viewer shows the message
+            return web.json_response({"error": repr(e)}, status=500)
+        if added:
+            asyncio.create_task(self.rebuild())
+        return web.json_response({"added": added, **state})
 
     async def timing_probe(self, request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "deck": self.deck.id})
@@ -309,6 +341,8 @@ async def _serve(server: DevServer, port: int | None, socket: str | None) -> Non
     app.router.add_post("/option", server.option)
     app.router.add_get("/goto", server.goto)
     app.router.add_get("/timing", server.timing_probe)
+    app.router.add_get("/zotero", server.zotero_get)
+    app.router.add_post("/zotero", server.zotero_recheck)
     app.router.add_post("/timing", server.timing)
     app.router.add_get("/{path:.*}", server.static)
     runner = web.AppRunner(app, handle_signals=False, shutdown_timeout=0.5)

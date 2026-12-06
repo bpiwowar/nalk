@@ -297,17 +297,52 @@ function markOverflows() {
 }
 
 // ------------------------------------------------------------------- Z
-export function openZotero() {
+type ZoteroState = { off?: boolean; zotero?: boolean; missing?: string[]; added?: number; error?: string };
+
+/** The references cited and not in the .bib, from the dev server (GET or,
+ *  to look them up in Zotero again, POST zotero: serve.py). */
+async function zoteroState(recheck = false): Promise<ZoteroState> {
+  try {
+    const res = await fetch("zotero", { method: recheck ? "POST" : "GET" });
+    return await res.json();
+  } catch (e) {
+    return { error: String(e) };
+  }
+}
+
+/** Looks the missing references up in Zotero again (added to Zotero since
+ *  they were first looked up); the deck is rebuilt if any was found. */
+async function recheckZotero() {
+  ctx.closePanel();
+  ctx.flash(t("zotero.checking"));
+  const r = await zoteroState(true);
+  if (r.error) return ctx.flash(t("zotero.failed", { error: r.error }));
+  const left = r.missing?.length ?? 0;
+  if (!r.zotero) ctx.flash(t("zotero.notRunning"));
+  else if (r.added) ctx.flash(t("zotero.added", { n: r.added, left }));
+  else ctx.flash(t("zotero.noneFound", { left }));
+}
+
+/** Z: the slide's Zotero items, then the references of the course not in
+ *  the .bib (with ZOTERO) and a row to look them up in Zotero again. */
+export async function openZotero() {
   if (!ctx.outline().root) return ctx.flash(t("zotero.devOnly"));
   const links = slideZoteroLinks(ctx.deck.getCurrentSlide());
-  if (!links.length) return ctx.flash(t("zotero.none"));
-  // always the picker, even for one item: Z never opens Zotero unasked
+  const state = await zoteroState();
+  const missing = state.off || state.error ? [] : state.missing ?? [];
+  if (!links.length && !missing.length) return ctx.flash(t("zotero.none"));
   ctx.openPanel(
     <Picker
       title={t("zotero.pick")}
-      help={t("zotero.help")}
-      items={links.map((l) => ({ label: l.label }))}
+      help={missing.length ? t("zotero.helpRecheck") : t("zotero.help")}
+      items={[
+        ...links.map((l) => ({ label: l.label })),
+        ...missing.map((m) => ({ label: `⚠ ${m}`, detail: t("zotero.notInBib") })),
+        ...(missing.length ? [{ label: `↻ ${t("zotero.recheck")}`, detail: state.zotero === false ? t("zotero.notRunning") : "" }] : []),
+      ]}
+      keys={missing.length ? { r: () => void recheckZotero() } : undefined}
       onPick={(i) => {
+        if (i >= links.length) return void recheckZotero();
         ctx.closePanel();
         ctx.openApp(links[i].href);
       }}
