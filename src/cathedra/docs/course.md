@@ -93,6 +93,8 @@ With the `ZOTERO` option, `cathedra sync` also keeps `lib/zotero.json`, the
 author's own Zotero items (see [citations](citations.md)): gitignore it too
 (`lib/` as a whole, or `lib/refs-links.json`, `lib/zotero.json` and
 `lib/zotero-sources.json`).
+So is `timings.jsonl`, the slide times recorded while presenting (see
+[timing](timing.md)).
 
 Everything `slides.typ` defines (and Touying's `#pause`, `#only`…) comes
 along. See [templates](templates.md) for the options.

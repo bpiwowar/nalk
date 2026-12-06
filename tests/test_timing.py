@@ -201,7 +201,7 @@ def test_deck_timings(course, course_dir):
     # its 25 min shared by its 3 slides in proportion: 2 min estimated,
     # 3 min measured, 2 min estimated
     assert steps["plan"] == 1500 * 180 / 420
-    assert '<aside class="notes"><p>Say hello</p>' in skeleton
+    assert '<aside class="notes"><p class="cathedra-note">Say hello</p>' in skeleton
     assert "2025-01-10: 3m00s" in skeleton
 
     hello = next(n for n in _slides(deck.outline) if n["title"] == "Hello")

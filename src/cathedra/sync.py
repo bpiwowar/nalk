@@ -38,12 +38,10 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
-import hashlib
 import json
 import pathlib
 import re
 import sys
-import tempfile
 
 from . import zotero
 
@@ -274,10 +272,10 @@ def cited(src: pathlib.Path) -> list[dict]:
 def _locked(bib: str):
     """One fetch at a time on the .bib (the dev servers fetch on each save,
     `make` too): the second reads the .bib once the first has appended."""
-    # in the temp directory: nothing for the course to ignore
-    h = hashlib.sha1(str(pathlib.Path(bib).resolve()).encode()).hexdigest()[:16]
-    lock = pathlib.Path(tempfile.gettempdir()) / f"cathedra-bib-{h}.lock"
-    with lock.open("w") as f:
+    # the .bib itself is locked: a lock file in the temp directory was not
+    # shared by processes with another $TMPDIR (started from a launcher,
+    # not the terminal), which then appended the same entries twice
+    with open(bib, "a") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         try:
             yield
@@ -351,12 +349,17 @@ def _fetch(bib: str, src: pathlib.Path, items: dict, missing: set[str] | None) -
                 missing.add(written)
             continue
         key = re.match(r"@\w+\{([^,\s]+),", entry).group(1)
-        if key in keys:
+        if key in keys or set(entry_ids(entry)) & known:
             print(
-                f"reference {written}: Zotero gives the key {key}, already in "
-                f"{bib} for another entry: cite it as <{key}>, or fix it in Zotero",
+                f"reference {written}: Zotero gives {key}, whose key or "
+                f"identifier is already in {bib}: cite it as <{key}>, or fix "
+                "it in Zotero (one item per work, with the identifier cited)",
                 file=sys.stderr,
             )
+            # not looked up again on each change (a Zotero lookup takes
+            # seconds): until a recheck (Z in the dev server)
+            if missing is not None:
+                missing.add(written)
             continue
         keys.add(key)
         known.update(entry_ids(entry))

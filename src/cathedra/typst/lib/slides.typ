@@ -705,15 +705,42 @@
 /// `layout` or a CeTZ canvas), and `#steps("a", "b")` to name steps.
 /// In a handout, a slide's only page is its last step: the largest of
 /// `#steps(n)` and the steps its step functions use.
+/// In a `context`: the page markers of slide `s` (one per page). The slide
+/// of a marker is read from its place (`counter.at`), not from its value:
+/// the value is computed in a `context`, so it is right one layout pass
+/// later than the place, and a step function (`frag`) depending on it would
+/// know its step a pass later: with what follows from it (the deck's list of
+/// sources, the citations in it), one pass too many for Typst's five. The
+/// markers are in document order, their slides increasing: found by
+/// bisection.
+#let _slide-markers(s) = {
+  let ms = query(<page-marker>)
+  let slide(i) = utils.slide-counter.at(ms.at(i).location()).first()
+  // the first marker whose slide is >= t
+  let lower(t) = {
+    let (lo, hi) = (0, ms.len())
+    while lo < hi {
+      let mid = calc.div-euclid(lo + hi, 2)
+      if slide(mid) < t { lo = mid + 1 } else { hi = mid }
+    }
+    lo
+  }
+  ms.slice(lower(s), lower(s + 1))
+}
+
+/// In a `context`: the metadata labelled `lab` on slide `s`, the slide read
+/// from their place (as `_slide-markers`, a pass before their value).
+#let _on-slide(lab, s) = query(lab).filter(m => utils.slide-counter.at(m.location()).first() == s)
+
 #let current-step() = {
   let s = utils.slide-counter.get().first()
   if is-handout {
-    let ns = query(<slide-steps>).filter(m => m.value.slide == s).map(m => m.value.n)
-    ns += query(<step-ref>).filter(m => m.value.slide == s).map(m => m.value.n)
+    let ns = _on-slide(<slide-steps>, s).map(m => m.value.n)
+    ns += _on-slide(<step-ref>, s).map(m => m.value.n)
     return calc.max(1, ..ns)
   }
-  let first = query(<page-marker>).find(m => m.value.slide == s)
-  if first == none { 1 } else { here().page() - first.location().page() + 1 }
+  let ms = _slide-markers(s)
+  if ms == () { 1 } else { here().page() - ms.first().location().page() + 1 }
 }
 /// Records that the current slide uses step(s) `ns` (numbers, already
 /// resolved from names), in the `context` of a step function `fn`: for the
@@ -728,7 +755,7 @@
     [#metadata((slide: s, n: n))<step-ref>]
     return
   }
-  let pages = query(<page-marker>).filter(m => m.value.slide == s and m.value.kind == "slide").len()
+  let pages = _slide-markers(s).filter(m => m.value.kind == "slide").len()
   if pages > 0 and n > pages {
     panic(
       fn + ": step " + str(n) + " is never reached, slide " + str(s) + " has " + str(pages)
@@ -758,7 +785,7 @@
 #let step-no(name) = {
   if type(name) == int { return name }
   let s = utils.slide-counter.get().first()
-  let m = query(<slide-steps>).find(m => m.value.slide == s)
+  let m = _on-slide(<slide-steps>, s).at(0, default: none)
   let names = if m == none { () } else { m.value.at("names", default: ()) }
   let i = names.position(x => x == name)
   if i == none {
@@ -1282,7 +1309,10 @@
     if rs.all(x => x.key != r.key) { rs.push(r) }
   }
   // the images of the page's sources (web: `#img`'s corners), in order
-  let corners = query(<source-box>).filter(m => m.value.page == p).map(m => m.value)
+  let corners = query(<source-box>).filter(m => m.location().page() == p).map(m => {
+    let at = m.location().position()
+    (..m.value, x: at.x / 1pt, y: at.y / 1pt)
+  })
   let tls = corners.filter(c => c.which == "tl")
   let brs = corners.filter(c => c.which == "br")
   let boxes = tls.zip(brs).map(((a, b)) => (key: _source-resolve(a.src).key, box: (a.x, a.y, b.x - a.x, b.y - a.y)))
@@ -1459,7 +1489,7 @@
         .filter(m => m.location().page() == p)
         .len()
       [#metadata((slide: s, i: i))<step-figure>]
-      let n = query(<page-marker>).filter(m => m.value.slide == s and m.value.kind == "slide").len()
+      let n = _slide-markers(s).filter(m => m.value.kind == "slide").len()
       // the size recorded with the same steps: in the first layout passes,
       // the steps are not known yet (n = 0), and a size recorded then is
       // not that of every step. Measured here instead (as on the first
@@ -1633,13 +1663,10 @@
   if origin != none and dev { body = link(origin, body) }
   // on the web, the image's corners: the ⓒ list of the page highlights it
   if src != none and is-web {
-    let corner(which) = context [#metadata((
-        which: which,
-        src: src,
-        page: here().page(),
-        x: here().position().x / 1pt,
-        y: here().position().y / 1pt,
-      ))<source-box>]
+    // plain metadata, its place read by `sources-mark` (`location()`): a
+    // `context` with `here()` would take one more layout pass to know it,
+    // and the ⓒ of a step shown later (`#frag(only: true)`) one too many
+    let corner(which) = [#metadata((which: which, src: src))<source-box>]
     body = box({
       place(top + left, corner("tl"))
       body

@@ -30,7 +30,8 @@ The server appends each event to **`timings.jsonl`** in the course
 directory, with the time and what identifies the slide at that moment: its
 file, the line and text of its heading, its title and its id. The log is
 append-only and written under a lock, because each deck of `serve-course` has
-its own server process. Commit it: it is the record.
+its own server process. Keep it out of git (gitignore it): what is kept
+is what `make timing-apply` writes into the slides.
 
 ## Writing the times into the slides
 
