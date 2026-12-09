@@ -38,6 +38,7 @@ const en: Table = {
   "type.optional": "optional",
   "type.practical": "practical",
   "type.details": "in detail",
+  "type.references": "references",
   // help (H)
   "help.home": "Home",
   "help.back": "Back",
@@ -171,6 +172,7 @@ const fr: Table = {
   "type.optional": "optionnel",
   "type.practical": "TP",
   "type.details": "complément",
+  "type.references": "références",
   "help.home": "Accueil",
   "help.back": "Retour",
   "help.search": "Rechercher (/)",

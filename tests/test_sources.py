@@ -260,3 +260,31 @@ def test_sources_slide_with_nested_images(course, course_dir):
         assert comp.ok, comp.diagnostics
         titles = [h["body"].get("text") for h in comp.query("heading", None)]
         assert "Sources" in titles, titles
+
+
+def test_sources_slides_not_timed(course, course_dir):
+    """The lists of references and of sources have the type `references`:
+    they do not count in the deck's time."""
+    from cathedra.outline import compile_outlines, is_timed, plan, stats
+
+    _deck(course_dir)
+    deck = course_dir / "lectures/demo/sources.typ"
+    [(_, outline)] = compile_outlines(course, [{"id": "demo", "file": deck}])
+
+    slides = []
+
+    def walk(n):
+        if n.get("kind") == "slide":
+            slides.append(n)
+        for c in n.get("children") or []:
+            walk(c)
+
+    walk(outline)
+    lists = [s for s in slides if s["title"] in ("References", "Sources")]
+    assert {s["title"] for s in lists} == {"References", "Sources"}
+    for s in slides:
+        assert ("references" in s["types"]) == (s in lists), s
+        assert is_timed(s) == (s not in lists), s
+    talk = len(slides) - len(lists)
+    assert stats(outline)["timed"] == talk
+    assert plan(outline, 2)["seconds"] == talk * 120

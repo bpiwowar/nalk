@@ -8,6 +8,10 @@
 ```
 
 Types: `todo` 🚧 (work in progress), `check` 👀 (to check), `optional` ◇, `practical` 💻. The
+engine sets two more: `details` 🔍 (the [in detail](details.md) appendix)
+and `references` 📚 (the lists of references and of sources at the end of
+the deck). `practical`, `details` and `references` slides do not count in
+the deck's time (see [timing](timing.md)). The
 outline and the structure browser show a badge, and the slide a small grey
 icon at the top right (a type with no icon shows as its name; `todo` has
 its own note, below).

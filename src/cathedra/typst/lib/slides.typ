@@ -321,13 +321,14 @@
 )
 
 /// The default display of a slide's types: a small grey icon for each
-/// (`todo` and `check` left out: `#todo` / `#to-check` draw their own note).
+/// (`todo` and `check` left out: `#todo` / `#to-check` draw their own note;
+/// `references` too: the lists of references and sources say what they are).
 /// -> content
 #let slide-type-badge(
   /// The slide's types, in order, without duplicates. -> array
   types,
 ) = {
-  let shown = types.filter(t => t not in ("todo", "check"))
+  let shown = types.filter(t => t not in ("todo", "check", "references"))
   set text(size: 0.9em, fill: muted)
   shown
     .map(t => if t in slide-type-icons {
@@ -1387,7 +1388,8 @@
 /// listing the sources, each item with the slides it is on; a list is left
 /// out when the deck's body has none (seen outside a `context`: a
 /// `#reference` or `#img` written inside one is listed, but alone does not
-/// make the list appear).
+/// make the list appear). Its slides have the type `references`: they do
+/// not count in the deck's time.
 #let sources-appendix(
   body,
   title: [References],
@@ -1402,10 +1404,12 @@
   [= #title]
   if refs {
     [=== #references-title]
+    slide-type("references")
     allow-breaks(references-list(fr: fr))
   }
   if srcs {
     [=== #sources-title]
+    slide-type("references")
     allow-breaks(sources-list(fr: fr))
   }
 }

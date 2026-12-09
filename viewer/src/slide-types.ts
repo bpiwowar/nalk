@@ -26,6 +26,8 @@ export const SLIDE_TYPES: Record<string, { label: string; icon: string; show: bo
   practical: { label: "practical", icon: "💻", show: true },
   // the slides of the "in detail" appendix (#details)
   details: { label: "in detail", icon: "🔍", show: true },
+  // the lists of references and of sources at the end of the deck
+  references: { label: "references", icon: "📚", show: true },
 };
 
 const MASK_KEY = "typst-slides.todo-masked";

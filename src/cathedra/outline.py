@@ -35,6 +35,8 @@ SLIDE_TYPES = {
     "optional": {"label": "optional", "icon": "◇", "time": True},
     "practical": {"label": "practical", "icon": "💻", "time": False},
     "details": {"label": "in detail", "icon": "🔍", "time": False},
+    # the deck's lists of references and of sources (`sources-appendix`)
+    "references": {"label": "references", "icon": "📚", "time": False},
 }
 
 # the format of an outline (outline.json): bumped when what readers rely on
@@ -461,7 +463,11 @@ def deck_structure(  # noqa: C901
             (section or outline)["children"].append(node)
             subsection = node
         else:
-            for t in pending_types:
+            # a later page of an allow-breaks slide is a slide of its own,
+            # of the same types as the first (marked there only)
+            prev = state.get("prev")
+            inherited = prev["types"] if x.get("cont") and prev else []
+            for t in [*inherited, *pending_types]:
                 if t not in node["types"]:
                     node["types"].append(t)
             add_pending(node)
