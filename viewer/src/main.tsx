@@ -304,6 +304,9 @@ window.addEventListener("keydown", (e) => {
         onTypes={applyShown}
         onGo={(g) => {
           closePanel();
+          // a jump: back / forward return to the slide it was made from
+          // (as an internal link, details.ts followLink)
+          if (g !== currentG()) history.pushState(history.state, "", location.href);
           goTo(g);
         }}
         onClose={closePanel}

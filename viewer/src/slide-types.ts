@@ -60,7 +60,7 @@ function applyMask() {
 }
 export function initTodoMask() {
   const v = new URLSearchParams(window.location.search).get("todo");
-  masked = v !== null ? /^(0|no|off|false|hidden)$/i.test(v) : read(MASK_KEY, false) === true;
+  masked = v !== null ? /^(0|no|off|false|hidden)$/i.test(v) : read<boolean>(MASK_KEY, false) === true;
   applyMask();
 }
 export const isTodoMasked = () => masked;

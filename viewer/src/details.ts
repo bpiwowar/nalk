@@ -95,6 +95,10 @@ export function back() {
 export function followLink(page: number) {
   const target = posOfPage(page);
   if (!target) return;
+  // a history entry for the slide the link is on: Reveal (`hash: true`)
+  // then replaces the URL with the target's, so the browser's back / forward
+  // go between the two (Reveal follows the hash change)
+  if (target.g !== ctx.currentG()) history.pushState(history.state, "", location.href);
   const from = zoneOf(ctx.currentG());
   const to = zoneOf(target.g);
   const top = stack.at(-1);
