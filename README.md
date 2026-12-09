@@ -147,6 +147,21 @@ without the rebuilt bundle. Releases: a GitHub release publishes the wheels
 (Linux, macOS, Windows; abi3) and the sdist on PyPI
 (`.github/workflows/publish.yml`, trusted publishing).
 
+#### Workarounds
+
+When the code works around a problem of another project (Typst, a package,
+a browser…), link the upstream GitHub issue in a comment next to it:
+
+```rust
+// Needed until <what is missing>: https://github.com/<owner>/<repo>/issues/<number>
+```
+
+A weekly workflow (`.github/workflows/closed-references.yml`) opens an issue
+when a linked issue or pull request is closed, so do not link one that is
+already closed. Write `!!` right after a link to ignore it (a link that no
+longer exists makes the workflow fail), or list the file in
+`.reference-ignore`.
+
 ## Pages
 
 - [Quick reference](docs/quick.md): the syntax at a glance (the help opens on it)

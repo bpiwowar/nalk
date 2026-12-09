@@ -22,6 +22,8 @@ use typst_kit::packages::SystemPackages;
 
 /// Font stores by font directories: scanning the system fonts takes a while,
 /// it is done once per process.
+// Faster startup once typst-kit stops reading every system font file to
+// index it: https://github.com/typst/typst/issues/8561
 static FONTS: LazyLock<Mutex<HashMap<Vec<PathBuf>, Arc<FontStore>>>> =
     LazyLock::new(Default::default);
 
@@ -73,6 +75,9 @@ impl SlidesWorld {
             .map_err(|e| format!("{}: {e}", main.display()))?;
         let vpath = VirtualPath::virtualize(&root, &main_path)
             .map_err(|_| format!("{} is not under {}", main.display(), root.display()))?;
+        // File ids are interned for the whole process and never freed (about
+        // 2^16 of them): fine for paths, not for ids made per compilation:
+        // https://github.com/typst/typst/issues/7434
         let main = RootedPath::new(VirtualRoot::Project, vpath).intern();
         let user_agent = concat!("cathedra/", env!("CARGO_PKG_VERSION"));
         let packages = SystemPackages::new(SystemDownloader::new(user_agent));
@@ -93,6 +98,9 @@ impl SlidesWorld {
 
     /// Prepares a new compilation: the files are read again (the sources
     /// edited in place, so that typst's incremental compilation applies).
+    // Every file is read and hashed again, even an unchanged image: each
+    // recompilation pays for all of them until
+    // https://github.com/typst/typst/issues/9013
     pub fn reset(&mut self) {
         self.files.reset();
         self.now.reset();

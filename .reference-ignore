@@ -1,0 +1,8 @@
+# Files not scanned by .github/workflows/closed-references.yml (.gitignore syntax)
+
+# Generated files
+CHANGELOG.md
+/uv.lock
+/Cargo.lock
+/viewer/pnpm-lock.yaml
+/src/cathedra/data/

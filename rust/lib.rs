@@ -350,6 +350,9 @@ impl Compiler {
 
 /// Evicts typst's memoization cache: results unused for `max_age`
 /// compilations are dropped (0: everything).
+// Typst memoizes every call, which makes the cache large for function-heavy
+// decks (https://github.com/typst/typst/issues/6508); 0.15 uses more memory
+// and time than 0.14 on some documents: https://github.com/typst/typst/issues/8611
 #[pyfunction]
 fn evict_cache(max_age: usize) {
     comemo::evict(max_age);

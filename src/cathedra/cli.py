@@ -196,6 +196,8 @@ def build(
     def one(f: Path) -> bool:
         return DeckBuild(c, f, out, dev=dev).build_all()
 
+    # The decks compile in parallel in this process, sharing comemo's caches,
+    # one lock per memoized function: https://github.com/typst/comemo/issues/26
     with ThreadPoolExecutor(jobs or min(8, os.cpu_count() or 4)) as ex:
         ok = all(list(ex.map(one, files)))
     raise typer.Exit(0 if ok else 1)
