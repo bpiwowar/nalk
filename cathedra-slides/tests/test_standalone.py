@@ -9,9 +9,10 @@ import subprocess
 
 import pytest
 
-from cathedra import images, migrate, sync
-from cathedra.engine import TYPST_VERSION, DeckCompiler
-from cathedra.standalone import plain_problems
+from cathedra_slides import images, migrate
+from cathedra_typst import sync
+from cathedra_slides.engine import TYPST_VERSION, DeckCompiler
+from cathedra_slides.standalone import plain_problems
 
 
 def test_plain_compile_reads_no_generated_file(course, course_dir):

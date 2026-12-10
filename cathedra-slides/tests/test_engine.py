@@ -8,8 +8,8 @@ import struct
 import zlib
 from pathlib import Path
 
-from cathedra.engine import DeckCompiler
-from cathedra.paths import Course
+from cathedra_slides.engine import DeckCompiler
+from cathedra_slides.paths import Course
 
 
 def png(w: int = 2, h: int = 2) -> bytes:

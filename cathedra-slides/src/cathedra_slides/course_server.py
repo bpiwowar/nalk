@@ -29,6 +29,7 @@ import signal
 import subprocess
 import sys
 import time
+from functools import cache
 from pathlib import Path
 
 import aiohttp
@@ -39,18 +40,47 @@ from .site import deck_ids, outlines, schedule
 from .site_pages import data_files, render_pages
 from .timing import log_path as timing_log
 
-PACKAGE = Path(__file__).resolve().parent
+# cathedra's own Python code: the packages of the workspace this server runs
+# (the core, the Typst layer, the slides), and those of the other plugins
+CODE_MODULES = ("cathedra", "cathedra_typst", "cathedra_slides")
+
+
+@cache
+def code_dirs() -> tuple[Path, ...]:
+    """The directories of cathedra's Python packages (and its plugins')."""
+    import importlib
+
+    from cathedra.plugins import plugin_modules
+
+    names = dict.fromkeys([*CODE_MODULES, *plugin_modules()])
+    out = []
+    for name in names:
+        try:
+            module = importlib.import_module(name)
+        except ImportError:
+            continue
+        if module.__file__:
+            out.append(Path(module.__file__).resolve().parent)
+    return tuple(out)
 
 
 def code_mtime() -> float:
     """When cathedra's Python code last changed."""
-    return max((f.stat().st_mtime for f in PACKAGE.rglob("*.py")), default=0.0)
+    return max(
+        (f.stat().st_mtime for d in code_dirs() for f in d.rglob("*.py")),
+        default=0.0,
+    )
 
 
 def code_ok() -> bool:
     """Whether the (changed) code imports, before restarting on it."""
     r = subprocess.run(
-        [sys.executable, "-c", "import cathedra.cli, cathedra.course_server"],
+        [
+            sys.executable,
+            "-c",
+            "import cathedra.cli, cathedra_slides.cli, cathedra_slides.course_server;"
+            " cathedra.cli.load_plugins()",
+        ],
         capture_output=True,
         text=True,
     )

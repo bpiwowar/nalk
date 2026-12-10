@@ -10,7 +10,7 @@
 #   include cathedra/typst/makefile.mk     (cathedra as a git submodule)
 #
 # The targets run the `cathedra` command (CATHEDRA): the released
-# package through uvx by default, or, when this file is in a checkout of
+# package (cathedra-slides) through uvx by default, or, when this file is in a checkout of
 # cathedra (e.g. the course's submodule), that checkout's own version through
 # `uv run --project` (edits are picked up at once; Rust edits rebuild the
 # extension). See docs/course.md.
@@ -49,15 +49,16 @@ TYPST_APP       := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
 # the checkout of cathedra this file is in, if any (textually: TYPST_APP may
 # be a link)
 CATHEDRA_DEV   := $(patsubst %/,%,$(dir $(TYPST_APP)))
-#@option CATHEDRA the cathedra command {uv run --project <checkout> cathedra in a checkout of cathedra, else uvx cathedra}
+#@option CATHEDRA the cathedra command {uv run --project <checkout> --package cathedra-slides cathedra in a checkout of cathedra, else uvx --from cathedra-slides cathedra}
 # (TYPST_SLIDES, its former name, still counts)
 ifdef TYPST_SLIDES
 CATHEDRA    ?= $(TYPST_SLIDES)
 endif
-ifneq ($(wildcard $(CATHEDRA_DEV)/src/cathedra/__init__.py),)
-CATHEDRA    ?= uv run --quiet --all-extras --project $(CATHEDRA_DEV) cathedra
+# (a checkout: the uv workspace, with the slides plugin in cathedra-slides/)
+ifneq ($(wildcard $(CATHEDRA_DEV)/cathedra-slides/src/cathedra_slides/__init__.py),)
+CATHEDRA    ?= uv run --quiet --all-extras --project $(CATHEDRA_DEV) --package cathedra-slides cathedra
 else
-CATHEDRA    ?= uvx cathedra
+CATHEDRA    ?= uvx --from cathedra-slides cathedra
 endif
 #@option SRC the sources (lectures/, modules/, common/, widgets/); this directory stays Typst's root (lib/, .cache/, out/)
 SRC             ?= .
@@ -151,13 +152,13 @@ Build the decks
   pdf             printable PDFs, $(OUT)/<deck>.pdf (every step)
   handout         handouts, $(OUT)/<deck>-handout.pdf (the last step of each slide)
   snapshots       pictures of the React widgets for pdf / handout (headless Chromium,
-                  cathedra[browser])
+                  cathedra-slides[browser])
   clean           remove $(OUT)/
 
 Check
   check           compile every deck, fail on errors; report overflowing
                   slides (STRICT=1: fail on them; OVERFLOW=1: Touying's check)
-  live-test       browser checks of the viewer (cathedra[browser], pytest)
+  live-test       browser checks of the viewer (cathedra-slides[browser], pytest)
 
 Images and media
   images          fetch the missing images given by an origin (URL, Zotero) to
@@ -315,10 +316,10 @@ format:
 space:
 	$(TS) space $(wildcard $(SRC)/modules/*/*.typ $(SRC)/lectures/*.typ $(SRC)/lectures/*/*.typ)
 
-# the viewer's browser tests (tests/browser/ of cathedra, a checkout with
-# the [browser] extra), against the course's DECK
+# the viewer's browser tests (cathedra-slides/tests/browser/ of cathedra, a
+# checkout with the [browser] extra), against the course's DECK
 live-test:
-	cd $(CATHEDRA_DEV) && SLIDES_COURSE=$(CURDIR) SLIDES_DECK=$(DECK) uv run --extra browser pytest -m browser tests
+	cd $(CATHEDRA_DEV) && SLIDES_COURSE=$(CURDIR) SLIDES_DECK=$(DECK) uv run --package cathedra-slides --extra browser pytest -m browser cathedra-slides/tests
 
 # The generated option list of the course Makefile, from the `#@option` lines
 # above; the include line and what the course sets stay.

@@ -1,8 +1,8 @@
 # ruff: noqa: T201
 """Images fetched at build time, downsampled; and a check for heavy images.
 
-    python -m cathedra.images            (from the course; `make images`)
-    python -m cathedra.images --check    (`make check-images`)
+    python -m cathedra_slides.images            (from the course; `make images`)
+    python -m cathedra_slides.images --check    (`make check-images`)
 
 Fetch: every `#img(path("images/x.webp"), origin: "…")` call of the
 course's .typ files whose file is missing: the origin (a URL, or a Zotero

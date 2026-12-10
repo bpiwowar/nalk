@@ -1,7 +1,7 @@
 # ruff: noqa: T201
 """Install the VS Code "show the slide under the cursor" machinery in a course.
 
-    python -m cathedra.vscode [--project-dir <path>] [--course-dir <path>]
+    python -m cathedra_slides.vscode [--project-dir <path>] [--course-dir <path>]
         [--keybinding [<keys>]] [--editor <name>]
     (or: make install-vscode)
 

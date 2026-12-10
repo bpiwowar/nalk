@@ -1,9 +1,9 @@
-# The native part of cathedra (cathedra._native, built by maturin):
+# The native part of cathedra (cathedra_typst._native, built by maturin):
 # Typst (crates.io) compiling the decks, SVG pages with what the viewer
 # needs (text layer, internal links), PDF export, queries.
 [package]
 name = "cathedra-native"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 publish = false

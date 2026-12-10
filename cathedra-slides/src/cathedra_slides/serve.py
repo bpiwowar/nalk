@@ -35,7 +35,9 @@ from pathlib import Path
 from aiohttp import web
 from watchfiles import awatch
 
-from . import images, sync, timing, zotero
+from cathedra_typst import sync, zotero
+
+from . import images, timing
 from .build import DeckBuild, warn
 from .paths import DOCS, TYPST, Course, wip_active, wip_gate
 

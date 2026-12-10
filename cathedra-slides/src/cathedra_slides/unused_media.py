@@ -1,7 +1,7 @@
 # ruff: noqa: T201
 """Media files of a Typst course that no .typ file references.
 
-    python -m cathedra.unused_media [--clean] [--root <dir>]
+    python -m cathedra_slides.unused_media [--clean] [--root <dir>]
     (or: make unused-media [CLEAN=1])
 
 run from the course directory. Every string literal of every .typ file that

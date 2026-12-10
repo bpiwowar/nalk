@@ -2,6 +2,21 @@ version = 1
 revision = 5
 requires-python = ">=3.11"
 
+[manifest]
+members = [
+    "cathedra",
+    "cathedra-documents",
+    "cathedra-slides",
+    "cathedra-typst",
+]
+
+[manifest.dependency-groups]
+dev = [
+    { name = "pre-commit", specifier = ">=3.7" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -226,11 +241,34 @@ wheels = [
 
 [[package]]
 name = "cathedra"
-version = "0.1.0"
-source = { editable = "." }
+version = "0.2.0"
+source = { editable = "cathedra" }
+dependencies = [
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "typer", specifier = ">=0.12" }]
+
+[[package]]
+name = "cathedra-documents"
+version = "0.2.0"
+source = { editable = "cathedra-documents" }
+dependencies = [
+    { name = "cathedra" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "cathedra", editable = "cathedra" }]
+
+[[package]]
+name = "cathedra-slides"
+version = "0.2.0"
+source = { editable = "cathedra-slides" }
 dependencies = [
     { name = "aiohttp" },
-    { name = "fonttools" },
+    { name = "cathedra" },
+    { name = "cathedra-typst" },
     { name = "jinja2" },
     { name = "markdown-it-py" },
     { name = "pillow" },
@@ -248,17 +286,11 @@ convert = [
     { name = "json5" },
 ]
 
-[package.dev-dependencies]
-dev = [
-    { name = "pre-commit" },
-    { name = "pytest" },
-    { name = "ruff" },
-]
-
 [package.metadata]
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.9" },
-    { name = "fonttools", specifier = ">=4.55" },
+    { name = "cathedra", editable = "cathedra" },
+    { name = "cathedra-typst", editable = "cathedra-typst" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "json5", marker = "extra == 'convert'", specifier = ">=0.9" },
     { name = "markdown-it-py", specifier = ">=3" },
@@ -271,12 +303,16 @@ requires-dist = [
 ]
 provides-extras = ["browser", "convert"]
 
-[package.metadata.requires-dev]
-dev = [
-    { name = "pre-commit", specifier = ">=3.7" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "ruff", specifier = ">=0.6" },
+[[package]]
+name = "cathedra-typst"
+version = "0.2.0"
+source = { editable = "cathedra-typst" }
+dependencies = [
+    { name = "fonttools" },
 ]
+
+[package.metadata]
+requires-dist = [{ name = "fonttools", specifier = ">=4.55" }]
 
 [[package]]
 name = "cfgv"

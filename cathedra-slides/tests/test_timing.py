@@ -6,9 +6,9 @@ import json
 import multiprocessing
 from pathlib import Path
 
-from cathedra.build import DeckBuild
-from cathedra.outline import allocate, plan
-from cathedra.timing import (
+from cathedra_slides.build import DeckBuild
+from cathedra_slides.outline import allocate, plan
+from cathedra_slides.timing import (
     append,
     apply_deck,
     find_timings,

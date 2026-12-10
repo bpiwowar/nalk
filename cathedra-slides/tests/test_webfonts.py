@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from cathedra.build import DeckBuild
+from cathedra_slides.build import DeckBuild
 
 
 def test_deck_fonts(course, course_dir):

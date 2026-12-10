@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import re
 
-from cathedra.compat import api_problems, engine_api, satisfies
-from cathedra.migrate import academic_package, course_data
-from cathedra.paths import TYPST
+from cathedra_slides.compat import api_problems, engine_api, satisfies
+from cathedra_slides.migrate import academic_package, course_data
+from cathedra_slides.paths import TYPST
 
 
 def test_api_version_matches():

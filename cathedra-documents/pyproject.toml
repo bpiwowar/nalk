@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cathedra-documents"
+version = "0.2.0"
+description = "Course documents with several versions (subject / corrigé), a plugin of cathedra (skeleton)"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Benjamin Piwowarski" }]
+requires-python = ">=3.11"
+dependencies = ["cathedra==0.2.0"]
+
+[project.urls]
+Repository = "https://github.com/bpiwowar/cathedra"
+
+[tool.uv.sources]
+cathedra = { workspace = true }

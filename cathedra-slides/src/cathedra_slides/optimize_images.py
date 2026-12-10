@@ -22,7 +22,7 @@ get smaller as WebP is left alone.
 
 Idempotent: a second run finds no raster files left and does nothing.
 
-    python -m cathedra.optimize_images [--src src] [--scale 2] [--max <px>]
+    python -m cathedra_slides.optimize_images [--src src] [--scale 2] [--max <px>]
         [--quality 80] [--gif-quality 70] [--no-svg] [--prune] [--dry]
 """
 

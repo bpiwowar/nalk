@@ -1,4 +1,4 @@
-//! cathedra._native: Typst for cathedra.
+//! cathedra_typst._native: Typst for cathedra.
 //!
 //! - `Compiler(root, main, font_paths, inputs)`: a warm compiler for one deck
 //!   (the course directory as Typst's root). Each `compile()` reads the files
@@ -47,7 +47,7 @@ type Location = (String, Option<PathBuf>, usize, usize, String);
 /// A diagnostic: severity ("error" | "warning"), message, the text the
 /// typst CLI prints for it (location, source excerpt, hints), its generic
 /// hints and its locations (the viewer's links to the editor).
-#[pyclass(frozen, get_all, module = "cathedra._native")]
+#[pyclass(frozen, get_all, module = "cathedra_typst._native")]
 #[derive(Clone)]
 struct Diagnostic {
     severity: String,
@@ -121,7 +121,7 @@ fn diagnostics(world: &SlidesWorld, diags: &[SourceDiagnostic]) -> Vec<Diagnosti
 }
 
 /// A compiled document.
-#[pyclass(frozen, module = "cathedra._native")]
+#[pyclass(frozen, module = "cathedra_typst._native")]
 struct Document {
     doc: Arc<PagedDocument>,
     world: Arc<Mutex<SlidesWorld>>,
@@ -263,7 +263,7 @@ impl Document {
 
 /// The result of a compilation: the document (None on error), the
 /// diagnostics (errors, then warnings) and the files it read.
-#[pyclass(frozen, get_all, module = "cathedra._native")]
+#[pyclass(frozen, get_all, module = "cathedra_typst._native")]
 struct CompileResult {
     document: Option<Py<Document>>,
     diagnostics: Vec<Diagnostic>,
@@ -271,7 +271,7 @@ struct CompileResult {
 }
 
 /// A warm compiler for one deck.
-#[pyclass(frozen, module = "cathedra._native")]
+#[pyclass(frozen, module = "cathedra_typst._native")]
 struct Compiler {
     world: Arc<Mutex<SlidesWorld>>,
     cache: Arc<Mutex<pages::PageCache>>,

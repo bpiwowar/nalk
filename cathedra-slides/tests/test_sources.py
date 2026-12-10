@@ -8,8 +8,8 @@ import json
 import re
 from pathlib import Path
 
-from cathedra import sync, zotero
-from cathedra.engine import DeckCompiler
+from cathedra_typst import sync, zotero
+from cathedra_slides.engine import DeckCompiler
 
 DECK = """#import "/common/course.typ": *
 #show: course-theme.with(config-info(title: [Sources], author: [A. Teacher]))
@@ -265,7 +265,7 @@ def test_sources_slide_with_nested_images(course, course_dir):
 def test_sources_slides_not_timed(course, course_dir):
     """The lists of references and of sources have the type `references`:
     they do not count in the deck's time."""
-    from cathedra.outline import compile_outlines, is_timed, plan, stats
+    from cathedra_slides.outline import compile_outlines, is_timed, plan, stats
 
     _deck(course_dir)
     deck = course_dir / "lectures/demo/sources.typ"

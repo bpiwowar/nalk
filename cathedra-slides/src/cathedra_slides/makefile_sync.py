@@ -14,12 +14,12 @@ is the registry. Nothing outside the block is touched (the options a course
 actually sets, and its own rules, are its own), and the include line found in
 the course Makefile is kept as it is: only the course knows the relative path.
 
-    python -m cathedra.makefile_sync            rewrite the block (adopting
+    python -m cathedra_slides.makefile_sync            rewrite the block (adopting
                                                     an old Makefile that only
                                                     has the bare include line)
-    python -m cathedra.makefile_sync --check    say whether it is up to
+    python -m cathedra_slides.makefile_sync --check    say whether it is up to
                                                     date; exit 1 if not
-    python -m cathedra.makefile_sync --dry-run  print what would be written
+    python -m cathedra_slides.makefile_sync --dry-run  print what would be written
 
 It also reports what the block cannot fix by itself: a rule of the course that
 shadows one of the engine's (make keeps the course's recipe and drops the

@@ -1,6 +1,6 @@
 """The course site's pages: links, `dev: true` filtering, templates."""
 
-from cathedra.site_pages import environment, relurl, strip_dev
+from cathedra_slides.site_pages import environment, relurl, strip_dev
 
 
 def test_relurl_from_root_page():
@@ -67,7 +67,9 @@ def test_site_decks_option_leaves_deck_arguments_alone():
     `snapshots`… (they once shared a name, and the last one won)."""
     from typer.testing import CliRunner
 
-    from cathedra.cli import app
+    from cathedra.cli import load_plugins
+
+    app = load_plugins()
 
     runner = CliRunner()
     for cmd in ("snapshots", "pdf", "check"):
@@ -76,7 +78,7 @@ def test_site_decks_option_leaves_deck_arguments_alone():
 
 
 def test_edit_url_links_a_schedule_file_in_vscode(tmp_path, monkeypatch):
-    from cathedra.site_pages import edit_url
+    from cathedra_slides.site_pages import edit_url
 
     monkeypatch.setenv("SLIDES_SCHEDULE", str(tmp_path / "course.yaml"))
     target = (tmp_path / "sources" / "a.py").resolve().as_posix()

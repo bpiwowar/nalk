@@ -1,9 +1,9 @@
 """The Typst backend, behind a narrow interface.
 
 Everything typst-specific goes through here (the native module,
-cathedra._native, built from rust/):
+cathedra_typst._native, built from rust/):
 
-- `DeckCompiler(course, deck, inputs).compile()` -> `Compilation`: its
+- `Compiler(root, main, inputs, font_dirs).compile()` -> `Compilation`: its
   diagnostics (formatted as the typst CLI does), the files it read, and, when
   it succeeded, the document;
 - `Compilation.pages()` -> `Pages`: the web pages of the deck, following the
@@ -11,21 +11,26 @@ cathedra._native, built from rust/):
   glyph file, image files;
 - `Compilation.pdf()`, `Compilation.query(selector, field)`,
   `Compilation.labels([...])` (several label queries in one pass);
-- `font_faces(family)`: the font files of a family, as the decks get them.
+- `font_faces(family, font_dirs)`: the font files of a family, as the
+  documents get them.
 
 Compilers are warm: compiling again after an edit only redoes what changed
 (typst's memoization is shared by every compiler of the process). The GIL is
-released while compiling, so decks compile in parallel in threads.
+released while compiling, so documents compile in parallel in threads.
+
+What is specific to a kind of document (the slides' fonts, inputs, generated
+data) is given by its caller: nothing here knows about decks or courses.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
+from os import PathLike
 from pathlib import Path
 
 from . import _native
-from .paths import FONTS, Course
 
 TYPST_VERSION = _native.typst_version()
 
@@ -133,26 +138,24 @@ class Compilation:
         return out
 
 
-class DeckCompiler:
-    """A warm compiler for one deck (`deck`: its .typ file)."""
+class Compiler:
+    """A warm compiler for one document (`main`: its .typ file), with `root`
+    as Typst's root and the fonts of `font_dirs` (besides the system's and
+    Typst's embedded ones)."""
 
     def __init__(
         self,
-        course: Course,
-        deck: Path,
+        root: str | PathLike,
+        main: str | PathLike,
         inputs: dict[str, str] | None = None,
-        plain: bool = False,
+        font_dirs: Iterable[str | PathLike] = (),
     ):
-        """`plain`: as plain `typst compile` would, without the course's
-        generated files (no `cathedra` input: lib/slides.typ `generated`)."""
-        self.course = course
-        self.deck = Path(deck)
+        self.root = Path(root)
+        self.main = Path(main)
         self.inputs = dict(inputs or {})
-        if not plain:
-            self.inputs.setdefault("cathedra", "1")
-            course.ensure_data()
+        self.font_dirs = [str(d) for d in font_dirs]
         self._compiler = _native.Compiler(
-            str(course.root), str(self.deck), [str(FONTS)], self.inputs
+            str(self.root), str(self.main), self.font_dirs, self.inputs
         )
 
     def compile(self) -> Compilation:
@@ -173,12 +176,18 @@ class DeckCompiler:
         return Compilation(diags, [Path(p) for p in r.dependencies], r.document)
 
 
-def query_file(main: Path, selector: str, inputs: dict[str, str]) -> list:
+def query_file(
+    main: Path,
+    selector: str,
+    inputs: dict[str, str],
+    font_dirs: Iterable[str | PathLike] = (),
+) -> list:
     """Compile a standalone Typst file (its directory as the root, packages
     downloaded as needed) and return the values of `selector`'s metadata.
     Raises RuntimeError with the errors if it does not compile."""
     main = Path(main)
-    r = _native.Compiler(str(main.parent), str(main), [str(FONTS)], inputs).compile()
+    dirs = [str(d) for d in font_dirs]
+    r = _native.Compiler(str(main.parent), str(main), dirs, inputs).compile()
     if r.document is None:
         raise RuntimeError(
             "\n".join(_clean(d.text) for d in r.diagnostics if d.severity == "error")
@@ -195,10 +204,11 @@ class FontFace:
     stretch: float  # 1.0: normal width
 
 
-def font_faces(family: str) -> list[FontFace]:
-    """The faces of `family` the decks compile with (the engine's fonts, the
-    system's, Typst's embedded ones)."""
-    return [FontFace(*f) for f in _native.font_faces(family, [str(FONTS)])]
+def font_faces(family: str, font_dirs: Iterable[str | PathLike] = ()) -> list[FontFace]:
+    """The faces of `family` the documents compile with (those of
+    `font_dirs`, the system's, Typst's embedded ones)."""
+    dirs = [str(d) for d in font_dirs]
+    return [FontFace(*f) for f in _native.font_faces(family, dirs)]
 
 
 def evict_cache(max_age: int = 10) -> None:

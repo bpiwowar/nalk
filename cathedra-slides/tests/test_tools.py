@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from cathedra.annot import find_annot_calls, pick_annot_call, set_annot_args
-from cathedra.work import find_markers, set_work_state
-from cathedra.apidoc import api_markdown
-from cathedra.outline import fmt_minutes, parse_duration
-from cathedra.spacing import space_slides
+from cathedra_slides.annot import find_annot_calls, pick_annot_call, set_annot_args
+from cathedra_slides.work import find_markers, set_work_state
+from cathedra_slides.apidoc import api_markdown
+from cathedra_slides.outline import fmt_minutes, parse_duration
+from cathedra_slides.spacing import space_slides
 
 
 def test_annot_rewrite():
@@ -72,7 +72,7 @@ def test_work_state():
 
 def test_wip(tmp_path, capsys):
     """While cathedra's .wip is fresh, its changes wait; then all at once."""
-    from cathedra.paths import REPO, WIP_MAX_AGE, wip_active, wip_gate
+    from cathedra_slides.paths import REPO, WIP_MAX_AGE, wip_active, wip_gate
 
     wip = tmp_path / ".wip"
     assert not wip_active(wip)
@@ -82,7 +82,10 @@ def test_wip(tmp_path, capsys):
     assert not wip_active(wip, now=t + WIP_MAX_AGE + 1)  # forgotten: ignored
     assert "ignoring" in capsys.readouterr().out
 
-    engine, deck = REPO / "src/cathedra/typst/lib/slides.typ", tmp_path / "a.typ"
+    engine, deck = (
+        REPO / "cathedra-slides/src/cathedra_slides/typst/lib/slides.typ",
+        tmp_path / "a.typ",
+    )
     held: set = set()
     assert wip_gate({engine, deck}, held, active=True) == {deck}
     assert wip_gate(set(), held, active=True) == set()

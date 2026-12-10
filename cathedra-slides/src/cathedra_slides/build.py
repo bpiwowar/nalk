@@ -30,14 +30,15 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cathedra_typst.webfonts import font_css
+
 from . import outline as outline_mod
 from .outline import slug  # noqa: F401 (re-exported)
 from .apidoc import api_markdown
-from .engine import Compilation, DeckCompiler, Pages, evict_cache
+from .engine import FONT_DIRS, Compilation, DeckCompiler, Pages, evict_cache
 from .overflow import MARKER_LABEL, overflows
 from .timing import fmt_duration
 from .paths import VIEWER, Course, deck_title, doc_files
-from .webfonts import font_css
 from .widgets import build_widgets, widgets_entry
 
 # the labels the build reads, in one query
@@ -537,7 +538,7 @@ class DeckBuild:
         f = self.out / "fonts.css"
         if fonts == self.fonts and f.exists():
             return
-        css = font_css(fonts, self.out)
+        css = font_css(fonts, self.out, FONT_DIRS)
         f.write_text(css)
         self.fonts = fonts
         self.fonts_version = hashlib.sha1(css.encode()).hexdigest()[:8]

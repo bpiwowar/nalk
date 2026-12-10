@@ -1,79 +1,32 @@
-[build-system]
-requires = ["maturin>=1.7,<2"]
-build-backend = "maturin"
+# The cathedra workspace (uv): its packages, released together (same version).
+#   cathedra/            the core: the `cathedra` command, its plugins
+#   cathedra-typst/      the Typst layer (Rust engine, fonts, citations)
+#   cathedra-slides/     the slides (a plugin): decks, viewer, course site
+#   cathedra-documents/  documents with several versions (a plugin; skeleton)
+# `uv sync --all-packages` installs them all (and builds the Rust extension).
 
-[project]
-name = "cathedra"
-version = "0.1.0"
-description = "Lecture slides in Typst (Touying): web decks with a Reveal.js viewer and live reload, printable PDFs, course sites"
-readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
-authors = [{ name = "Benjamin Piwowarski" }]
-keywords = ["typst", "slides", "touying", "reveal.js", "lecture", "teaching"]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Environment :: Console",
-    "Intended Audience :: Education",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Topic :: Multimedia :: Graphics :: Presentation",
-]
-requires-python = ">=3.11"
-dependencies = [
-    "aiohttp>=3.9",
-    "fonttools>=4.55",
-    "jinja2>=3.1",
-    "markdown-it-py>=3",
-    "pillow>=10",
-    "platformdirs>=4",
-    "pyyaml>=6",
-    "typer>=0.12",
-    "watchfiles>=0.21",
-]
+[tool.uv.workspace]
+members = ["cathedra", "cathedra-typst", "cathedra-slides", "cathedra-documents"]
 
-[project.optional-dependencies]
-# headless Chromium: widget snapshots for the PDFs, viewer tests
-browser = ["playwright>=1.45"]
-# `cathedra convert` (MDX -> Typst; also needs pandoc)
-convert = ["json5>=0.9"]
-
-[project.scripts]
-cathedra = "cathedra.cli:main"
-
-[project.urls]
-Repository = "https://github.com/bpiwowar/cathedra"
+[tool.uv.sources]
+cathedra = { workspace = true }
+cathedra-typst = { workspace = true }
+cathedra-slides = { workspace = true }
+cathedra-documents = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.7"]
 
-[tool.maturin]
-# mixed layout: the Python package in src/cathedra, the extension
-# (rust/lib.rs) as cathedra._native
-python-source = "src"
-module-name = "cathedra._native"
-features = ["pyo3/extension-module"]
-exclude = ["viewer/node_modules/**"]
-
-[tool.uv]
-# `uv run` (e.g. the submodule's makefile.mk) rebuilds the extension when the
-# Rust sources change; Python sources are used in place (editable)
-cache-keys = [
-    { file = "pyproject.toml" },
-    { file = "Cargo.toml" },
-    { file = "Cargo.lock" },
-    { file = "rust/**/*.rs" },
-]
-
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-markers = ["browser: needs Playwright and Chromium (cathedra[browser])"]
+# every package's tests (`uv run pytest` here). The default import mode
+# (prepend: a test module imports by its name, as multiprocessing's spawn
+# needs): test file names must be unique across the packages
+testpaths = ["cathedra/tests", "cathedra-slides/tests"]
+markers = ["browser: needs Playwright and Chromium (cathedra-slides[browser])"]
 
 [tool.ruff]
 line-length = 88
+extend-exclude = ["**/node_modules"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "C90", "T20"]

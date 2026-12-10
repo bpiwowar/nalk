@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cathedra-slides"
+version = "0.2.0"
+description = "Lecture slides in Typst (Touying): web decks with a Reveal.js viewer and live reload, printable PDFs, course sites (a plugin of cathedra)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Benjamin Piwowarski" }]
+keywords = ["typst", "slides", "touying", "reveal.js", "lecture", "teaching"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: Presentation",
+]
+requires-python = ">=3.11"
+dependencies = [
+    "cathedra==0.2.0",
+    "cathedra-typst==0.2.0",
+    "aiohttp>=3.9",
+    "jinja2>=3.1",
+    "markdown-it-py>=3",
+    "pillow>=10",
+    "platformdirs>=4",
+    "pyyaml>=6",
+    "typer>=0.12",
+    "watchfiles>=0.21",
+]
+
+[project.optional-dependencies]
+# headless Chromium: widget snapshots for the PDFs, viewer tests
+browser = ["playwright>=1.45"]
+# `cathedra convert` (MDX -> Typst; also needs pandoc)
+convert = ["json5>=0.9"]
+
+# its commands, at the top level of `cathedra`
+[project.entry-points."cathedra.plugins"]
+slides = "cathedra_slides.plugin:plugin"
+
+[project.urls]
+Repository = "https://github.com/bpiwowar/cathedra"
+
+[tool.uv.sources]
+cathedra = { workspace = true }
+cathedra-typst = { workspace = true }
+
+[tool.hatch.build.targets.sdist]
+exclude = ["viewer/node_modules"]

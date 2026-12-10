@@ -1,5 +1,6 @@
 # ruff: noqa: T201
-"""The `cathedra` command (run from the course directory: Typst's root).
+"""The commands of the slides plugin of `cathedra` (run from the course
+directory: Typst's root), at the top level of the command (plugin.py).
 
 The course's makefile.mk calls it; `cathedra --help` lists the commands.
 """
@@ -15,11 +16,13 @@ from typing import Annotated, Optional
 
 import typer
 
-from . import __version__
 from .paths import TYPST, Course, engine_dir
 
+HELP = "Lecture slides in Typst: web decks (live reload), PDFs, course sites."
+# the commands, added to `cathedra` by the plugin (plugin.py); run alone
+# (`python -m cathedra_slides`), the same commands without the other plugins'
 app = typer.Typer(
-    help="Lecture slides in Typst: web decks (live reload), PDFs, course sites.",
+    help=HELP,
     no_args_is_help=True,
     add_completion=False,
     rich_markup_mode="markdown",
@@ -74,21 +77,8 @@ def link_engine(c: Course) -> None:
         link.symlink_to(TYPST)
 
 
-@app.callback(invoke_without_command=True)
-def main_callback(
-    ctx: typer.Context,
-    version: Annotated[
-        bool, typer.Option("--version", help="print the version")
-    ] = False,
-) -> None:
-    if version:
-        from .engine import TYPST_VERSION
-
-        print(f"cathedra {__version__} (Typst {TYPST_VERSION})")
-        raise typer.Exit()
-    if ctx.invoked_subcommand is None:
-        print(ctx.get_help())
-        raise typer.Exit()
+def prepare() -> None:
+    """Before any command: the engine link kept up to date (link_engine)."""
     c = course()
     if engine_dir(c.root).is_symlink():
         link_engine(c)
@@ -147,7 +137,7 @@ def sync(
     ] = False,
 ) -> None:
     """lib/refs-links.json (the links of #reference); fails on a duplicate key."""
-    from . import sync as s
+    from cathedra_typst import sync as s
 
     if migrate:
         s.migrate(str(bib))
@@ -716,7 +706,9 @@ def site_serve(
 
 
 def main() -> None:
-    app()
+    from cathedra.cli import main as cathedra_main
+
+    cathedra_main()
 
 
 if __name__ == "__main__":

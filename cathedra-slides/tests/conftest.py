@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cathedra.paths import TYPST, Course
+from cathedra_slides.paths import TYPST, Course
 
 FIXTURE = Path(__file__).parent / "fixtures" / "course"
 

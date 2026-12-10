@@ -28,10 +28,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from aiohttp import web
+from cathedra_typst.webfonts import font_css
 
-from .engine import DeckCompiler
+from .engine import FONT_DIRS, DeckCompiler
 from .paths import TYPST, VIEWER, Course
-from .webfonts import font_css
 from .widgets import build_widgets, widgets_entry
 
 SCALE = float(os.environ.get("WIDGET_SCALE", 3))  # device pixels per pt
@@ -206,7 +206,7 @@ def _bundle(course: Course, page_dir: Path, fonts: dict | None) -> str:
     shutil.rmtree(page_dir, ignore_errors=True)
     page_dir.mkdir(parents=True)
     shutil.copy2(VIEWER / "snapshot.js", page_dir / "snapshot.js")
-    (page_dir / "fonts.css").write_text(font_css(fonts, page_dir))
+    (page_dir / "fonts.css").write_text(font_css(fonts, page_dir, FONT_DIRS))
     entry = widgets_entry(course)
     version = build_widgets(course, entry, page_dir) if entry else ""
     (page_dir / "index.html").write_text(

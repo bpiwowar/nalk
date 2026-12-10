@@ -1,8 +1,8 @@
 # ruff: noqa: T201
 """Trim each SVG's canvas to the tight bounding box of its content.
 
-    python -m cathedra.svg_bbox <path>...           dry run: report changes
-    python -m cathedra.svg_bbox <path>... --apply   rewrite the files
+    python -m cathedra_slides.svg_bbox <path>...           dry run: report changes
+    python -m cathedra_slides.svg_bbox <path>... --apply   rewrite the files
     (or: make compute-svg-bb SVG=<files or dirs> [APPLY=1])
 
 Each <path> is an .svg file or a directory, scanned recursively for .svg

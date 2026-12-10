@@ -6,10 +6,12 @@ import json
 
 from typer.testing import CliRunner
 
-from cathedra.build import DeckBuild, slug
-from cathedra.engine import DeckCompiler
-from cathedra.cli import app
-from cathedra.site_pages import render_pages
+from cathedra_slides.build import DeckBuild, slug
+from cathedra_slides.engine import DeckCompiler
+from cathedra.cli import load_plugins
+from cathedra_slides.site_pages import render_pages
+
+app = load_plugins()
 
 
 def test_web_deck(course, course_dir):
@@ -109,7 +111,7 @@ def test_outline_sources_after_untitled_slide(course, course_dir):
     """Content between the theme and the title slide opens a slide with no
     heading: it must not take the first `===` as its source (shifting every
     slide after it)."""
-    from cathedra.outline import compile_outlines
+    from cathedra_slides.outline import compile_outlines
 
     deck = course.deck_file("demo")
     src = deck.read_text()
@@ -129,7 +131,7 @@ def test_outline_sources_after_untitled_slide(course, course_dir):
 
 def test_index_outline_times_dev_only(course, course_dir):
     """The outline's times are in the dev site only, unless `timing` says."""
-    from cathedra.outline import compile_outlines
+    from cathedra_slides.outline import compile_outlines
 
     [(_, outline)] = compile_outlines(
         course, [{"id": "demo", "file": course.deck_file("demo")}]

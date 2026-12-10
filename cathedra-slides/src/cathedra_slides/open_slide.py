@@ -1,7 +1,7 @@
 # ruff: noqa: T201
 """Move the running deck to the slide that holds a source line.
 
-    python -m cathedra.open_slide <file> <line> [--dir <course dir>]
+    python -m cathedra_slides.open_slide <file> <line> [--dir <course dir>]
     (or: make open-slide FILE=<file.typ> LINE=<n>)
 
 Asks the deck's dev servers (`make serve`: http://127.0.0.1:$PORT, default

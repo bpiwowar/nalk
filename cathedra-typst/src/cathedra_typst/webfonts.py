@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import hashlib
 import io
+from collections.abc import Iterable
+from os import PathLike
 from pathlib import Path
 
 from .engine import font_faces
@@ -42,10 +44,13 @@ def _face_file(data: bytes, index: int) -> bytes:
     return buf.getvalue()
 
 
-def font_css(fonts: dict | None, out: Path) -> str:
+def font_css(
+    fonts: dict | None, out: Path, font_dirs: Iterable[str | PathLike] = ()
+) -> str:
     """fonts.css for `fonts` (the <web-fonts> metadata), writing the font
     files it refers to into out/fonts/ (named by their hash; the others are
-    removed)."""
+    removed). `font_dirs`: the font directories the documents compile with."""
+    font_dirs = list(font_dirs)
     files: set[str] = set()
     rules: list[str] = []
     done: set[str] = set()
@@ -58,7 +63,7 @@ def font_css(fonts: dict | None, out: Path) -> str:
             done.add(name.lower())
             seen: set[tuple] = set()
             # the first face of each variant: the one the compiler finds first
-            for f in font_faces(name):
+            for f in font_faces(name, font_dirs):
                 variant = (f.style, f.weight, f.stretch)
                 if variant in seen:
                     continue

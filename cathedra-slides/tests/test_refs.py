@@ -7,8 +7,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cathedra import sync, zotero
-from cathedra.engine import DeckCompiler
+from cathedra_typst import sync, zotero
+from cathedra_slides.engine import DeckCompiler
 
 CASES = {
     "doi://10.1234/ABC.5": "doi:10.1234/abc.5",

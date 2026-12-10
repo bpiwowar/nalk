@@ -79,7 +79,7 @@ def bib_index():
     """doi / zotero item key (lower case) -> bib key. The Zotero items are
     those of lib/zotero.json (local): the slide-app `zotero` fields of the
     .bib are first moved there (`cathedra sync --migrate`)."""
-    from .. import sync
+    from cathedra_typst import sync
 
     bib = TYPST / course_bib()
     if re.search(r"(?im)^\s*zotero\s*=", bib.read_text()):
