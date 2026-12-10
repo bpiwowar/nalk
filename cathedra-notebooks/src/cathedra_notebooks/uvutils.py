@@ -4,10 +4,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    import tomli as tomllib
+import tomllib
 
 
 @dataclass

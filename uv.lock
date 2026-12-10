@@ -279,6 +279,7 @@ name = "cathedra-notebooks"
 version = "0.2.0"
 source = { editable = "cathedra-notebooks" }
 dependencies = [
+    { name = "cathedra" },
     { name = "cs-lab" },
     { name = "imgcat" },
     { name = "jupytext" },
@@ -286,6 +287,7 @@ dependencies = [
     { name = "nbformat" },
     { name = "pillow" },
     { name = "pyyaml" },
+    { name = "typer" },
 ]
 
 [package.optional-dependencies]
@@ -297,6 +299,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cathedra", editable = "cathedra" },
     { name = "cs-lab", specifier = ">=1.0" },
     { name = "imgcat", specifier = ">=0.5.0" },
     { name = "jupytext", specifier = ">=1.17" },
@@ -307,7 +310,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8" },
-    { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0" },
+    { name = "typer", specifier = ">=0.12" },
 ]
 provides-extras = ["dev"]
 
@@ -335,11 +338,15 @@ browser = [
 convert = [
     { name = "json5" },
 ]
+notebooks = [
+    { name = "cathedra-notebooks" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.9" },
     { name = "cathedra", editable = "cathedra" },
+    { name = "cathedra-notebooks", marker = "extra == 'notebooks'", editable = "cathedra-notebooks" },
     { name = "cathedra-typst", editable = "cathedra-typst" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "json5", marker = "extra == 'convert'", specifier = ">=0.9" },
@@ -351,7 +358,7 @@ requires-dist = [
     { name = "typer", specifier = ">=0.12" },
     { name = "watchfiles", specifier = ">=0.21" },
 ]
-provides-extras = ["browser", "convert"]
+provides-extras = ["browser", "convert", "notebooks"]
 
 [[package]]
 name = "cathedra-typst"

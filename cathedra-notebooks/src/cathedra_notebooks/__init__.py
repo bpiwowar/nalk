@@ -52,10 +52,25 @@ __all__ = [
     "print_header",
 ]
 
-_output_mode = current_output_mode()
+
+def _as_plugin() -> bool:
+    """Whether the `cathedra` command is loading this package as its plugin
+    (cathedra_notebooks.plugin): then it is a library of the command, not a
+    notebook's runtime, and the set-up below (matplotlib, logging) is left
+    out."""
+    import sys
+
+    plugins = sys.modules.get("cathedra.plugins")
+    return bool(getattr(plugins, "loading", False))
+
+
+#: the notebook runtime's set-up is done (not when loaded as a plugin)
+_RUNTIME = not _as_plugin()
+
+_output_mode = current_output_mode() if _RUNTIME else OutputMode.OFF
 
 # Figures are dropped: pin matplotlib to Agg before anything imports pyplot.
-if skip_figures():
+if _RUNTIME and skip_figures():
     try:
         import matplotlib
 
@@ -127,14 +142,15 @@ def _patch_matplotlib():
 # Outside a notebook, turn logging up and route figures through imgcat; with
 # output off, the same patch closes them instead. Inside a notebook there is
 # nothing to patch — the inline backend draws at the end of the cell.
-if _output_mode is not OutputMode.NOTEBOOK:
+if _RUNTIME and _output_mode is not OutputMode.NOTEBOOK:
     if _output_mode is OutputMode.CONSOLE:
         logging.basicConfig(
             level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s"
         )
     _patch_matplotlib()
 
-mark_applied(_output_mode)
+if _RUNTIME:
+    mark_applied(_output_mode)
 
 
 def _figure_state() -> str:

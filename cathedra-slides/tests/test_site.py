@@ -84,3 +84,41 @@ def test_edit_url_links_a_schedule_file_in_vscode(tmp_path, monkeypatch):
     target = (tmp_path / "sources" / "a.py").resolve().as_posix()
     assert edit_url("sources/a.py") == f"vscode://file{target}:1"
     assert edit_url("sources/a.py", 12).endswith("a.py:12")
+
+
+def test_pages_get_the_practicals_from_the_notebooks_plugin(tmp_path, monkeypatch):
+    """The installed notebooks plugin gives `data.practicals` (no manifest
+    file); a `site.data` file of that name still wins."""
+    from cathedra_slides.paths import Course
+    from cathedra_slides.site_pages import render_pages
+
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "templates" / "index.html").write_text(
+        '{% extends "cathedra/index.html" %}{% block after_lectures %}'
+        "{% for p in data.practicals.practicals %}<p>{{ p.name }}: "
+        "{{ url(data.practicals.baseUrl ~ p.files[0].path) }}</p>{% endfor %}"
+        "{% endblock %}"
+    )
+    src = tmp_path / "pratical" / "sources"
+    src.mkdir(parents=True)
+    (tmp_path / "pratical" / "pyproject.toml").write_text("[tool.cathedra-notebooks]\n")
+    header = "# ---\n# jupyter:\n#   metadata:\n#     practical_name: {}\n# ---\n"
+    (src / "first.py").write_text(header.format("First steps"))
+    (src / "next.py").write_text(header.format("Next"))
+    sched = {
+        "site": {"templates": "templates"},
+        "lectures": [
+            {"id": "l1", "practicals": ["first", {"id": "next", "dev": True}]}
+        ],
+    }
+    monkeypatch.setenv("SLIDES_SCHEDULE", str(tmp_path / "course.yaml"))
+    page = render_pages(Course(tmp_path), sched, {})["index.html"]
+    assert "<p>First steps: practical/local/first.ipynb</p>" in page
+    assert "Next" not in page
+    page = render_pages(Course(tmp_path), sched, {}, dev=True)["index.html"]
+    assert "<p>Next: practical/local/next.ipynb</p>" in page
+
+    (tmp_path / "p.json").write_text('{"baseUrl": "", "practicals": []}')
+    sched["site"]["data"] = {"practicals": "p.json"}
+    page = render_pages(Course(tmp_path), sched, {})["index.html"]
+    assert "First steps" not in page

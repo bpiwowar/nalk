@@ -25,7 +25,9 @@ them in order and names the target for each.
       │  make manifest                         reads the headers only
       ▼
  practicals.json                         read by whatever announces the TP
-                                         (slide-app's index page, a course site)
+                                         (a course site; in a cathedra course,
+                                         the plugin gives it to the pages:
+                                         `cathedra notebooks manifest`)
 ```
 
 ## 1. Write
@@ -179,9 +181,12 @@ When the course publishes to GitHub (step 4b), each Colab entry also carries an
 absolute `url` into Colab, derived from `GIT_PUBLISH_URL`; the announcing page
 uses it instead of `baseUrl + path`.
 
-On the slide-app side, `make practical-manifest` calls this target, and
-`practical.bundles` in `webpack.config.js` gives the wording of each zip (see
-slide-app's `docs/practicals.md`).
+In a cathedra course, the course's page gets the same description from the
+notebooks plugin (`data.practicals`), with no file in between: `cathedra
+notebooks manifest` prints it (`--dev`: the dev site's), from `course.yaml`
+(the order, `dev`, the released solutions; `practical:` for the paths that
+differ from tp.mk's defaults: see
+[the course file](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md)).
 
 ## Releasing the solutions
 
@@ -192,8 +197,8 @@ After the session:
 make rsync                 # builds and uploads the solutions and their zip
 ```
 
-Then redeploy whatever reads the manifest (for slide-app, `make deploy`,
-which regenerates it), so the new links appear.
+Then redeploy whatever reads the manifest (in a cathedra course, the
+course's page: `make deploy` in the slides), so the new links appear.
 
 Nothing is listed or uploaded when a course still on the package's former
 name, `jupytext-notebook-helper`, has a version older than 1.2.0, the first

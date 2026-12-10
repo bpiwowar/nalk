@@ -16,15 +16,18 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Education",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
+    # the core: the course model (course.yaml), the plugin interface; the
+    # `cathedra notebooks` commands (entry point below)
+    "cathedra==0.2.0",
+    "typer>=0.12",
     # what a notebook itself needs at run time — the compute-profile ladder and
     # hardware detection — is cs-lab's, not this package's. Depended on here
     # because the author's side reads it: `is_notebook()`, and the note
@@ -40,8 +43,6 @@ dependencies = [
     "nbformat>=5.10",
     # percent-format headers, read on their own by the practicals manifest
     "pyyaml>=6",
-    # tomllib is stdlib on 3.11+; backport for 3.10 (used by uvutils)
-    "tomli>=2.0; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
@@ -51,9 +52,16 @@ dev = [
     "pre-commit>=3.5",
 ]
 
+# its kind `practicals` and the `cathedra notebooks` commands
+[project.entry-points."cathedra.plugins"]
+notebooks = "cathedra_notebooks.plugin:plugin"
+
 [project.urls]
 Homepage = "https://github.com/bpiwowar/cathedra/tree/main/cathedra-notebooks"
 Repository = "https://github.com/bpiwowar/cathedra"
+
+[tool.uv.sources]
+cathedra = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cathedra_notebooks"]
