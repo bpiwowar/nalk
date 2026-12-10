@@ -126,3 +126,19 @@ def test_pages_get_the_practicals_from_the_notebooks_plugin(tmp_path, monkeypatc
     sched["pages"]["data"] = {"practicals": "p.json"}
     with pytest.raises(ValueError, match="practicals"):
         render_pages(Course(tmp_path), sched, {})
+
+
+def test_outline_marks_decks_some_sites_leave_out():
+    from cathedra_slides.outline import only_on
+    from cathedra_slides.site import decks
+
+    sched = {
+        "sites": {"main": {}, "dev": {"include": "all"}},
+        "lectures": [
+            {"id": "a", "slides": [{"deck": "a"}]},
+            {"id": "b", "tags": ["dev"], "slides": [{"deck": "b"}]},
+        ],
+    }
+    a, b = decks(sched)
+    assert only_on(sched, a) == ""
+    assert only_on(sched, b) == "  (dev only)"

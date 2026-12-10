@@ -734,6 +734,21 @@ def compile_outlines(course: Course, decks: list[dict], jobs: int = 0) -> list[t
     return [r for r in results if r]
 
 
+def only_on(sched: dict, deck: dict) -> str:
+    """How the outline marks a deck some of the course's sites leave out:
+    `  (dev only)`, `  (on a, b)`, `  (on no site)`; empty when every site
+    lists it."""
+    from cathedra.sites import parse_sites
+
+    sites = parse_sites(sched.get("sites"))
+    on = [n for n, s in sites.items() if s.includes_item(deck, deck["lecture"])]
+    if len(on) == len(sites):
+        return ""
+    if not on:
+        return "  (on no site)"
+    return f"  ({on[0]} only)" if len(on) == 1 else f"  (on {', '.join(on)})"
+
+
 def schedule_decks(course: Course, args: list[str]) -> list[dict]:
     """The decks of the course file that have a file, or every
     deck; `args` (ids or .typ files) select some."""
@@ -747,6 +762,8 @@ def schedule_decks(course: Course, args: list[str]) -> list[dict]:
         if sched
         else [{"id": i} for i in course.deck_ids()]
     )
+    if sched:
+        lectures = [{**r, "only": only_on(sched, r)} for r in lectures]
     decks = [
         {**lec, "file": course.deck_path(lec["id"])}
         for lec in lectures
@@ -844,9 +861,7 @@ def print_outlines(results: list[tuple], rate: float, show_slides: bool) -> None
         time = p["seconds"] / 60
         total += time
         print("\n" + "─" * (w + 16))
-        print(
-            f"{deck['id']}{'  (dev only)' if deck.get('dev') else ''} — {deck.get('title') or ''}"
-        )
+        print(f"{deck['id']}{deck.get('only') or ''} — {deck.get('title') or ''}")
         print(f"  {outline['file']}")
         todo = (
             f" · 🚧 {s['types']['todo']} still marked todo"
