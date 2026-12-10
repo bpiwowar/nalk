@@ -40,8 +40,14 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
-      # every package of the workspace; builds the native module of
-      # cathedra-typst (maturin); the viewer bundle is committed
+      # every package of the workspace (cathedra, cathedra-typst,
+      # cathedra-slides, cathedra-notebooks, cathedra-documents); builds the
+      # native module of cathedra-typst (maturin); the viewer bundle is
+      # committed. `uv run` with the same selection: a bare one would sync
+      # the extras away
       - run: uv sync --all-packages --all-extras
-      - run: uv run cathedra --help
-      - run: uv run pytest -m "not browser"
+      - run: uv run --all-packages --all-extras cathedra --help
+      - run: uv run --all-packages --all-extras cathedra notebooks --help
+      # every package's tests (the root pyproject's testpaths), the
+      # notebooks' too (they run make, zip)
+      - run: uv run --all-packages --all-extras pytest -m "not browser"
