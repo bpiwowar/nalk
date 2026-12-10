@@ -290,13 +290,6 @@ dependencies = [
     { name = "typer" },
 ]
 
-[package.optional-dependencies]
-dev = [
-    { name = "pre-commit" },
-    { name = "pytest" },
-    { name = "ruff" },
-]
-
 [package.metadata]
 requires-dist = [
     { name = "cathedra", editable = "lib/cathedra" },
@@ -306,13 +299,9 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.5" },
     { name = "nbformat", specifier = ">=5.10" },
     { name = "pillow", specifier = ">=9.0" },
-    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.5" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8" },
     { name = "typer", specifier = ">=0.12" },
 ]
-provides-extras = ["dev"]
 
 [[package]]
 name = "cathedra-slides"
