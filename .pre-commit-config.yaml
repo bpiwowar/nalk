@@ -3,7 +3,7 @@ default_install_hook_types:
   - commit-msg
 
 # The built viewer is committed but generated: never let any hook touch it.
-exclude: ^src/cathedra/data/
+exclude: ^cathedra-slides/src/cathedra_slides/data/
 
 repos:
 - hooks:
@@ -31,12 +31,12 @@ repos:
     always_run: true
   - id: cargo-fmt
     name: cargo fmt
-    entry: cargo fmt --
+    entry: cargo fmt --manifest-path cathedra-typst/Cargo.toml --
     language: system
     types: [rust]
   - id: cargo-clippy
     name: cargo clippy
-    entry: cargo clippy --release --all-targets -- -D warnings
+    entry: cargo clippy --manifest-path cathedra-typst/Cargo.toml --release --all-targets -- -D warnings
     language: system
     types: [rust]
     pass_filenames: false

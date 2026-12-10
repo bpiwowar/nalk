@@ -1,5 +1,5 @@
 // Slide times, recorded while presenting (docs/timing.md; the server side in
-// src/cathedra/timing.py).
+// cathedra-slides/src/cathedra_slides/timing.py).
 //
 // Only when a cathedra server serves the deck (GET timing answers: `make
 // serve`, `serve-course`, `make dev`); never on a static site. Ctrl-alt-T
