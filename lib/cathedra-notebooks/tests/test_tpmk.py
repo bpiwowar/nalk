@@ -862,8 +862,9 @@ def test_rsync_dev_deploys_the_dev_tree_to_its_own_path(tmp_path):
 
 def test_rsync_dev_needs_a_dev_path(tmp_path):
     course = _course(tmp_path)
-    proc = _make(course, "-n", "rsync-dev", "SSH_HOST=h", "SSH_PATH=/p", check=False)
-    assert proc.returncode != 0
+    proc = _make(course, "rsync-dev", "SSH_HOST=h", "SSH_PATH=/p", check=False)
+    assert proc.returncode != 0 and "no deploy destination" in proc.stdout
+    assert not (course / "student-dev").exists()  # nothing built
 
 
 # --------------------------------------------------------------------------
@@ -938,6 +939,22 @@ def test_a_site_without_a_deploy_destination_is_not_deployed(tmp_path):
     proc = _make(course, "rsync", "SITE=bare", "ZIP=", check=False)
     assert proc.returncode != 0 and "no deploy destination" in proc.stdout
     assert not (course / "student-bare").exists()  # nothing built
+
+
+def test_rsync_dev_to_the_course_files_dev_site(tmp_path):
+    """The dev site's `deploy` in the course file: `rsync-dev` needs no
+    SSH_HOST / SSH_PATH_DEV."""
+    (tmp_path / "course.yaml").write_text(
+        SITES_COURSE + '  dev: {deploy: "host:www/dev"}\n'
+    )
+    course = _course(tmp_path, makefile_head="COURSE_YAML := course.yaml\nDEV := tp2\n")
+    out = _make(course, "-n", "rsync-dev", "ZIP=")
+    (line,) = [
+        ln
+        for ln in out.stdout.replace("\\\n", "").splitlines()
+        if ln.startswith("rsync ")
+    ]
+    assert line.split()[-2:] == ["student-dev/", "host:www/dev/practical"]
 
 
 def test_the_dev_site_with_a_course_file(tmp_path):

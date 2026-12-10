@@ -941,11 +941,11 @@ DEV_MAKE = $(MAKE) SITE=dev
 stage-dev:
 	+$(DEV_MAKE) stage STAGE_DIR="$(STAGE_DIR)"
 
-ifneq ($(and $(strip $(SSH_HOST)),$(strip $(SSH_PATH_DEV))),)
+# (the dev site's destination: the course file's, which wins over the command
+# line, else SSH_PATH_DEV; neither: `rsync` refuses)
 .PHONY: rsync-dev
 rsync-dev:
 	+$(DEV_MAKE) rsync SSH_PATH=$(SSH_PATH_DEV)
-endif
 
 ifneq ($(strip $(SSH_STUDENT_DATA)),)
 .PHONY: rsync-data
