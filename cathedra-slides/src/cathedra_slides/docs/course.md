@@ -6,28 +6,30 @@ see [building](building.md)).
 
 ## The engine: package or submodule
 
-The engine is the `cathedra` Python package. A course uses it in one of
+The engine is the `cathedra-slides` Python package (a plugin of the
+`cathedra` command, which it installs). A course uses it in one of
 two ways:
 
-- **The released package** (`uvx cathedra`, nothing installed by hand):
-  `uvx cathedra setup` makes the `cathedra` link to the package's Typst
+- **The released package** (`uvx --from cathedra-slides cathedra`, nothing
+  installed by hand): `uvx --from cathedra-slides cathedra setup` makes the
+  `cathedra` link to the package's Typst
   files (`lib/`, `templates/`, `fonts/`, `makefile.mk`); the decks import
   `/cathedra/lib/slides.typ`, the Makefile includes `cathedra/makefile.mk`.
   The link is refreshed by every `cathedra` command (uvx installs a new
-  version elsewhere). `CATHEDRA` (default `uvx cathedra`) is the
-  command the make targets run: pin a version with
-  `CATHEDRA := uvx cathedra==0.1.0`, add the widget pictures with
-  `CATHEDRA := uvx --from 'cathedra[browser]' cathedra`.
+  version elsewhere). `CATHEDRA` (default `uvx --from cathedra-slides
+  cathedra`) is the command the make targets run: pin a version with
+  `CATHEDRA := uvx --from cathedra-slides==0.2.0 cathedra`, add the widget
+  pictures with `CATHEDRA := uvx --from 'cathedra-slides[browser]' cathedra`.
 - **A checkout of cathedra** (a git submodule `cathedra/`, for developing
   the engine with the course): the decks import
   `/cathedra/typst/lib/slides.typ`, the Makefile includes
   `cathedra/typst/makefile.mk`, and the make targets run that checkout's own
-  version: `CATHEDRA = uv run --all-extras --project cathedra
-  cathedra`, chosen automatically when `makefile.mk` is in a checkout.
+  version: `CATHEDRA = uv run --all-extras --project cathedra --package
+  cathedra-slides cathedra`, chosen automatically when `makefile.mk` is in a checkout.
   Its Python files are used in place (an edit applies to the next command);
-  an edit of its Rust sources (`rust/`, `Cargo.toml`) makes `uv run` rebuild
+  an edit of its Rust sources (`cathedra-typst/rust/`, `cathedra-typst/Cargo.toml`) makes `uv run` rebuild
   the native module first (`[tool.uv] cache-keys`; Rust and cargo needed),
-  and an edit of the viewer (`viewer/`) needs `pnpm run build` there.
+  and an edit of the viewer (`cathedra-slides/viewer/`) needs `pnpm run build` there.
 
 ## Makefile
 

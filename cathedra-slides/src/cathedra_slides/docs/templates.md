@@ -116,7 +116,7 @@ Today the templates ship with the engine and are imported by path
    own directory, so whatever the course hands the template is a `path(…)`
    value, e.g. the widget snapshots in `course.typ`:
    `json("/.cache/widgets/manifest.json").pairs().map(((k, v)) => (k, path(v))).to-dict()`.
-4. **`setup` installs the packages.** `uvx cathedra setup` builds
+4. **`setup` installs the packages.** `uvx --from cathedra-slides cathedra setup` builds
    `cathedra` and the templates into Typst's local packages
    (`~/Library/Application Support/typst/packages/local/`,
    `~/.local/share/typst/packages/local/`), the template's

@@ -149,7 +149,7 @@ engine (the printable PDFs are `make pdf`'s, see [building](building.md)):
   `svg/glyphs-<hash>.svg` (the glyph outlines, shared, loaded once) and
   `svg/img-<hash>.*` (each image once); `svg.json` lists them. A live update
   fetches the changed pages only.
-- The viewer (`viewer/src/svg-pages.ts`) mounts the pages around the current slide
+- The viewer (`cathedra-slides/viewer/src/svg-pages.ts`) mounts the pages around the current slide
   and unmounts the others: a page is about a thousand DOM nodes. The
   overview (**Esc**) mounts only the slides on screen (the step shown),
   and unmounts them when they leave it.
@@ -166,7 +166,7 @@ nodes.
 ## SVG pages
 
 What the build gives the viewer, whatever renders the pages (today: Typst's
-SVG export plus the engine's native module, `rust/pages.rs`; a backend change
+SVG export plus the engine's native module, `cathedra-typst/rust/pages.rs`; a backend change
 must keep this):
 
 - `svg.json`: `{w, h, glyphs, pages}`: the page size in pt (the page

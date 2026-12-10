@@ -81,7 +81,7 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 | Option | Default | |
 |---|---|---|
 | `BIB` | (required) | the Zotero / Better BibTeX bibliography |
-| `CATHEDRA` | `uvx cathedra`, or `uv run --all-extras --project <checkout> cathedra` in a checkout of cathedra | the command the targets run |
+| `CATHEDRA` | `uvx --from cathedra-slides cathedra`, or `uv run --all-extras --project <checkout> --package cathedra-slides cathedra` in a checkout of cathedra | the command the targets run |
 | `SLIDES_SCHEDULE` | none | YAML `lectures: [{id, title, target}]`: titles, order, target times |
 | `DECK` | the first deck | what `make serve` shows |
 | `DEV` | none | `DEV=1`: `make html` builds for the author — **E** / shift-E open the sources, references link to Zotero — it writes the sources' absolute paths into the output: not for publishing |

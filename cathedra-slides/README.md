@@ -15,15 +15,15 @@ install (no Node, no typst CLI). The `cathedra` command runs from a
 course's directory:
 
 ```bash
-uvx cathedra --help                  # or: pip install cathedra
+uvx --from cathedra-slides cathedra --help   # or: pip install cathedra-slides
 uvx --from 'cathedra[browser]' cathedra snapshots   # widget pictures
 ```
 
 Extras: `browser` (Playwright: widget pictures for the PDFs, viewer tests;
 then `playwright install chromium`), `convert` (MDX to Typst, with pandoc).
 A course drives it through make (`makefile.mk`, see [setting up a
-course](docs/course.md)), which calls `uvx cathedra …`, or the version of
-a cathedra checkout (e.g. a git submodule) with `uv run --project`.
+course](docs/course.md)), which calls `uvx --from cathedra-slides cathedra …`, or the version
+of a cathedra checkout (e.g. a git submodule) with `uv run --project`.
 
 ## Quick start (in a course)
 
@@ -97,7 +97,8 @@ See [building](docs/building.md#without-cathedra).
 
 ## Engine and course
 
-The engine is the `cathedra` package (its Typst files: `cathedra/` in
+The engine is the `cathedra-slides` package, a plugin of the `cathedra`
+command (its Typst files: `cathedra/` in
 the course, a link `cathedra setup` makes, or the `typst/` directory of a
 cathedra submodule); a course only holds its content and its configuration:
 
@@ -119,32 +120,35 @@ sub-directory, `SRC` (e.g. `src/`, the decks then importing
 is in its directory imports `/cathedra/typst/lib/slides.typ` and includes
 `cathedra/typst/makefile.mk` (no link).
 
-| Engine path (repository) | What |
+| Engine path (repository, a uv workspace) | What |
 |---|---|
-| `src/cathedra/typst/lib/slides.typ` | the components and page markers (`typst/` is a link to `src/cathedra/typst/`) |
-| `src/cathedra/typst/templates/*.typ` | what a course looks like (`academic`) |
-| `src/cathedra/typst/makefile.mk` | the make targets |
-| `src/cathedra/typst/fonts/` | Font Awesome (TTF), given to every compilation |
-| `src/cathedra/*.py` | the `cathedra` command: build, dev server, site, PDFs, outline, tools |
-| `rust/` | the native module (`cathedra._native`): Typst (compile, SVG pages, PDF, queries) |
-| `viewer/` | the browser viewer's sources (Reveal.js, SVG pages, widgets, structure browser, this help); built into `src/cathedra/data/` |
-| `tests/` | pytest: the engine, a made-up course; `tests/browser/`: the viewer, against a running `make serve` |
+| `cathedra-slides/src/cathedra_slides/typst/lib/slides.typ` | the components and page markers (`typst/` is a link to `cathedra-slides/src/cathedra_slides/typst/`) |
+| `cathedra-slides/src/cathedra_slides/typst/templates/*.typ` | what a course looks like (`academic`) |
+| `cathedra-slides/src/cathedra_slides/typst/makefile.mk` | the make targets |
+| `cathedra-slides/src/cathedra_slides/typst/fonts/` | Font Awesome (TTF), given to every compilation |
+| `cathedra-slides/src/cathedra_slides/*.py` | the slides' commands of `cathedra`: build, dev server, site, PDFs, outline, tools |
+| `cathedra/src/cathedra/` | the `cathedra` command itself, which loads its plugins (cathedra-slides is one) |
+| `cathedra-typst/rust/` | the native module (`cathedra_typst._native`): Typst (compile, SVG pages, PDF, queries); `cathedra-typst/src/cathedra_typst/`: its Python side, web fonts, citations |
+| `cathedra-slides/viewer/` | the browser viewer's sources (Reveal.js, SVG pages, widgets, structure browser, this help); built into `cathedra-slides/src/cathedra_slides/data/` |
+| `cathedra-slides/tests/` | pytest: the engine, a made-up course; `tests/browser/`: the viewer, against a running `make serve` |
 | `docs/` | these pages |
 
 ### Developing the engine
 
 ```bash
-uv sync --all-extras             # builds the native module (Rust, maturin)
+uv sync --all-packages --all-extras   # builds the native module (Rust, maturin)
 uv run pytest                    # tests (the browser ones need SLIDES_URL)
-(cd viewer && pnpm install && pnpm run build)   # after editing viewer/
+(cd cathedra-slides/viewer && pnpm install && pnpm run build)   # after editing the viewer
 pre-commit install               # ruff, cargo fmt/clippy, conventional commits,
                                  # the viewer bundle in step with viewer/
 ```
 
-The built viewer (`src/cathedra/data/`) is committed, so that the package
-builds without Node; the pre-commit hook refuses a change of `viewer/`
-without the rebuilt bundle. Releases: a GitHub release publishes the wheels
-(Linux, macOS, Windows; abi3) and the sdist on PyPI
+The built viewer (`cathedra-slides/src/cathedra_slides/data/`) is committed,
+so that the package builds without Node; the pre-commit hook refuses a change
+of `cathedra-slides/viewer/` without the rebuilt bundle. Releases: a GitHub
+release publishes the packages on PyPI, all with the same version: the wheels
+of cathedra-typst (Linux, macOS, Windows; abi3) and its sdist, the wheels and sdists
+of the others
 (`.github/workflows/publish.yml`, trusted publishing).
 
 #### Workarounds
