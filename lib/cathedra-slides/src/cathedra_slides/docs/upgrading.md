@@ -1,6 +1,6 @@
 # Upgrading a course
 
-The engine's API changes are numbered: `VERSION` (`cathedra-slides/src/cathedra_slides/typst/VERSION`) is the current
+The engine's API changes are numbered: `VERSION` (`lib/cathedra-slides/src/cathedra_slides/typst/VERSION`) is the current
 API version, [`CHANGELOG.md`](CHANGELOG.md) lists what changed in each.
 A course records the version its `.typ` files are migrated to in
 `.cathedra-version` (a single integer, at the root of the course's typst
@@ -47,7 +47,7 @@ the course is behind the engine.
 ## Adding a migration (engine side)
 
 Bump `VERSION`, add a section to the CHANGELOG, and register the functions in
-`MIGRATIONS` of `cathedra-slides/src/cathedra_slides/migrate.py`: `{to_version: [(name, fn)]}` with
+`MIGRATIONS` of `lib/cathedra-slides/src/cathedra_slides/migrate.py`: `{to_version: [(name, fn)]}` with
 `fn(text, path) -> (new_text, count, skipped)`, `skipped` being
 `(offset, message)` pairs. `cathedra migrate --check` tells whether a course
 is behind (exit status 1).

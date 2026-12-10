@@ -4,7 +4,7 @@ Part of [cathedra](https://github.com/bpiwowar/cathedra); formerly
 `jupytext-notebook-helper` (see [Breaking changes](breaking.md) to migrate a
 course). A plugin of cathedra too: the kind `practicals` (the course's page
 lists them without a manifest file) and `cathedra notebooks manifest /
-schedule`; see [the course file](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md).
+schedule`; see [the course file](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md).
 
 **Author your teaching notebooks once, in plain Python, and generate every
 version you hand out — while a build that actually *runs* the code keeps you
@@ -72,7 +72,7 @@ def cosine(a, b):
 `[[student]] … [[/student]]` is blanked in the student version (the instruction
 becomes a comment followed by `assert False`), `[[remove]] … [[/remove]]` is
 stripped from everything handed out, and cell tags gate content per variant.
-The full vocabulary is in [Writing a source](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/authoring.md).
+The full vocabulary is in [Writing a source](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/authoring.md).
 
 Percent files open as notebooks in VS Code with the
 [Text as Notebook](https://marketplace.visualstudio.com/items?itemName=martinsoderstrom.vscode-text-as-notebook)
@@ -121,15 +121,15 @@ make check      # run every source, with the code students get
 
 | Page | Covers |
 |------|--------|
-| [The pipeline, end to end](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/pipeline.md) | source → build → check → deploy → index page → manifest, with the target for each step |
-| [Writing a source](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/authoring.md) | markers, gathered imports, inlined library code, the Colab install cell |
-| [Runtime helpers](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/runtime.md) | where output goes (`NOTEBOOK_OUTPUT`), and what belongs to [cs-lab](https://github.com/bpiwowar/cs-lab) instead: `hardware()` and the profile ladder |
-| [Checking and running](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/testing.md) | `check`, `check-raw`, `lab`, `run-teacher`, `check-resources` |
-| [Setting up a course](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/course-setup.md) | the `Makefile`, `[tool.cathedra-notebooks]`, bundles, solutions, `rsync`, the index page |
-| [Exercise sheets](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/exercises.md) | paper exercise sheets (TD) in Typst, one per practical, with and without answers |
-| [The students' updater's format](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/release-format.md) | what cs-lab reads: `release.json`, the bundle, stable cell ids, the URL layout (versioned) |
-| [In a cathedra course](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md) | the plugin: `course.yaml` (`practical:`), `cathedra notebooks manifest / schedule`, the course's page |
-| [Breaking changes](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/breaking.md) | what changed between major versions, and how to migrate |
+| [The pipeline, end to end](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/pipeline.md) | source → build → check → deploy → index page → manifest, with the target for each step |
+| [Writing a source](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/authoring.md) | markers, gathered imports, inlined library code, the Colab install cell |
+| [Runtime helpers](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/runtime.md) | where output goes (`NOTEBOOK_OUTPUT`), and what belongs to [cs-lab](https://github.com/bpiwowar/cs-lab) instead: `hardware()` and the profile ladder |
+| [Checking and running](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/testing.md) | `check`, `check-raw`, `lab`, `run-teacher`, `check-resources` |
+| [Setting up a course](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/course-setup.md) | the `Makefile`, `[tool.cathedra-notebooks]`, bundles, solutions, `rsync`, the index page |
+| [Exercise sheets](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/exercises.md) | paper exercise sheets (TD) in Typst, one per practical, with and without answers |
+| [The students' updater's format](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/release-format.md) | what cs-lab reads: `release.json`, the bundle, stable cell ids, the URL layout (versioned) |
+| [In a cathedra course](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md) | the plugin: `course.yaml` (`practical:`), `cathedra notebooks manifest / schedule`, the course's page |
+| [Breaking changes](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/breaking.md) | what changed between major versions, and how to migrate |
 
 The header of `src/cathedra_notebooks/tp.mk` lists every configurable
 variable.

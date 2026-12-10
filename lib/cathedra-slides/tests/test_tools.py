@@ -83,7 +83,7 @@ def test_wip(tmp_path, capsys):
     assert "ignoring" in capsys.readouterr().out
 
     engine, deck = (
-        REPO / "cathedra-slides/src/cathedra_slides/typst/lib/slides.typ",
+        REPO / "lib/cathedra-slides/src/cathedra_slides/typst/lib/slides.typ",
         tmp_path / "a.typ",
     )
     held: set = set()

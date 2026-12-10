@@ -21,8 +21,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - run: cargo fmt --manifest-path cathedra-typst/Cargo.toml --check
-      - run: cargo clippy --manifest-path cathedra-typst/Cargo.toml --release --all-targets -- -D warnings
+      - run: cargo fmt --manifest-path lib/cathedra-typst/Cargo.toml --check
+      - run: cargo clippy --manifest-path lib/cathedra-typst/Cargo.toml --release --all-targets -- -D warnings
 
   test:
     runs-on: ${{ matrix.os }}
@@ -36,7 +36,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: cathedra-typst
+          workspaces: lib/cathedra-typst
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}

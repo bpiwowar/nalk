@@ -57,7 +57,7 @@ dev = [
 notebooks = "cathedra_notebooks.plugin:plugin"
 
 [project.urls]
-Homepage = "https://github.com/bpiwowar/cathedra/tree/main/cathedra-notebooks"
+Homepage = "https://github.com/bpiwowar/cathedra/tree/main/lib/cathedra-notebooks"
 Repository = "https://github.com/bpiwowar/cathedra"
 
 [tool.uv.sources]

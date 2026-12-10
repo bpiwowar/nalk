@@ -27,7 +27,7 @@ the names and versions of that time.
   named `jupytext_notebook_helper` in the new package.
 - **Replaced by:** `cathedra-notebooks`, the same code, in the
   [cathedra](https://github.com/bpiwowar/cathedra) repository (directory
-  `cathedra-notebooks/`), released and versioned with the other cathedra
+  `lib/cathedra-notebooks/`), released and versioned with the other cathedra
   packages (starting at 0.2.0, hence a version *lower* than the last
   `jupytext-notebook-helper`). The import name is `cathedra_notebooks`, the
   make rules are found with `python -m cathedra_notebooks.tpmk`, and the
@@ -39,8 +39,8 @@ the names and versions of that time.
   1. Dependency: replace `jupytext-notebook-helper` by `cathedra-notebooks`
      in the course's `pyproject.toml` (and in `[tool.uv.sources]` if it
      points at a checkout or a submodule: the package now lives in the
-     `cathedra-notebooks/` directory of a cathedra checkout, e.g.
-     `cathedra-notebooks = { path = "../cathedra/cathedra-notebooks",
+     `lib/cathedra-notebooks/` directory of a cathedra checkout, e.g.
+     `cathedra-notebooks = { path = "../cathedra/lib/cathedra-notebooks",
      editable = true }`), then `uv lock`.
   2. Makefile: `include $(shell $(PYTHON) python -m
      cathedra_notebooks.tpmk)` instead of `jupytext_notebook_helper.tpmk`.

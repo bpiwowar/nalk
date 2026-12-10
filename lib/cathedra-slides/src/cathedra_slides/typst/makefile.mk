@@ -54,8 +54,8 @@ CATHEDRA_DEV   := $(patsubst %/,%,$(dir $(TYPST_APP)))
 ifdef TYPST_SLIDES
 CATHEDRA    ?= $(TYPST_SLIDES)
 endif
-# (a checkout: the uv workspace, with the slides plugin in cathedra-slides/)
-ifneq ($(wildcard $(CATHEDRA_DEV)/cathedra-slides/src/cathedra_slides/__init__.py),)
+# (a checkout: the uv workspace, with the slides plugin in lib/cathedra-slides/)
+ifneq ($(wildcard $(CATHEDRA_DEV)/lib/cathedra-slides/src/cathedra_slides/__init__.py),)
 CATHEDRA    ?= uv run --quiet --all-extras --project $(CATHEDRA_DEV) --package cathedra-slides cathedra
 else
 CATHEDRA    ?= uvx --from cathedra-slides cathedra
@@ -325,10 +325,10 @@ format:
 space:
 	$(TS) space $(wildcard $(SRC)/modules/*/*.typ $(SRC)/lectures/*.typ $(SRC)/lectures/*/*.typ)
 
-# the viewer's browser tests (cathedra-slides/tests/browser/ of cathedra, a
+# the viewer's browser tests (lib/cathedra-slides/tests/browser/ of cathedra, a
 # checkout with the [browser] extra), against the course's DECK
 live-test:
-	cd $(CATHEDRA_DEV) && SLIDES_COURSE=$(CURDIR) SLIDES_DECK=$(DECK) uv run --package cathedra-slides --extra browser pytest -m browser cathedra-slides/tests
+	cd $(CATHEDRA_DEV) && SLIDES_COURSE=$(CURDIR) SLIDES_DECK=$(DECK) uv run --package cathedra-slides --extra browser pytest -m browser lib/cathedra-slides/tests
 
 # The generated option list of the course Makefile, from the `#@option` lines
 # above; the include line and what the course sets stay.

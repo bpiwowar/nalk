@@ -81,7 +81,7 @@ go to which site, when, is decided once, by the core, from `course.yaml`.
 
 Done (step 3) as **sites**: any number of named sites, each an inclusion
 rule over tagged entries, an audience, a solutions policy, overrides
-(`cathedra.sites`, [the course file](../cathedra/docs/course.md#sites)).
+(`cathedra.sites`, [the course file](../lib/cathedra/docs/course.md#sites)).
 
 ### Plugins with structured access
 
@@ -240,8 +240,8 @@ include `cathedra/typst/makefile.mk`.
   `bundle`, `url`, ...) with discovery (`pratical/`, `practical/`, ... with
   a `[tool.cathedra-notebooks]` table). `practicals.json` and the slides'
   `site-data` rule are no longer needed (migration:
-  `cathedra/docs/course.md`). The make build (tp.mk) is unchanged.
-- *The cs-lab contract*: `cathedra-notebooks/docs/release-format.md`
+  `lib/cathedra/docs/course.md`). The make build (tp.mk) is unchanged.
+- *The cs-lab contract*: `lib/cathedra-notebooks/docs/release-format.md`
   (version 1: release.json, bundle layout, cell ids, URL layout), checked by
   `cathedra_notebooks.contract` and its tests on a bundle tp.mk builds.
 

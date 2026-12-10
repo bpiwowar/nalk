@@ -7,18 +7,18 @@ several Python packages, released together (same version).
 
 What the students run (`cs-lab`: `course init / update / lab`) is **not**
 part of cathedra: cathedra publishes files in a documented format
-([release format](cathedra-notebooks/docs/release-format.md)), cs-lab reads
+([release format](lib/cathedra-notebooks/docs/release-format.md)), cs-lab reads
 them.
 
 ## The packages
 
 | Package | Directory | Role |
 |---|---|---|
-| `cathedra` | [`cathedra/`](cathedra/README.md) | **core**: the `cathedra` command, the course model (`course.yaml`), its sites (what each includes, for whom, released solutions), the course's pages, the plugin interface |
-| `cathedra-typst` | [`cathedra-typst/`](cathedra-typst/README.md) | the Typst layer: a Typst compiler in Rust (maturin), web fonts, citations by identifier, Zotero |
-| `cathedra-slides` | [`cathedra-slides/`](cathedra-slides/README.md) | plugin, kind `slides`: Typst (Touying) decks, the web viewer, PDFs, the site's build / dev server / deploy commands |
-| `cathedra-notebooks` | [`cathedra-notebooks/`](cathedra-notebooks/README.md) | plugin, kind `practicals`: percent-format Python sources → student / teacher / solution / Colab notebooks (make rules `tp.mk`), the students' bundle and `release.json` |
-| `cathedra-documents` | [`cathedra-documents/`](cathedra-documents/README.md) | plugin (empty for now): documents with several versions (subject / corrigé) |
+| `cathedra` | [`lib/cathedra/`](lib/cathedra/README.md) | **core**: the `cathedra` command, the course model (`course.yaml`), its sites (what each includes, for whom, released solutions), the course's pages, the plugin interface |
+| `cathedra-typst` | [`lib/cathedra-typst/`](lib/cathedra-typst/README.md) | the Typst layer: a Typst compiler in Rust (maturin), web fonts, citations by identifier, Zotero |
+| `cathedra-slides` | [`lib/cathedra-slides/`](lib/cathedra-slides/README.md) | plugin, kind `slides`: Typst (Touying) decks, the web viewer, PDFs, the site's build / dev server / deploy commands |
+| `cathedra-notebooks` | [`lib/cathedra-notebooks/`](lib/cathedra-notebooks/README.md) | plugin, kind `practicals`: percent-format Python sources → student / teacher / solution / Colab notebooks (make rules `tp.mk`), the students' bundle and `release.json` |
+| `cathedra-documents` | [`lib/cathedra-documents/`](lib/cathedra-documents/README.md) | plugin (empty for now): documents with several versions (subject / corrigé) |
 
 Dependencies go one way:
 
@@ -33,7 +33,7 @@ graph LR
 
 `cathedra-typst` depends on none of ours. The core knows no plugin by name:
 it loads whatever is installed through the entry-point group
-`cathedra.plugins` ([plugins and resource kinds](cathedra/docs/plugins.md)).
+`cathedra.plugins` ([plugins and resource kinds](lib/cathedra/docs/plugins.md)).
 
 ## A course, and how its pieces are linked
 
@@ -64,7 +64,7 @@ Each fact lives in one place; the table says who reads it.
 | `course.yaml` → `lectures[].practicals:` | the practicals each lecture introduces, in order: a source name (`pratical/sources/<id>.py`) or `{id, optional, tags, dev, solution}` (`solution`: a boolean or a release date) | core → notebooks kind, pages; the practicals' Makefile (ORDER, DEV, SOLUTIONS via `python -m cathedra_notebooks.schedule`) |
 | `course.yaml` → `tags:`, `dev: true` | on a lecture (with its practicals), a practical, any list entry: what the sites' rules select; `dev: true` = the tag `dev` (not in `main`) | core (`cathedra.sites`): every kind and the pages ask it |
 | `course.yaml` → `sites:` | the sites (default `main` without the dev entries, `dev` with all): each a rule (`include`), `url`, `deploy`, `audience`, `solutions`, keys for the templates (over the course's top-level ones) | core (`Course.sites()`, `cathedra sites`) → kinds, pages, both Makefiles (`SITE=`; `cathedra sites --get`, `schedule --site`) |
-| `course.yaml` → `practical:` | `solution` (default for all), where the practicals are and how they are published (`root`, `url`, `bundle`, `solutionDir`, …) | core (`solution`), notebooks kind ([`practicals.py`](cathedra-notebooks/src/cathedra_notebooks/practicals.py)) |
+| `course.yaml` → `practical:` | `solution` (default for all), where the practicals are and how they are published (`root`, `url`, `bundle`, `solutionDir`, …) | core (`solution`), notebooks kind ([`practicals.py`](lib/cathedra-notebooks/src/cathedra_notebooks/practicals.py)) |
 | `course.yaml` → `site:` | page templates, data files (`data.<name>`), pages to render | core (`cathedra.site`) |
 | `course.yaml` → anything else (`lang`, `index`, custom keys) | wording, template data (a site's key of the same name wins) | core → templates as is |
 | a source's header (`sources/<id>.py`) | title, `publish:`, `solution:` (wins over `course.yaml`) | notebooks (make build and kind) |
@@ -127,22 +127,22 @@ them or adds others, each with a rule (`all`, or `tags` / `exclude-tags` /
 templates. Each kind builds what a site asks: the slides the decks with or
 without the teacher's notes, the notebooks the student / teacher / solution
 versions. `cathedra sites` lists them; `--site NAME` (`--dev`) on the
-commands, `SITE=NAME` in make. Details: [the course file](cathedra/docs/course.md#sites).
+commands, `SITE=NAME` in make. Details: [the course file](lib/cathedra/docs/course.md#sites).
 
 ## Documentation map
 
 | Topic | Page |
 |---|---|
-| `course.yaml`, sites, pages, migrating from `practicals.json` | [cathedra/docs/course.md](cathedra/docs/course.md) |
-| writing a plugin, the `ResourceKind` protocol | [cathedra/docs/plugins.md](cathedra/docs/plugins.md) |
-| slides: setting up a course, authoring, components, viewer, citations, timing… | [cathedra-slides' README](cathedra-slides/README.md), [`docs/`](docs/README.md) (also **H** in a deck) |
-| notebooks: setting up, authoring, exercises, pipeline, testing | [cathedra-notebooks/docs/](cathedra-notebooks/docs/) |
-| what cs-lab reads (`release.json`, bundle, cell ids, URLs) | [cathedra-notebooks/docs/release-format.md](cathedra-notebooks/docs/release-format.md) |
-| moving from jupytext-notebook-helper | [cathedra-notebooks/breaking.md](cathedra-notebooks/breaking.md) |
+| `course.yaml`, sites, pages, migrating from `practicals.json` | [lib/cathedra/docs/course.md](lib/cathedra/docs/course.md) |
+| writing a plugin, the `ResourceKind` protocol | [lib/cathedra/docs/plugins.md](lib/cathedra/docs/plugins.md) |
+| slides: setting up a course, authoring, components, viewer, citations, timing… | [cathedra-slides' README](lib/cathedra-slides/README.md), [`docs/`](docs/README.md) (also **H** in a deck) |
+| notebooks: setting up, authoring, exercises, pipeline, testing | [lib/cathedra-notebooks/docs/](lib/cathedra-notebooks/docs/) |
+| what cs-lab reads (`release.json`, bundle, cell ids, URLs) | [lib/cathedra-notebooks/docs/release-format.md](lib/cathedra-notebooks/docs/release-format.md) |
+| moving from jupytext-notebook-helper | [lib/cathedra-notebooks/breaking.md](lib/cathedra-notebooks/breaking.md) |
 | where this is going (and what is decided) | [design/restructuring.md](design/restructuring.md) |
 | changes | [CHANGELOG.md](CHANGELOG.md) |
 
-`typst/` and `docs/` at the root are links into `cathedra-slides/`: a course
+`typst/` and `docs/` at the root are links into `lib/cathedra-slides/`: a course
 with cathedra as a submodule imports `/cathedra/typst/lib/slides.typ` and
 includes `cathedra/typst/makefile.mk`.
 

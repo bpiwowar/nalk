@@ -188,7 +188,7 @@ site's; `--today`: the date released solutions are judged on), from
 `course.yaml` (the order, what the site includes, the released solutions, a
 teacher's site's teacher notebooks; `practical:` for the paths that
 differ from tp.mk's defaults: see
-[the course file](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md)).
+[the course file](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md)).
 
 ## Releasing the solutions
 

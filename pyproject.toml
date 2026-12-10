@@ -1,13 +1,13 @@
 # The cathedra workspace (uv): its packages, released together (same version).
-#   cathedra/            the core: the `cathedra` command, its plugins
-#   cathedra-typst/      the Typst layer (Rust engine, fonts, citations)
-#   cathedra-slides/     the slides (a plugin): decks, viewer, course site
-#   cathedra-notebooks/  Python notebooks: student / teacher / solution versions (a plugin)
-#   cathedra-documents/  documents with several versions (a plugin; skeleton)
+#   lib/cathedra/            the core: the `cathedra` command, its plugins
+#   lib/cathedra-typst/      the Typst layer (Rust engine, fonts, citations)
+#   lib/cathedra-slides/     the slides (a plugin): decks, viewer, course site
+#   lib/cathedra-notebooks/  Python notebooks: student / teacher / solution versions (a plugin)
+#   lib/cathedra-documents/  documents with several versions (a plugin; skeleton)
 # `uv sync --all-packages` installs them all (and builds the Rust extension).
 
 [tool.uv.workspace]
-members = ["cathedra", "cathedra-typst", "cathedra-slides", "cathedra-notebooks", "cathedra-documents"]
+members = ["lib/cathedra", "lib/cathedra-typst", "lib/cathedra-slides", "lib/cathedra-notebooks", "lib/cathedra-documents"]
 
 [tool.uv.sources]
 cathedra = { workspace = true }
@@ -23,7 +23,7 @@ dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.7"]
 # every package's tests (`uv run pytest` here). The default import mode
 # (prepend: a test module imports by its name, as multiprocessing's spawn
 # needs): test file names must be unique across the packages
-testpaths = ["cathedra/tests", "cathedra-slides/tests", "cathedra-notebooks/tests"]
+testpaths = ["lib/cathedra/tests", "lib/cathedra-slides/tests", "lib/cathedra-notebooks/tests"]
 markers = ["browser: needs Playwright and Chromium (cathedra-slides[browser])"]
 
 [tool.ruff]

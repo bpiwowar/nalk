@@ -50,12 +50,12 @@ def doc_files() -> dict[str, Path]:
     return out
 
 
-# cathedra's checkout, the workspace (cathedra-slides/src/cathedra_slides/../../..).
+# cathedra's checkout, the workspace (lib/cathedra-slides/src/cathedra_slides/../../../..).
 # While its `.wip` exists (someone, say a coding agent, is editing cathedra,
 # file after file), the dev servers hold back what its changes trigger
 # (restart, rebuild) and act on them once, when `.wip` goes away; one older
 # than WIP_MAX_AGE is a forgotten one, ignored.
-REPO = PACKAGE.parents[2]
+REPO = PACKAGE.parents[3]
 WIP = REPO / ".wip"
 WIP_MAX_AGE = 15 * 60  # seconds
 _stale_wip: float | None = None  # the mtime of the stale .wip already reported

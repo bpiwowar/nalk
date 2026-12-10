@@ -7,7 +7,7 @@
 #   Python): a wheel and an sdist each (uv build).
 # Trusted publishing: the `pypi` environment of this repository must be
 # registered as a publisher of each package on PyPI. The viewer bundle is
-# committed (cathedra-slides/src/cathedra_slides/data/): no Node needed.
+# committed (lib/cathedra-slides/src/cathedra_slides/data/): no Node needed.
 name: Publish to PyPI
 
 on:
@@ -71,12 +71,12 @@ jobs:
           # image has them
           before-script-linux: |
             if command -v yum >/dev/null; then yum install -y perl-IPC-Cmd perl-Time-Piece; fi
-          working-directory: cathedra-typst
+          working-directory: lib/cathedra-typst
           args: --release --out dist ${{ matrix.args || '' }}
       - uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.target }}
-          path: cathedra-typst/dist
+          path: lib/cathedra-typst/dist
 
   sdist:
     name: cathedra-typst sdist
@@ -86,12 +86,12 @@ jobs:
       - uses: PyO3/maturin-action@v1
         with:
           command: sdist
-          working-directory: cathedra-typst
+          working-directory: lib/cathedra-typst
           args: --out dist
       - uses: actions/upload-artifact@v7
         with:
           name: sdist
-          path: cathedra-typst/dist
+          path: lib/cathedra-typst/dist
 
   pure:
     name: cathedra, cathedra-slides, cathedra-notebooks, cathedra-documents

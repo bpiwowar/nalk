@@ -27,9 +27,9 @@ two ways:
   version: `CATHEDRA = uv run --all-extras --project cathedra --package
   cathedra-slides cathedra`, chosen automatically when `makefile.mk` is in a checkout.
   Its Python files are used in place (an edit applies to the next command);
-  an edit of its Rust sources (`cathedra-typst/rust/`, `cathedra-typst/Cargo.toml`) makes `uv run` rebuild
+  an edit of its Rust sources (`lib/cathedra-typst/rust/`, `lib/cathedra-typst/Cargo.toml`) makes `uv run` rebuild
   the native module first (`[tool.uv] cache-keys`; Rust and cargo needed),
-  and an edit of the viewer (`cathedra-slides/viewer/`) needs `pnpm run build` there.
+  and an edit of the viewer (`lib/cathedra-slides/viewer/`) needs `pnpm run build` there.
 
 ## Makefile
 
@@ -222,6 +222,6 @@ lectures:
     externalPdf: pdf/lecture-2.pdf   # a file of the site (STATIC): a link only
 site:                      # the pages: templates, data files (building.md)
   templates: templates
-sites:                     # optional: the sites (default main and dev; cathedra/docs/course.md)
+sites:                     # optional: the sites (default main and dev; lib/cathedra/docs/course.md)
   ta: {include: all, audience: teacher, solutions: all}   # make site SITE=ta
 ```

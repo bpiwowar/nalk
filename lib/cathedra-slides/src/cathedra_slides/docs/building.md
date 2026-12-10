@@ -107,7 +107,7 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 
 `cathedra site` makes what a course publishes, from the schedule
 (`SLIDES_SCHEDULE`, see [course](course.md#the-schedule)), for one of its
-sites ([sites](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md#sites):
+sites ([sites](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md#sites):
 `main` and `dev` by default, any other the schedule's `sites:` names; the
 make variable `SITE`, the commands' `--site`, `--dev` being `--site dev`):
 
@@ -142,7 +142,7 @@ make variable `SITE`, the commands' `--site`, `--dev` being `--site dev`):
 ### Pages and templates
 
 The pages are the core's (`cathedra.site`, see
-[the course file](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md)): [Jinja2](https://jinja.palletsprojects.com/)
+[the course file](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md)): [Jinja2](https://jinja.palletsprojects.com/)
 templates, fed by every installed plugin; the slides give the lectures. With
 nothing configured, the site has one, `index.html` (cathedra's): the decks in
 order, with their PDF link (`pdf: true`), `[dev]` badge, synopsis

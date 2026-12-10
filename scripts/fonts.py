@@ -5,11 +5,11 @@
 # ///
 """Convert the viewer's Font Awesome Free webfonts (WOFF2, OFL) to TTF for Typst.
 
-Typst cannot read WOFF2; the TTFs go to cathedra-slides/src/cathedra_slides/typst/fonts/
+Typst cannot read WOFF2; the TTFs go to lib/cathedra-slides/src/cathedra_slides/typst/fonts/
 (committed: the package ships them), which every compilation gets as a font
-path. Run after upgrading @fortawesome/fontawesome-free in cathedra-slides/viewer/:
+path. Run after upgrading @fortawesome/fontawesome-free in lib/cathedra-slides/viewer/:
 
-    (cd cathedra-slides/viewer && pnpm install) && scripts/fonts.py
+    (cd lib/cathedra-slides/viewer && pnpm install) && scripts/fonts.py
 """
 
 import pathlib
@@ -19,9 +19,10 @@ from fontTools.ttLib import TTFont
 
 here = pathlib.Path(__file__).resolve().parent.parent
 src = (
-    here / "cathedra-slides/viewer/node_modules/@fortawesome/fontawesome-free/webfonts"
+    here
+    / "lib/cathedra-slides/viewer/node_modules/@fortawesome/fontawesome-free/webfonts"
 )
-dst = here / "cathedra-slides/src/cathedra_slides/typst/fonts"
+dst = here / "lib/cathedra-slides/src/cathedra_slides/typst/fonts"
 dst.mkdir(exist_ok=True)
 for name in ("fa-solid-900", "fa-regular-400"):
     font = TTFont(src / f"{name}.woff2")

@@ -9,6 +9,6 @@ build/
 *.egg-info/
 *.tgz
 target/
-cathedra-typst/src/cathedra_typst/*.so
-cathedra-typst/src/cathedra_typst/*.pyd
+lib/cathedra-typst/src/cathedra_typst/*.so
+lib/cathedra-typst/src/cathedra_typst/*.pyd
 .wip

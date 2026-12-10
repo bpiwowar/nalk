@@ -247,7 +247,7 @@ wheels = [
 [[package]]
 name = "cathedra"
 version = "0.2.0"
-source = { editable = "cathedra" }
+source = { editable = "lib/cathedra" }
 dependencies = [
     { name = "jinja2" },
     { name = "markdown-it-py" },
@@ -266,18 +266,18 @@ requires-dist = [
 [[package]]
 name = "cathedra-documents"
 version = "0.2.0"
-source = { editable = "cathedra-documents" }
+source = { editable = "lib/cathedra-documents" }
 dependencies = [
     { name = "cathedra" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "cathedra", editable = "cathedra" }]
+requires-dist = [{ name = "cathedra", editable = "lib/cathedra" }]
 
 [[package]]
 name = "cathedra-notebooks"
 version = "0.2.0"
-source = { editable = "cathedra-notebooks" }
+source = { editable = "lib/cathedra-notebooks" }
 dependencies = [
     { name = "cathedra" },
     { name = "cs-lab" },
@@ -299,7 +299,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cathedra", editable = "cathedra" },
+    { name = "cathedra", editable = "lib/cathedra" },
     { name = "cs-lab", specifier = ">=1.0" },
     { name = "imgcat", specifier = ">=0.5.0" },
     { name = "jupytext", specifier = ">=1.17" },
@@ -317,7 +317,7 @@ provides-extras = ["dev"]
 [[package]]
 name = "cathedra-slides"
 version = "0.2.0"
-source = { editable = "cathedra-slides" }
+source = { editable = "lib/cathedra-slides" }
 dependencies = [
     { name = "aiohttp" },
     { name = "cathedra" },
@@ -345,9 +345,9 @@ notebooks = [
 [package.metadata]
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.9" },
-    { name = "cathedra", editable = "cathedra" },
-    { name = "cathedra-notebooks", marker = "extra == 'notebooks'", editable = "cathedra-notebooks" },
-    { name = "cathedra-typst", editable = "cathedra-typst" },
+    { name = "cathedra", editable = "lib/cathedra" },
+    { name = "cathedra-notebooks", marker = "extra == 'notebooks'", editable = "lib/cathedra-notebooks" },
+    { name = "cathedra-typst", editable = "lib/cathedra-typst" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "json5", marker = "extra == 'convert'", specifier = ">=0.9" },
     { name = "markdown-it-py", specifier = ">=3" },
@@ -363,7 +363,7 @@ provides-extras = ["browser", "convert", "notebooks"]
 [[package]]
 name = "cathedra-typst"
 version = "0.2.0"
-source = { editable = "cathedra-typst" }
+source = { editable = "lib/cathedra-typst" }
 dependencies = [
     { name = "fonttools" },
 ]
