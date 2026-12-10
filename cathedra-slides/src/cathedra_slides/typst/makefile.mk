@@ -359,7 +359,8 @@ DECKS_DIR_DEV = $(DESTDIR_DEV)$(if $(SITE_DECKS),/$(SITE_DECKS))
 
 # The course's hooks: it adds its rule with `::`. site-data refreshes the
 # files the pages read (the schedule's `site.data`): cheap, it runs before
-# every site build; pre-deploy runs before `deploy` / `deploy-dev` only.
+# every site build (the practicals need none: the notebooks plugin gives the
+# pages `data.practicals`); pre-deploy runs before `deploy` / `deploy-dev` only.
 site-data::
 	@:
 

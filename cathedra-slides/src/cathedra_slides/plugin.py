@@ -1,13 +1,139 @@
 """The slides plugin of `cathedra` (entry point `cathedra.plugins`: slides):
-its commands at the top level of `cathedra` (cathedra build, serve, site, ...)."""
+its commands at the top level of `cathedra` (cathedra build, serve, site, ...)
+and its kind of resources, `slides` (`SlidesKind`): the decks of the
+schedule, and the `lectures` of the course's pages.
+
+The decks are the slides' course (paths.Course): the working directory,
+Typst's root, as for every slides command (elsewhere, `resources` lists
+none)."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import typer
 
 
+class SlidesKind:
+    """The decks: one resource per lecture of the schedule with a deck."""
+
+    name = "slides"
+    # student: the production decks (no #todo / #to-check notes); teacher:
+    # with them
+    variants = ("student", "teacher")
+
+    def _schedule(self, model, slides) -> dict:
+        from .site import schedule
+
+        if model.path is None:  # no course file: every deck of lectures/
+            return schedule(slides)
+        return {**model.data, "lectures": model.data.get("lectures") or []}
+
+    def resources(self, course, variant):
+        from cathedra.kinds import Link, Resource, Section
+
+        from .paths import Course
+        from .site import deck_ids
+
+        slides = Course()
+        if not slides.lectures.is_dir():  # not run from the slides' directory
+            return []
+        sched = self._schedule(course, slides)
+        ids = set(deck_ids(slides, sched, variant.dev))
+        out = []
+        for lec in sched["lectures"]:
+            if not variant.includes(lec) or lec.get("id") not in ids:
+                continue
+            i = lec["id"]
+            links = [Link("Slides", f"{i}/")]
+            if lec.get("pdf"):
+                links.append(Link("PDF", f"pdf/{i}.pdf"))
+            outline = _built_outline(slides, i)
+            sections = [
+                Section(c["title"], 1, c.get("id"))
+                for c in (outline or {}).get("children") or []
+                if c.get("kind") == "section"
+            ]
+            out.append(
+                Resource(
+                    kind=self.name,
+                    id=i,
+                    title=lec.get("title"),
+                    summary=(outline or {}).get("synopsis") or lec.get("summary"),
+                    dev=bool(lec.get("dev")),
+                    sections=sections,
+                    links=links,
+                    variants=self.variants,
+                    source=slides.deck_path(i),
+                    extra={
+                        k: v
+                        for k, v in lec.items()
+                        if k not in ("id", "title", "dev", "summary")
+                    },
+                )
+            )
+        return out
+
+    def site_entries(self, ctx):
+        from .paths import Course
+        from .site import deck_ids, outlines
+        from .site_pages import lecture_entries
+
+        slides = Course()
+        sched = self._schedule(ctx.course, slides)
+        ids = deck_ids(slides, sched, ctx.dev)
+        decks = ctx.decks.strip("/")
+        if ctx.live_dir is not None:
+            directory = ctx.live_dir
+        elif ctx.out is not None:
+            directory = ctx.out / decks if decks else ctx.out
+        else:
+            directory = None
+        outline_of = outlines(slides, sched, ids, directory, ctx.fresh_after)
+        return lecture_entries(slides, sched, outline_of, ctx)
+
+    def build(self, course, variant: str, ids=None) -> bool:
+        """The web decks in out/ (`student`: without the #todo / #to-check
+        notes, as in the production site)."""
+        from .build import DeckBuild
+        from .paths import Course
+        from .site import deck_ids
+
+        slides = Course()
+        ids = ids or deck_ids(slides, self._schedule(course, slides), dev=True)
+        out = slides.root / "out"
+        notes = variant != "student"
+        return all(
+            DeckBuild(slides, slides.deck_file(i), out, notes=notes).build_all()
+            for i in ids
+        )
+
+    def outputs(self, course, variant: str) -> list[Path]:
+        from .paths import Course
+        from .site import deck_ids
+
+        slides = Course()
+        ids = deck_ids(slides, self._schedule(course, slides), dev=True)
+        return [slides.root / "out" / i for i in ids]
+
+
+def _built_outline(slides, deck: str) -> dict | None:
+    """A deck's outline, when a build wrote it (out/<id>/outline.json)."""
+    import json
+
+    from .outline import OUTLINE_VERSION
+
+    f = slides.root / "out" / deck / "outline.json"
+    try:
+        data = json.loads(f.read_text())
+    except (OSError, ValueError):
+        return None
+    return data if data.get("version") == OUTLINE_VERSION else None
+
+
 class SlidesPlugin:
     name = "slides"
+    kinds = (SlidesKind(),)
 
     @property
     def help(self) -> str:

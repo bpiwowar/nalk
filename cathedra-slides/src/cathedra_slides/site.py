@@ -1,6 +1,7 @@
 # ruff: noqa: T201
 """The course site: every deck of the schedule, its PDF, and the pages that
-list them (site_pages.py: Jinja2 templates; by default one index page). Run
+list them (cathedra.site, the core's: Jinja2 templates, fed by every
+plugin's kind; by default one index page). Run
 from the course directory (makefile.mk does: `make site`, `site-pdf`,
 `serve-course`, `deploy`…).
 
@@ -22,7 +23,7 @@ externalPdf, summary, target, timePerSlide, …}]`, plus optional top-level
 `lang` (en, fr), `index` (wording overrides), `timePerSlide` (minutes, 2 by
 default), `timing` (the outline's times: true, false, or `dev`, the default:
 in the dev site only) and `site` (templates, data files, pages: see
-site_pages.py); any other key is the templates'. A lecture is a deck when
+cathedra.site, the core's); any other key is the templates'. A lecture is a deck when
 lectures/<id>.typ exists; `externalPdf` (a path under the decks' directory)
 is only linked; `dev: true` entries are in the dev site only. Without a
 schedule, every lectures/*.typ is a deck.
@@ -119,6 +120,20 @@ def outlines(
 
 
 # ------------------------------------------------------------------- pages
+def site_context(
+    sched: dict,
+    dev: bool,
+    decks: str = "",
+    site_url: str = "",
+    out: Path | None = None,
+    **kw,
+):
+    """The core's context for the pages of this schedule."""
+    from .site_pages import site_context as ctx
+
+    return ctx(sched, dev, decks, site_url, out=out, **kw)
+
+
 def write_index(
     course: Course,
     sched: dict,
@@ -127,20 +142,12 @@ def write_index(
     decks: str = "",
     site_url: str = "",
 ) -> None:
-    """The site's pages (site_pages.py), the outlines from the built decks."""
-    from .site_pages import write_pages
+    """The site's pages (cathedra.site): the lectures with the outlines of
+    the built decks (SlidesKind), the other kinds' entries."""
+    from cathedra.site import write_pages
 
-    ids = deck_ids(course, sched, dev)
-    decks_out = out / decks if decks else out
-    write_pages(
-        course,
-        sched,
-        out,
-        outlines(course, sched, ids, decks_out),
-        dev=dev,
-        decks=decks,
-        site_url=site_url,
-    )
+    ctx = site_context(sched, dev, decks, site_url, out=out)
+    write_pages(ctx, out, rel=course.rel)
 
 
 # ---------------------------------------------------------------- the site

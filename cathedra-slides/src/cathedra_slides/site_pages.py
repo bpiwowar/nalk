@@ -1,75 +1,34 @@
-# ruff: noqa: T201
-"""The course site's pages: Jinja2 templates fed with the schedule.
+"""The lectures of the course's pages: what the slides give them.
 
-cathedra knows the decks and nothing else. The schedule's own keys
-(`lectures[].id/title/dev/pdf/externalPdf/summary/timePerSlide`, `lang`,
-`index`, `timing`, `timePerSlide`) give each lecture its computed fields;
-every other key — on a lecture or at the top — goes to the templates as is.
-Its `site:` block says what to render:
+The pages themselves (templates, `site:` block, `data`, `url()`, the
+wording, `dev` filtering) are the core's: cathedra.site. The slides give the
+`lectures` variable (`SlidesKind.site_entries`, plugin.py): the schedule's
+lectures that have a deck (or an `externalPdf`), each a copy of its entry
+(`lectures[].id/title/dev/pdf/externalPdf/summary/timePerSlide`, and any
+other key, as is) plus `deck`, `url`, `pdf_url`, `synopsis`, `outline`
+(paths from the site's root) and, on a live page, `recorded`. The schedule's
+`timePerSlide` (minutes, 2 by default) and `timing` (the outline's times:
+true, false, or `dev`, the default: in the dev site only) shape the
+outlines.
 
-    site:
-      templates: slides/templates   # the course's templates (searched first)
-      data:                         # files loaded as data.<name> (JSON / YAML)
-        practicals: slides/practicals.json
-      pages:                        # default: index.html, and with --decks a
-        - {template: index.html, out: index.html}   # redirect in <decks>/
-        - {template: cathedra/redirect.html, out: slides/index.html, to: ./}
-
-Paths are relative to the schedule file. In the production site, every entry
-of a list (lecture, practical, anything) with `dev: true` is dropped, in the
-schedule and in the data alike.
-
-A template sees `lectures` (the listed ones, each with `url`, `pdf_url`,
-`deck`, `synopsis`, `outline`), `schedule`, `data`, `site` (`dev`, `url`,
-`decks`), `t` (the wording), `page` (its `out`, and its other keys) and
-`url(path)`: a path from the site's root (or an absolute URL), as a link
-from the page. Data files in `.md` / `.html` / `.txt` are text, as is
-(filter `markdown(shift=0)`: Markdown as HTML, its headings `shift` levels
-down). `cathedra/index.html` is the default index (blocks `head`,
-`style`, `title`, `lecture`, `lecture_extra`, `after_lectures`, `scripts`):
-a course's `index.html` extends it. Filter `index_by(key)`: a list of
-mappings as a mapping by that key. `edit_url(path, line=1)`: a file from the
-schedule's directory, as a link opening it in VS Code — on a page served
-live (the course server) only, "" otherwise: e.g.
-`{% if edit_url(f) %}<a href="{{ edit_url(f) }}">edit</a>{% endif %}`.
+`render_pages`, `environment`, `edit_url` here are the former entry points
+(the schedule as a mapping, paths relative to $SLIDES_SCHEDULE's
+directory), kept for the callers and tests that use them.
 """
 
 from __future__ import annotations
 
-import json
 import os
-import posixpath
-import sys
 from pathlib import Path
 
-import yaml
-from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PrefixLoader
+from cathedra import site as core_site
+from cathedra.course import Course as CourseModel
+from cathedra.kinds import SiteContext, SiteEntries
+from cathedra.site import relurl, strip_dev  # noqa: F401  (former API)
+from cathedra.variants import Variant
 from markupsafe import Markup, escape
 
 from .outline import fmt_minutes, plan
-
-BUILTIN = Path(__file__).resolve().parent / "site_templates"
-
-STRINGS = {
-    "en": {
-        "title": "Lectures & Practicals",
-        "lectures": "Lectures",
-        "practicals": "Practicals",
-        "optional": "optional",
-        "outline": "Outline",
-        "expandAll": "Show the full synopsis",
-        "collapseAll": "Hide the synopsis",
-    },
-    "fr": {
-        "title": "Cours et travaux pratiques",
-        "lectures": "Cours",
-        "practicals": "Travaux pratiques",
-        "optional": "optionnel",
-        "outline": "Plan",
-        "expandAll": "Afficher le synopsis complet",
-        "collapseAll": "Masquer le synopsis",
-    },
-}
 
 
 # ------------------------------------------------------------- the schedule
@@ -79,77 +38,12 @@ def schedule_dir() -> Path:
     return Path(f).resolve().parent if f else Path.cwd()
 
 
-def strip_dev(x):
-    """`x` without the list entries marked `dev: true`, at any depth."""
-    if isinstance(x, list):
-        return [strip_dev(i) for i in x if not (isinstance(i, dict) and i.get("dev"))]
-    if isinstance(x, dict):
-        return {k: strip_dev(v) for k, v in x.items()}
-    return x
-
-
-def site_config(sched: dict) -> dict:
-    return sched.get("site") or {}
-
-
-def load_data(sched: dict, dev: bool) -> dict:
-    """The `site.data` files, by name (None when missing, with a warning)."""
-    out = {}
-    for name, rel in (site_config(sched).get("data") or {}).items():
-        f = schedule_dir() / rel
-        if not f.exists():
-            print(f"[site] no data file {rel} (data.{name})", file=sys.stderr)
-            out[name] = None
-            continue
-        text = f.read_text()
-        if f.suffix in (".md", ".html", ".txt"):
-            out[name] = text  # as is: `{{ data.x | markdown }}` for Markdown
-            continue
-        value = json.loads(text) if f.suffix == ".json" else yaml.safe_load(text)
-        out[name] = value if dev else strip_dev(value)
-    return out
-
-
-def data_files(sched: dict) -> list[Path]:
-    """The files the pages are made from, besides the decks (for a server
-    to know when they changed)."""
-    conf = site_config(sched)
-    files = [schedule_dir() / rel for rel in (conf.get("data") or {}).values()]
-    if conf.get("templates"):
-        d = schedule_dir() / conf["templates"]
-        if d.is_dir():
-            files += [p for p in d.rglob("*") if p.is_file()]
-    return files
-
-
-def pages(sched: dict, decks: str) -> list[dict]:
-    conf = site_config(sched)
-    if conf.get("pages"):
-        return conf["pages"]
-    out = [{"template": "index.html", "out": "index.html"}]
-    if decks:
-        out.append(
-            {
-                "template": "cathedra/redirect.html",
-                "out": f"{decks}/index.html",
-                "to": "./",
-            }
-        )
-    return out
-
-
-# ------------------------------------------------------------------- links
-def relurl(target: str, page_out: str) -> str:
-    """`target`, a path from the site's root, as a link from the page
-    `page_out`; absolute URLs, `/…`, `#…` left alone."""
-    if not target or "://" in target or target.startswith(("/", "#", "mailto:")):
-        return target
-    path, sep, frag = target.partition("#")
-    here = posixpath.dirname(page_out) or "."
-    rel = posixpath.relpath(path or ".", here)
-    if path.endswith("/") or not path:
-        rel = "" if rel == "." else rel + "/"
-    return rel + sep + frag
+def course_model(sched: dict) -> CourseModel:
+    """The core's course for a schedule (a mapping, from $SLIDES_SCHEDULE)."""
+    f = os.environ.get("SLIDES_SCHEDULE")
+    return CourseModel.from_dict(
+        sched, root=schedule_dir(), path=Path(f).resolve() if f else None
+    )
 
 
 def join(decks: str, path: str) -> str:
@@ -246,39 +140,39 @@ def lecture_views(
     return views
 
 
-# ------------------------------------------------------------------- render
-def markdown(text: str | None, shift: int = 0) -> Markup:
-    """Markdown (CommonMark, with tables) as HTML; `shift` moves the headings
-    down (1: # is <h2>), for a document placed under a page's own."""
-    from markdown_it import MarkdownIt
-
-    md = MarkdownIt("commonmark").enable("table")
-    tokens = md.parse(text or "")
-    for tok in tokens:
-        if tok.type in ("heading_open", "heading_close") and shift:
-            tok.tag = f"h{min(6, int(tok.tag[1:]) + shift)}"
-    return Markup(md.renderer.render(tokens, md.options, {}))
-
-
-def environment(sched: dict) -> Environment:
-    loaders = []
-    conf = site_config(sched)
-    if conf.get("templates"):
-        loaders.append(FileSystemLoader(str(schedule_dir() / conf["templates"])))
-    builtin = FileSystemLoader(str(BUILTIN))
-    loaders += [PrefixLoader({"cathedra": builtin}), builtin]
-    env = Environment(
-        loader=ChoiceLoader(loaders),
-        autoescape=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-        keep_trailing_newline=True,
+def lecture_entries(
+    course, sched: dict, outline_of: dict, ctx: SiteContext
+) -> SiteEntries:
+    """The slides' part of the pages: `lectures`, from computed outlines."""
+    return SiteEntries(
+        variables={
+            "lectures": lecture_views(
+                course, sched, outline_of, ctx.dev, ctx.decks.strip("/"), ctx.live
+            )
+        }
     )
-    env.filters["markdown"] = markdown
-    env.filters["index_by"] = lambda xs, key: {
-        x[key]: x for x in xs or [] if isinstance(x, dict) and key in x
-    }
-    return env
+
+
+# --------------------------------------------------------- former entry points
+def environment(sched: dict):
+    return core_site.environment(course_model(sched))
+
+
+def edit_url(rel: str, line: int = 1) -> str:
+    """`rel` (from the schedule's directory) as a VS Code link to its line."""
+    return core_site.edit_url(schedule_dir(), rel, line)
+
+
+def site_context(
+    sched: dict, dev: bool = False, decks: str = "", site_url: str = "", **kw
+) -> SiteContext:
+    return SiteContext(
+        course=course_model(sched),
+        variant=Variant.site(dev),
+        decks=decks.strip("/"),
+        url=site_url,
+        **kw,
+    )
 
 
 def render_pages(
@@ -290,43 +184,13 @@ def render_pages(
     site_url: str = "",
     live: bool = False,
 ) -> dict[str, str]:
-    """`out` path (from the site's root) -> HTML, for every page."""
-    decks = decks.strip("/")
-    lang = str(sched.get("lang") or "en").lower().split("-")[0]
-    strings = {**STRINGS["en"], **STRINGS.get(lang, {}), **(sched.get("index") or {})}
-    env = environment(sched)
-    base = {
-        "lectures": lecture_views(course, sched, outline_of, dev, decks, live),
-        "schedule": sched if dev else strip_dev(sched),
-        "data": load_data(sched, dev),
-        "site": {
-            "dev": dev,
-            "url": site_url
-            if not site_url or site_url.endswith("/")
-            else site_url + "/",
-            "decks": decks,
-            "live": live,
-        },
-        "t": strings,
-        "lang": lang,
-    }
-    out = {}
-    for p in pages(sched, decks):
-        page_out = p["out"].lstrip("/")
-        ctx = {
-            **base,
-            "page": p,
-            "url": lambda target, _o=page_out: relurl(target, _o),
-            "edit_url": edit_url if live else lambda rel, line=1: "",
-        }
-        out[page_out] = env.get_template(p["template"]).render(ctx)
-    return out
-
-
-def edit_url(rel: str, line: int = 1) -> str:
-    """`rel` (from the schedule's directory) as a VS Code link to its line."""
-    target = (schedule_dir() / rel).resolve().as_posix()
-    return f"vscode://file/{target.lstrip('/')}:{max(int(line), 1)}"
+    """`out` path (from the site's root) -> HTML, for every page: the
+    lectures from `outline_of`, the other kinds' entries from the installed
+    plugins."""
+    ctx = site_context(sched, dev, decks, site_url, live=live)
+    entries = [lecture_entries(course, sched, outline_of, ctx)]
+    entries += core_site.collect(ctx, skip=("slides",))
+    return core_site.render_pages(ctx, entries)
 
 
 def write_pages(course, sched: dict, out: Path, outline_of: dict, **kw) -> None:
@@ -334,4 +198,4 @@ def write_pages(course, sched: dict, out: Path, outline_of: dict, **kw) -> None:
         f = out / rel
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(html)
-        print(f"{course.rel(f)}")
+        print(f"{course.rel(f)}")  # noqa: T201

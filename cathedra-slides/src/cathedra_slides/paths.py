@@ -10,10 +10,7 @@ from __future__ import annotations
 
 import os
 import time
-from functools import cache
 from pathlib import Path
-
-import yaml
 
 PACKAGE = Path(__file__).resolve().parent
 # lib/, templates/, fonts/, csl/, makefile.mk, VERSION
@@ -157,20 +154,16 @@ class Course:
         return self.deck_file(arg)
 
 
-@cache
-def _load_yaml(path: str, mtime: float):
-    with open(path) as f:
-        return yaml.safe_load(f) or {}
-
-
 def schedule(path: str | None = None) -> dict:
-    """The course schedule ($SLIDES_SCHEDULE): {lectures: [{id, title, …}]}."""
+    """The course schedule ($SLIDES_SCHEDULE): {lectures: [{id, title, …}]},
+    as the core reads it (cathedra.course)."""
+    from cathedra.course import Course as CourseModel
+
     path = path or os.environ.get("SLIDES_SCHEDULE")
     if not path:
         return {}
-    p = Path(path).resolve()
     try:
-        return _load_yaml(str(p), p.stat().st_mtime)
+        return CourseModel.load(path).data
     except OSError:
         return {}
 

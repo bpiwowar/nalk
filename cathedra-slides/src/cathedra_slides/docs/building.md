@@ -132,7 +132,9 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 
 ### Pages and templates
 
-The pages are [Jinja2](https://jinja.palletsprojects.com/) templates. With
+The pages are the core's (`cathedra.site`, see
+[the course file](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md)): [Jinja2](https://jinja.palletsprojects.com/)
+templates, fed by every installed plugin; the slides give the lectures. With
 nothing configured, the site has one, `index.html` (cathedra's): the decks in
 order, with their PDF link (`pdf: true`), `[dev]` badge, synopsis
 (`#synopsis` before the title slide, else the schedule's `summary`) and a
@@ -147,8 +149,8 @@ The schedule's `site:` block says more (paths relative to the schedule):
 ```yaml
 site:
   templates: slides/templates   # searched before cathedra's
-  data:                         # loaded (JSON, YAML) as data.<name>
-    practicals: slides/practicals.json
+  data:                         # loaded (JSON, YAML; .md, .html, .txt
+    readme: STUDENT_README.md   # as text) as data.<name>
   pages:                        # the default:
     - {template: index.html, out: index.html}
     - {template: cathedra/redirect.html, out: slides/index.html, to: ./}
@@ -167,10 +169,15 @@ and in the data. A template sees:
 - `url(path)`: a path from the site's root (or a URL) as a link from the
   page; the filter `index_by(key)`: a list of mappings by that key.
 
+- `data.practicals`: with the notebooks plugin (cathedra-notebooks,
+  `cathedra-slides[notebooks]`), the manifest of the practicals the site
+  hands out (`cathedra notebooks manifest`), unless `site.data` names a file
+  `practicals`, which wins.
+
 A course's `index.html` extends cathedra's and fills its blocks (`head`,
 `style`, `title`, `lecture`, `lecture_extra` — inside a lecture's `<li>`,
-after its outline — `after_lectures`, `scripts`). Practicals, say, from a
-manifest in `site.data` and a `practicals:` key on each lecture:
+after its outline — `after_lectures`, `scripts`). Practicals, say, from the
+notebooks plugin (`data.practicals`) and a `practicals:` key on each lecture:
 
 ```jinja
 {% extends "cathedra/index.html" %}
@@ -182,14 +189,16 @@ manifest in `site.data` and a `practicals:` key on each lecture:
 {% endblock %}
 ```
 
-The course refreshes its data files with its own `site-data::` rule (run
-before every site build), and may prepare a deploy with `pre-deploy::`:
+A course that writes data files refreshes them with its own `site-data::`
+rule (run before every site build), and may prepare a deploy with
+`pre-deploy::`; the practicals no longer need one (they used to: `make -C
+../pratical manifest MANIFEST=...`, a `site.data` file):
 
 ```make
 include ../cathedra/typst/makefile.mk
 
 site-data::
-	$(MAKE) -C ../../pratical manifest MANIFEST=$(abspath practicals.json)
+	./tools/refresh-data.sh
 ```
 
 The wording is English; `lang: fr` at the top of the schedule translates it,

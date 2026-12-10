@@ -3,8 +3,9 @@
 `dev=False` shows what the production site lists (no `dev: true` entries),
 `dev=True` the dev site.
 
-The site's pages (site_pages.py; the index on /), rendered again when a source,
-a template or a data file changed (outlines recomputed, the open pages
+The site's pages (cathedra.site, the core's; the index on /), rendered again
+when a source, a template, a data file or a file a kind's entries come from
+(say a practical's source) changed (outlines recomputed, the open pages
 reloaded via /_events); each deck on /[<decks>/]<id>/, served by its own
 dev server (`cathedra serve --socket=<out>/<id>.sock`), started on its
 first request and proxied; other files from the static directories, in
@@ -35,9 +36,10 @@ from pathlib import Path
 import aiohttp
 from aiohttp import web
 
+from cathedra.site import data_files, kind_files, render_pages
+
 from .paths import Course, wip_active
-from .site import deck_ids, outlines, schedule
-from .site_pages import data_files, render_pages
+from .site import deck_ids, schedule, site_context
 from .timing import log_path as timing_log
 
 # cathedra's own Python code: the packages of the workspace this server runs
@@ -219,8 +221,9 @@ class CourseServer:
                 for f in files:
                     if f.endswith(".typ"):
                         t = max(t, os.stat(os.path.join(root, f)).st_mtime)
+        model = site_context(schedule(self.course), self.dev).course
         files = [os.environ.get("SLIDES_SCHEDULE")]
-        files += data_files(schedule(self.course))
+        files += data_files(model) + kind_files(model)
         for f in files:
             if f and Path(f).exists():
                 t = max(t, Path(f).stat().st_mtime)
@@ -234,20 +237,18 @@ class CourseServer:
         log = timing_log(self.course)
         stamp = max(t, log.stat().st_mtime if log.exists() else 0)
         if not self.cached or stamp > self.cached[0]:
-            sched = schedule(self.course)
-            ids = deck_ids(self.course, sched, dev=self.dev)
-            outs = await asyncio.to_thread(
-                outlines, self.course, sched, ids, self.sockets, t
-            )
-            pages = render_pages(
-                self.course,
-                sched,
-                outs,
-                dev=self.dev,
-                decks=self.decks,
-                site_url=self.site_url,
+            # the decks' outlines from their dev servers' (in the sockets'
+            # directory), when not older than the sources
+            ctx = site_context(
+                schedule(self.course),
+                self.dev,
+                self.decks,
+                self.site_url,
                 live=True,
+                live_dir=self.sockets,
+                fresh_after=t,
             )
+            pages = await asyncio.to_thread(render_pages, ctx)
             self.cached = (stamp, pages)
         return self.cached[1]
 

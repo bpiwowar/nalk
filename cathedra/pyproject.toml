@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "cathedra"
 version = "0.2.0"
-description = "Teaching tools for a course: the core of cathedra (the `cathedra` command and its plugins)"
+description = "Teaching tools for a course: the core of cathedra (the `cathedra` command, the course model, its pages, the plugin interface)"
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Benjamin Piwowarski" }]
@@ -21,7 +21,13 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
 ]
 requires-python = ">=3.11"
-dependencies = ["typer>=0.12"]
+dependencies = [
+    "typer>=0.12",
+    # the course file, the site's pages
+    "pyyaml>=6",
+    "jinja2>=3.1",
+    "markdown-it-py>=3",
+]
 
 [project.scripts]
 cathedra = "cathedra.cli:main"
