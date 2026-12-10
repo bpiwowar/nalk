@@ -3,7 +3,7 @@
 # Writing a source
 
 What goes into `sources/<name>.py`, and what the filter
-(`python -m jupytext_notebook_helper.filter`) does with it.
+(`python -m cathedra_notebooks.filter`) does with it.
 
 ## Editing
 
@@ -79,7 +79,7 @@ wins.
 ## Markers
 
 An ordinary percent notebook, with a small marker vocabulary interpreted by the
-filter (`python -m jupytext_notebook_helper.filter`):
+filter (`python -m cathedra_notebooks.filter`):
 
 ```python
 # %% [markdown]

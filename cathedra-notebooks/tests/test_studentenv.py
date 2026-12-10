@@ -5,15 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from jupytext_notebook_helper import config as course_config
-from jupytext_notebook_helper.studentenv import main, merge_requirements
+from cathedra_notebooks import config as course_config
+from cathedra_notebooks.studentenv import main, merge_requirements
 
 CONFIG = """
 [project]
 name = "mycourse"
 version = "0.1.0"
 
-[tool.jupytext-notebook-helper]
+[tool.cathedra-notebooks]
 pip-exclude = ["mycourse-internal"]
 pip-force-include = ["torchvision"]
 student-base-deps = ["cs-lab>=1.0"]
@@ -47,9 +47,26 @@ def test_config_defaults_without_a_table(tmp_path):
     assert config.student_env_name == course_config.DEFAULT_STUDENT_ENV_NAME
 
 
+def test_config_reads_the_former_table_name_with_a_warning(tmp_path, caplog):
+    (tmp_path / "pyproject.toml").write_text(
+        "[tool.jupytext-notebook-helper]\npip-exclude = ['x']\n"
+    )
+    assert course_config.load(tmp_path).pip_exclude == ["x"]
+    assert "deprecated" in caplog.text
+
+
+def test_config_new_table_name_wins_over_the_former_one(tmp_path, caplog):
+    (tmp_path / "pyproject.toml").write_text(
+        "[tool.cathedra-notebooks]\npip-exclude = ['new']\n"
+        "[tool.jupytext-notebook-helper]\npip-exclude = ['old']\n"
+    )
+    assert course_config.load(tmp_path).pip_exclude == ["new"]
+    assert "deprecated" not in caplog.text
+
+
 def test_config_warns_on_an_unknown_key(tmp_path, caplog):
     (tmp_path / "pyproject.toml").write_text(
-        "[tool.jupytext-notebook-helper]\npip_force_include = ['x']\n"
+        "[tool.cathedra-notebooks]\npip_force_include = ['x']\n"
     )
     course_config.load(tmp_path)
     assert "unknown" in caplog.text
@@ -57,7 +74,7 @@ def test_config_warns_on_an_unknown_key(tmp_path, caplog):
 
 def test_config_warns_on_a_wrong_type(tmp_path, caplog):
     (tmp_path / "pyproject.toml").write_text(
-        '[tool.jupytext-notebook-helper]\npip-exclude = "not-a-list"\n'
+        '[tool.cathedra-notebooks]\npip-exclude = "not-a-list"\n'
     )
     assert course_config.load(tmp_path).pip_exclude == []
     assert "should be a list" in caplog.text

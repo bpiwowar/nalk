@@ -24,7 +24,7 @@ SAMPLE = textwrap.dedent(
 
 def _run(args, src_path):
     proc = subprocess.run(
-        [sys.executable, "-m", "jupytext_notebook_helper.filter", *args, str(src_path)],
+        [sys.executable, "-m", "cathedra_notebooks.filter", *args, str(src_path)],
         capture_output=True,
         text=True,
         check=True,
@@ -788,7 +788,7 @@ def test_depfile_targets_are_the_ones_tp_mk_builds(tmp_path):
         [
             sys.executable,
             "-m",
-            "jupytext_notebook_helper.filter",
+            "cathedra_notebooks.filter",
             "--depdir",
             str(depdir),
             "--src-root",
@@ -817,7 +817,7 @@ def test_depfile_targets_are_the_ones_tp_mk_builds(tmp_path):
 def test_two_builds_of_the_same_source_are_identical(tmp_path):
     src = tmp_path / "sample.py"
     src.write_text(SAMPLE)
-    cmd = [sys.executable, "-m", "jupytext_notebook_helper.filter"]
+    cmd = [sys.executable, "-m", "cathedra_notebooks.filter"]
     first = subprocess.run([*cmd, str(src)], capture_output=True, check=True)
     second = subprocess.run([*cmd, str(src)], capture_output=True, check=True)
     assert first.stdout == second.stdout

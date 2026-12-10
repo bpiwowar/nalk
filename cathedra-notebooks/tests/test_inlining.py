@@ -5,7 +5,7 @@ import textwrap
 
 import pytest
 
-from jupytext_notebook_helper.inlining import (
+from cathedra_notebooks.inlining import (
     Imports,
     InternalModule,
     InternalResolver,
@@ -418,7 +418,7 @@ def test_annotation_only_dependencies_are_tracked(tmp_path):
     """Parameter/return annotations are evaluated eagerly (in the enclosing
     scope) before Python 3.14: a symbol used *only* in an annotation is still a
     dependency of the function."""
-    from jupytext_notebook_helper.inlining import InternalResolver
+    from cathedra_notebooks.inlining import InternalResolver
 
     path = tmp_path / "src" / "lib.py"
     path.parent.mkdir(parents=True)

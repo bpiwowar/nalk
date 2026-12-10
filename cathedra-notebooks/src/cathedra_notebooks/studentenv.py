@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Write the student environment's ``pyproject.toml``.
 
 The bundle ships a minimal project generated from the union of the per-notebook
@@ -10,7 +11,7 @@ Requirements are deduplicated by project name, and a constrained requirement
 wins over a bare one: a notebook importing ``cs_lab`` contributes
 ``cs-lab``, while the course can pin a floor with
 
-    [tool.jupytext-notebook-helper]
+    [tool.cathedra-notebooks]
     student-base-deps = ["cs-lab>=1.0"]
 
 and the generated project lists the floor alone. Without it, ``uv lock`` is
@@ -116,7 +117,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         default=Path("."),
         help="directory holding the course pyproject.toml (its "
-        "[tool.jupytext-notebook-helper] table is read)",
+        "[tool.cathedra-notebooks] table is read)",
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--name", help="project name (default: from the config)")

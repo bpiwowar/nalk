@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from jupytext_notebook_helper import index
+from cathedra_notebooks import index
 
 MANIFEST = {
     "version": 1,
@@ -246,7 +246,7 @@ def _grouped_manifest():
 
 
 def test_groups_put_the_practicals_under_their_headings():
-    from jupytext_notebook_helper.outline import Group
+    from cathedra_notebooks.outline import Group
 
     groups = [
         Group("Lecture 1", ["beta", "alpha"], set()),

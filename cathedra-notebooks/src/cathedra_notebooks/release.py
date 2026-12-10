@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Describe the student bundle as a release: ``release.json``.
 
 A student who unzipped the bundle and then worked in it cannot simply unzip

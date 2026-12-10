@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from jupytext_notebook_helper import manifest
+from cathedra_notebooks import manifest
 
 HEADER = """\
 # ---

@@ -1,9 +1,10 @@
 [build-system]
-requires = ["hatchling", "hatch-vcs"]
+requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "jupytext-notebook-helper"
+name = "cathedra-notebooks"
+version = "0.2.0"
 authors = [{ name = "Benjamin Piwowarski", email = "benjamin@piwowarski.fr" }]
 description = "Build tooling for jupytext-percent teaching notebooks: student/teacher/colab/solution generation, a uv bundle, an index page, and a build that runs every source"
 readme = "README.md"
@@ -23,7 +24,6 @@ classifiers = [
     "Topic :: Education",
 ]
 requires-python = ">=3.10"
-dynamic = ["version"]
 dependencies = [
     # what a notebook itself needs at run time — the compute-profile ladder and
     # hardware detection — is cs-lab's, not this package's. Depended on here
@@ -52,27 +52,30 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/bpiwowar/jupytext-notebook-helper"
-Repository = "https://github.com/bpiwowar/jupytext-notebook-helper"
-
-[tool.hatch.version]
-source = "vcs"
+Homepage = "https://github.com/bpiwowar/cathedra/tree/main/cathedra-notebooks"
+Repository = "https://github.com/bpiwowar/cathedra"
 
 [tool.hatch.build.targets.wheel]
-packages = ["jupytext_notebook_helper"]
+packages = ["src/cathedra_notebooks"]
 
 [tool.ruff]
 line-length = 88
+# the docs show code as the filter writes it, not as ruff would
+extend-exclude = ["*.md"]
 
 [tool.ruff.format]
 quote-style = "double"
 
+# the same rules as the rest of cathedra (root pyproject.toml)
 [tool.ruff.lint]
-select = ["E", "F", "W", "I"]
+select = ["E", "F", "W", "C90", "T20"]
 ignore = [
     "E501",  # line length handled by the formatter
     "E402",  # module-level import not at top (common in notebooks/filters)
 ]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 25
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

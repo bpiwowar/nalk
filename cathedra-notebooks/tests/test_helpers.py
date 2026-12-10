@@ -1,6 +1,6 @@
 """Unit tests for the runtime helpers."""
 
-import jupytext_notebook_helper as h
+import cathedra_notebooks as h
 
 
 def test_public_api():
@@ -9,9 +9,9 @@ def test_public_api():
 
 
 def test_star_import_surface():
-    """`from jupytext_notebook_helper import *` exports exactly __all__."""
+    """`from cathedra_notebooks import *` exports exactly __all__."""
     namespace = {}
-    exec("from jupytext_notebook_helper import *", namespace)  # noqa: S102
+    exec("from cathedra_notebooks import *", namespace)  # noqa: S102
     exported = {k for k in namespace if not k.startswith("__")}
     assert exported == set(h.__all__)
 

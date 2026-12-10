@@ -1,8 +1,9 @@
+# ruff: noqa: T201
 """Print the path to the bundled tp.mk make fragment.
 
 Usage in a project Makefile:
 
-    include $(shell uv run python -m jupytext_notebook_helper.tpmk)
+    include $(shell uv run python -m cathedra_notebooks.tpmk)
 """
 
 import pathlib

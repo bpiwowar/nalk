@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from jupytext_notebook_helper import selection
+from cathedra_notebooks import selection
 
 HEADER = """\
 # ---

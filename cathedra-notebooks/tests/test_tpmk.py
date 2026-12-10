@@ -1,4 +1,4 @@
-"""Integration tests for the shared make rules (jupytext_notebook_helper/tp.mk).
+"""Integration tests for the shared make rules (cathedra_notebooks/tp.mk).
 
 A throw-away course is built in a tmp directory (two sources, no internal
 `src/` modules, no uv) and driven with real `make`, so the pattern rules,
@@ -6,7 +6,7 @@ the output layout and `clean` are exercised the way a course exercises them.
 
 `PYTHON` is set to the empty string and a `python` shim pointing at the
 current interpreter is put first on `PATH`: the rules build their commands as
-`$(PYTHON) python -m jupytext_notebook_helper.filter ...`, so this runs the
+`$(PYTHON) python -m cathedra_notebooks.filter ...`, so this runs the
 filter in-place without needing `uv`.
 """
 
@@ -20,7 +20,7 @@ import time
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TP_MK = os.path.join(ROOT, "jupytext_notebook_helper", "tp.mk")
+TP_MK = os.path.join(ROOT, "src", "cathedra_notebooks", "tp.mk")
 
 SOURCE = textwrap.dedent(
     """
@@ -112,7 +112,9 @@ def _make(cwd, *targets, check=True):
 
     env = dict(os.environ)
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
-    env["PYTHONPATH"] = ROOT + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = (
+        os.path.join(ROOT, "src") + os.pathsep + env.get("PYTHONPATH", "")
+    )
     # `publish-git` commits: give git an identity of its own rather than the
     # machine's, which a CI runner does not have.
     env["GIT_AUTHOR_NAME"] = env["GIT_COMMITTER_NAME"] = "tp.mk tests"
@@ -614,12 +616,12 @@ def test_a_course_can_ask_student_to_build_it(tmp_path):
 def test_rsync_builds_the_page_it_deploys(tmp_path):
     course = _course(tmp_path, names=("tp1",), makefile_head=INDEX_MAKEFILE)
     out = _make(course, "-n", "rsync", "SSH_HOST=h", "SSH_PATH=/p")
-    assert "jupytext_notebook_helper.index" in out.stdout
+    assert "cathedra_notebooks.index" in out.stdout
 
     (tmp_path / "plain").mkdir()
     plain = _course(tmp_path / "plain", names=("tp1",), makefile_head=BUNDLE_MAKEFILE)
     out = _make(plain, "-n", "rsync", "SSH_HOST=h", "SSH_PATH=/p")
-    assert "jupytext_notebook_helper.index" not in out.stdout
+    assert "cathedra_notebooks.index" not in out.stdout
 
 
 @pytest.mark.skipif(shutil.which("zip") is None, reason="zip is not available")
@@ -1073,7 +1075,7 @@ esac
 """
 
 
-SHARED_ENV_SH = os.path.join(ROOT, "jupytext_notebook_helper", "shared_env.sh")
+SHARED_ENV_SH = os.path.join(ROOT, "src", "cathedra_notebooks", "shared_env.sh")
 
 
 def _shared_env(

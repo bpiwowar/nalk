@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Turn the practicals manifest into the page that hands them out.
 
 The notebooks reach the students through a directory on a web server, and a
@@ -365,14 +366,14 @@ def render(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m jupytext_notebook_helper.index",
+        prog="python -m cathedra_notebooks.index",
         description="Write the HTML index of the practicals from their manifest",
     )
     parser.add_argument(
         "--manifest",
         type=Path,
         required=True,
-        help="the JSON written by jupytext_notebook_helper.manifest ('-' for stdin)",
+        help="the JSON written by cathedra_notebooks.manifest ('-' for stdin)",
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--title", default="Practicals")

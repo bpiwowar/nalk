@@ -1,4 +1,4 @@
-"""Per-course settings, read from ``[tool.jupytext-notebook-helper]``.
+"""Per-course settings, read from ``[tool.cathedra-notebooks]``.
 
 The build knobs that describe a *course* rather than a *layout* — which
 packages the install cell must carry or leave out, what the student
@@ -6,7 +6,7 @@ environment needs beyond the notebooks' own imports — belong with the course's
 other metadata, not in its Makefile::
 
     # pyproject.toml
-    [tool.jupytext-notebook-helper]
+    [tool.cathedra-notebooks]
     pip-exclude = ["mycourse-internal"]
     pip-force-include = ["torchvision", "sentencepiece"]
     pip-relax = ["numpy", "torch"]
@@ -19,6 +19,10 @@ option still wins, so a Makefile that sets nothing behaves exactly as before.
 ``pip-exclude``, ``pip-force-include``, ``pip-relax`` and
 ``student-base-deps`` *add* to what the command line passes rather than
 replacing it.
+
+The table used to be ``[tool.jupytext-notebook-helper]`` (the package's former
+name): it is still read when ``[tool.cathedra-notebooks]`` is absent, with a
+warning to rename it.
 """
 
 from __future__ import annotations
@@ -34,7 +38,10 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
     import tomli as tomllib
 
 #: Table read from the course's ``pyproject.toml``.
-TOOL_TABLE = "jupytext-notebook-helper"
+TOOL_TABLE = "cathedra-notebooks"
+
+#: Former name of the table, read when :data:`TOOL_TABLE` is absent (deprecated).
+LEGACY_TOOL_TABLE = "jupytext-notebook-helper"
 
 #: Packages the student environment gets whatever the notebooks import.
 DEFAULT_STUDENT_BASE_DEPS = ("jupyter", "jupyterlab", "ipywidgets")
@@ -45,7 +52,7 @@ DEFAULT_STUDENT_REQUIRES_PYTHON = ">=3.11, <3.15"
 
 @dataclass
 class CourseConfig:
-    """What ``[tool.jupytext-notebook-helper]`` says, with defaults filled in."""
+    """What ``[tool.cathedra-notebooks]`` says, with defaults filled in."""
 
     pip_exclude: List[str] = field(default_factory=list)
     pip_force_include: List[str] = field(default_factory=list)
@@ -74,7 +81,17 @@ def load(root: Path | str = ".") -> CourseConfig:
         return CourseConfig()
 
     with open(path, "rb") as handle:
-        table = tomllib.load(handle).get("tool", {}).get(TOOL_TABLE, {})
+        tools = tomllib.load(handle).get("tool", {})
+    table_name = TOOL_TABLE
+    if TOOL_TABLE not in tools and LEGACY_TOOL_TABLE in tools:
+        table_name = LEGACY_TOOL_TABLE
+        logging.warning(
+            "%s: [tool.%s] is deprecated, rename it to [tool.%s]",
+            path,
+            LEGACY_TOOL_TABLE,
+            TOOL_TABLE,
+        )
+    table = tools.get(table_name, {})
     if not table:
         return CourseConfig()
 
@@ -82,14 +99,14 @@ def load(root: Path | str = ".") -> CourseConfig:
     for key, value in table.items():
         entry = _KEYS.get(key)
         if entry is None:
-            logging.warning("%s: unknown [tool.%s] key %r", path, TOOL_TABLE, key)
+            logging.warning("%s: unknown [tool.%s] key %r", path, table_name, key)
             continue
         attribute, expected = entry
         if not isinstance(value, expected):
             logging.warning(
                 "%s: [tool.%s] %s should be a %s, ignoring",
                 path,
-                TOOL_TABLE,
+                table_name,
                 key,
                 expected.__name__,
             )

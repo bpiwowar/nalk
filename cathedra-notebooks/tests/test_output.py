@@ -2,8 +2,8 @@
 
 import pytest
 
-from jupytext_notebook_helper import output as output_module
-from jupytext_notebook_helper.output import (
+from cathedra_notebooks import output as output_module
+from cathedra_notebooks.output import (
     ENV_OUTPUT,
     OutputMode,
     current_output_mode,

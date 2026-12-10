@@ -34,7 +34,7 @@ from typing import Dict, List, Optional, Tuple
 
 import jupytext
 
-from jupytext_notebook_helper.inlining import (
+from cathedra_notebooks.inlining import (
     Imports,
     InternalResolver,
     find_imports,

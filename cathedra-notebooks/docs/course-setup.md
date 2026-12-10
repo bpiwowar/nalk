@@ -12,7 +12,7 @@ Reusable make rules ship with the package. Include them from a project
 ```makefile
 ZIP  := ../static/tp/tp-mycourse-uv.zip
 ROOT := ..
-include $(shell uv run python -m jupytext_notebook_helper.tpmk)
+include $(shell uv run python -m cathedra_notebooks.tpmk)
 ```
 
 This generates the four variants per source plus a `uv` bundle
@@ -30,7 +30,7 @@ sources/tp1.py  ->  $(DESTDIR_TP)/local/tp1.ipynb    student, local
 ```
 
 The sub-directory names are `LOCAL_SUBDIR` (default `local`) and
-`COLAB_SUBDIR` (default `colab`); neither may be empty, and they must differ. See the header of `jupytext_notebook_helper/tp.mk` for the full list of
+`COLAB_SUBDIR` (default `colab`); neither may be empty, and they must differ. See the header of `src/cathedra_notebooks/tp.mk` for the full list of
 configurable variables.
 
 `make help` (the default goal) lists every target, one section per kind of work:
@@ -57,7 +57,7 @@ course metadata rather than build layout, so it belongs with the course's other
 metadata:
 
 ```toml
-[tool.jupytext-notebook-helper]
+[tool.cathedra-notebooks]
 # imported by no notebook, still needed at runtime
 pip-force-include = ["sentencepiece", "torchvision"]
 # never pip-installed by students (inlined, editable, or instructor-only)
@@ -178,7 +178,7 @@ share one list. Set it before the include:
 
 ```make
 ORDER := $(shell uv run python scripts/course_order.py ../course.yaml)
-include $(shell uv run python -m jupytext_notebook_helper.tpmk)
+include $(shell uv run python -m cathedra_notebooks.tpmk)
 ```
 
 Sources `ORDER` does not name come last, by file name. Setting it also defines
@@ -200,7 +200,7 @@ prerequisite of `outline`:
 
 ```make
 OUTLINE_GROUPS := .deps/outline-groups.json
-include $(shell uv run python -m jupytext_notebook_helper.tpmk)
+include $(shell uv run python -m cathedra_notebooks.tpmk)
 
 outline: $(OUTLINE_GROUPS)
 $(OUTLINE_GROUPS): ../course.yaml scripts/course_order.py

@@ -20,7 +20,7 @@ turns it into a markdown header), and under a kernel the output mode is always
 
 ```python
 # %% tags=["teacher", "not-colab"]
-from jupytext_notebook_helper import *      # print_header, figures in the terminal
+from cathedra_notebooks import *      # print_header, figures in the terminal
 from cs_lab import hardware
 from mycourse.profiles import Profile
 

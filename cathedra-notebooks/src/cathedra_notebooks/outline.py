@@ -53,7 +53,7 @@ RE_STUDENT_START = re.compile(
 )
 RE_ASSERT = re.compile(r"""^(?:\s*)#(?:.*)\[\[assert\]\]\s*(\S.*)$""", re.IGNORECASE)
 
-from jupytext_notebook_helper import selection
+from cathedra_notebooks import selection
 
 #: Header level synthesized for a `print_header(...)` call (matches the `###`
 #: the filter turns it into — see `filter.RE_PRINT_HEADER`).
@@ -247,7 +247,7 @@ def format_groups(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m jupytext_notebook_helper.outline",
+        prog="python -m cathedra_notebooks.outline",
         description="Print each source's header structure and student tasks",
     )
     parser.add_argument("--sources", type=Path, default=Path("sources"))

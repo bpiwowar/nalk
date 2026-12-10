@@ -65,7 +65,7 @@ The filter derives each variant from the same source. It gathers imports into a
 single cell, inlines the course library functions a notebook uses, and adds a
 pinned `%pip install` cell (generated from `uv.lock`) to the Colab variants.
 Which packages that cell and the bundle carry is set in `pyproject.toml`,
-under `[tool.jupytext-notebook-helper]`.
+under `[tool.cathedra-notebooks]`.
 
 Builds are reproducible: a cell's id is a hash of its type and source, so
 rebuilding an unchanged source gives the same bytes, and rsync — or a
@@ -197,4 +197,4 @@ which regenerates it), so the new links appear.
 
 Nothing is listed or uploaded when the installed helper is older than 1.2.0,
 which is the first version with `SOLUTION_ZIP` and `PUBLISH_SOLUTIONS`.
-Check the version with `uv pip show jupytext-notebook-helper`.
+Check the version with `uv pip show cathedra-notebooks`.

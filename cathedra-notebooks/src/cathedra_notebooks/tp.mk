@@ -3,12 +3,12 @@
 # Include from a project Makefile (after setting any project-specific variables):
 #
 #     ZIP      := ../static/tp/tp-mycourse-uv.zip
-#     include $(shell uv run python -m jupytext_notebook_helper.tpmk)
+#     include $(shell uv run python -m cathedra_notebooks.tpmk)
 #
 # Course-level package lists belong in the course's pyproject.toml rather than
-# here (see jupytext_notebook_helper/config.py):
+# here (see cathedra_notebooks/config.py):
 #
-#     [tool.jupytext-notebook-helper]
+#     [tool.cathedra-notebooks]
 #     pip-force-include = ["sentencepiece"]   # not imported, still needed
 #     pip-exclude = ["mycourse-internal"]     # never pip-installed by students
 #     student-base-deps = ["cs-lab>=1.0"]
@@ -40,7 +40,7 @@
 # no .ipynb served over plain HTTPS can do.
 #
 # What is handed out, and what of it comes with its corrigé, is written in each
-# source's own header (see jupytext_notebook_helper.selection):
+# source's own header (see cathedra_notebooks.selection):
 #     publish: no     the practical is built for the teacher and run by `check`,
 #                     but reaches no student — no notebook under $(DESTDIR_TP),
 #                     no entry in the bundle, the index page or the manifest
@@ -129,7 +129,7 @@ STUDENT_ENV_NAME      ?= tp-student-env
 STUDENT_REQUIRES_PYTHON ?= >=3.11, <3.15
 # Added to what the notebooks import. jupyter / jupyterlab / ipywidgets are
 # always included; a course's own additions are better placed in its
-# pyproject.toml ([tool.jupytext-notebook-helper] student-base-deps), which can
+# pyproject.toml ([tool.cathedra-notebooks] student-base-deps), which can
 # carry version constraints without shell quoting.
 STUDENT_BASE_DEPS     ?=
 BUNDLE_PYPROJECT      ?= $(STUDENT_ENV_DIR)/pyproject.toml
@@ -187,7 +187,7 @@ MANIFEST_EXERCISES_SOLUTION_LABEL ?= Exercises — solution (PDF)
 # --pip-relax to keep a package on the line but without its `==x.y.*` pin
 # (for what the hosted runtime preinstalls and pins itself, e.g. numpy/torch
 # on Colab). The same lists can live in the course pyproject.toml, under
-# [tool.jupytext-notebook-helper].
+# [tool.cathedra-notebooks].
 PIP_ARGS       ?= --uv-root $(ROOT)
 
 # `yes` unless BUNDLE_NOTEBOOKS says otherwise (no/false/0/off, any case).
@@ -211,7 +211,7 @@ endif
 # the manifest's base URL). Paths are compared as written: no `./` prefix.
 under_destdir = $(patsubst $(DESTDIR_TP)/%,%,$(filter $(DESTDIR_TP)/%,$(1)))
 
-RUN    := $(PYTHON) python -m jupytext_notebook_helper.run --src-root $(SRC_ROOT)
+RUN    := $(PYTHON) python -m cathedra_notebooks.run --src-root $(SRC_ROOT)
 
 ifeq ($(strip $(COLAB_SUBDIR)),)
 $(error COLAB_SUBDIR must not be empty: the Colab notebooks need their own sub-directory)
@@ -232,7 +232,7 @@ SOLUTION_COLAB_DIR := $(SOLUTION_DIR)/$(COLAB_SUBDIR)
 
 # The filter writes $(DEPDIR)/<name>.d, making every variant depend on the
 # `src/` modules it inlines; it is told which paths those variants have.
-FILTER := $(PYTHON) python -m jupytext_notebook_helper.filter --src-root $(SRC_ROOT) \
+FILTER := $(PYTHON) python -m cathedra_notebooks.filter --src-root $(SRC_ROOT) \
 	$(foreach d,$(STUDENT_LOCAL_DIR) $(STUDENT_COLAB_DIR) $(TEACHER_LOCAL_DIR) \
 		$(TEACHER_COLAB_DIR) $(SOLUTION_LOCAL_DIR) $(SOLUTION_COLAB_DIR),--dep-target "$(d)")
 
@@ -241,7 +241,7 @@ NAMES         := $(patsubst $(SOURCES_DIR)/%.py,%,$(PY_NOTEBOOKS))
 
 # What each source's own header says: `publish: no` keeps a practical out of
 # everything students see, `solution: yes|no` decides its corrigé one by one
-# (see jupytext_notebook_helper.selection). Both lists come back from a single
+# (see cathedra_notebooks.selection). Both lists come back from a single
 # process at parse time — `P:<name>` for published, `S:<name>` for a released
 # corrigé — rather than from a generated makefile there would then be a rule
 # to keep fresh.
@@ -251,7 +251,7 @@ NAMES         := $(patsubst $(SOURCES_DIR)/%.py,%,$(PY_NOTEBOOKS))
 # be a practical left to rot.
 ORDER_ARGS = $(if $(strip $(ORDER)),--order "$(strip $(ORDER))")
 SOLUTIONS_ARGS = $(if $(strip $(SOLUTIONS)),--solutions "$(strip $(SOLUTIONS))")
-SELECT := $(PYTHON) python -m jupytext_notebook_helper.selection \
+SELECT := $(PYTHON) python -m cathedra_notebooks.selection \
 	--sources $(SOURCES_DIR) $(ORDER_ARGS) $(SOLUTIONS_ARGS) \
 	--solutions-default $(if $(SOLUTIONS_PUBLISHED),yes,no)
 SELECTION       := $(shell $(SELECT) --format tags)
@@ -421,7 +421,7 @@ $(SOLUTION_LOCAL_DIR)/%.ipynb: $(SOURCES_DIR)/%.py | $(DEPDIR)
 # the filter into $(DEPDIR)/<name>.pkgs while building the Colab variant) + a small
 # base to run notebooks. Depends on the Colab notebooks so the manifests exist.
 $(STUDENT_ENV_DIR)/pyproject.toml: $(STUDENT_COLAB) $(ROOT)/pyproject.toml
-	@$(PYTHON) python -m jupytext_notebook_helper.studentenv \
+	@$(PYTHON) python -m cathedra_notebooks.studentenv \
 	  --depdir $(DEPDIR) --uv-root $(ROOT) --output $@ \
 	  --name '$(STUDENT_ENV_NAME)' \
 	  --requires-python '$(STUDENT_REQUIRES_PYTHON)' \
@@ -480,7 +480,7 @@ RELEASE_SOURCE_REV = $(shell git describe --always --dirty 2>/dev/null)
 ifneq ($(strip $(RELEASE_JSON)),)
 # Also on release.py: a new version of it may describe the same zip anew.
 $(RELEASE_JSON): $(ZIP) $(TP_MK_DIR)release.py
-	@$(PYTHON) python -m jupytext_notebook_helper.release $< --output $@ \
+	@$(PYTHON) python -m cathedra_notebooks.release $< --output $@ \
 		--name "$(RELEASE_NAME)" --bundle-url "$(call under_destdir,$(ZIP))" \
 		$(if $(RELEASE_SOURCE_REV),--source "$(RELEASE_SOURCE_REV)") \
 		$(if $(strip $(RELEASE_SHARED_ENV)),--shared-env "$(strip $(RELEASE_SHARED_ENV))") \
@@ -601,7 +601,7 @@ show-raw:
 
 # ---- lab: JupyterLab on the built teacher notebooks ----
 # $(LAB_DIR) defaults to $(TEACHER_LOCAL_DIR): only the teacher variant keeps the
-# `from jupytext_notebook_helper import *` cell and the [[remove]] blocks.
+# `from cathedra_notebooks import *` cell and the [[remove]] blocks.
 #
 # `lab-test` exports NOTEBOOK_PROFILE for the whole server, and the ladder reads
 # it at import, so the rung is fixed per *kernel* — restart the kernel to change
@@ -1250,7 +1250,7 @@ manifest:
 		echo "ERROR: MANIFEST is not set — name the file to write, e.g."; \
 		echo "       make manifest MANIFEST=../slides/practicals.json"; \
 		exit 1; }
-	@$(PYTHON) python -m jupytext_notebook_helper.manifest \
+	@$(PYTHON) python -m cathedra_notebooks.manifest \
 		$(MANIFEST_COMMON_ARGS) --output $(MANIFEST) \
 		$(if $(MANIFEST_BASE_URL),--base-url "$(MANIFEST_BASE_URL)") \
 		$(if $(MANIFEST_RELATIVE_TO),--deploy-path "$(if $(strip $(SSH_HOST)),$(strip $(SSH_HOST)):)$(SSH_PATH)" \
@@ -1295,9 +1295,9 @@ $(INDEX_HTML): $(PY_NOTEBOOKS) $(EXERCISE_SOURCES) $(INDEX_INTRO) $(INDEX_ZIPS) 
 		echo "       INDEX_TITLE := Reinforcement learning — practicals"; \
 		exit 1; }
 	@mkdir -p $(@D)
-	@$(PYTHON) python -m jupytext_notebook_helper.manifest \
+	@$(PYTHON) python -m cathedra_notebooks.manifest \
 		$(MANIFEST_COMMON_ARGS) --output $(INDEX_MANIFEST) >/dev/null
-	@$(PYTHON) python -m jupytext_notebook_helper.index \
+	@$(PYTHON) python -m cathedra_notebooks.index \
 		--manifest $(INDEX_MANIFEST) --output $@ \
 		--title "$(INDEX_TITLE)" --lang "$(INDEX_LANG)" \
 		$(if $(INDEX_INTRO),--intro "$(INDEX_INTRO)") \
@@ -1313,14 +1313,14 @@ $(INDEX_HTML): $(PY_NOTEBOOKS) $(EXERCISE_SOURCES) $(INDEX_INTRO) $(INDEX_ZIPS) 
 # `make outline OUTLINE_NAMES=<name>` (or several, space-separated) restricts
 # it to those notebooks; not called NAMES, which already lists every source.
 # OUTLINE_GROUPS, a JSON file, lists them under headings instead (the lecture
-# each one goes with, say — see jupytext_notebook_helper/outline.py). A course
+# each one goes with, say — see cathedra_notebooks/outline.py). A course
 # that generates it adds the rule as a prerequisite: `outline: $(OUTLINE_GROUPS)`.
 OUTLINE_NAMES ?=
 OUTLINE_GROUPS ?=
 
 .PHONY: outline
 outline:
-	@$(PYTHON) python -m jupytext_notebook_helper.outline \
+	@$(PYTHON) python -m cathedra_notebooks.outline \
 		--sources $(SOURCES_DIR) $(ORDER_ARGS) \
 		$(if $(OUTLINE_GROUPS),--groups $(OUTLINE_GROUPS)) $(OUTLINE_NAMES)
 
@@ -1500,7 +1500,7 @@ help:
 	@if [ "$(HELP_COLOR)" = yes ] || { [ "$(HELP_COLOR)" = auto ] && [ -t 1 ] && [ -z "$$NO_COLOR" ]; }; then \
 		b=$$(printf '\033[1m'); c=$$(printf '\033[36m'); r=$$(printf '\033[0m'); \
 	else b=; c=; r=; fi; \
-	{ echo "Practicals (jupytext-notebook-helper) — make targets"; \
+	{ echo "Practicals (cathedra-notebooks) — make targets"; \
 	  printf '%s\n' "$$HELP_TEXT"; \
 	  [ -z "$$HELP_PROJECT" ] || printf '\n%s\n' "$$HELP_PROJECT"; \
 	  printf '%s\n' "$$HELP_FOOTER"; \

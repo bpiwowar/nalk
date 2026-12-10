@@ -5,7 +5,7 @@ import traceback
 
 import pytest
 
-from jupytext_notebook_helper.run import run_notebook
+from cathedra_notebooks.run import run_notebook
 
 
 def _write_module(tmp_path, dotted, src):

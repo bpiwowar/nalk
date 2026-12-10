@@ -6,7 +6,7 @@ From a quick pass/fail over the sources to a full run of the teacher notebooks.
 
 ## Testing: three levels
 
-- `make check` (the default; `python -m jupytext_notebook_helper.run`) — runs
+- `make check` (the default; `python -m cathedra_notebooks.run`) — runs
   each source with internal imports **resolved to the inlined subset**, i.e.
   exactly the code a student notebook will contain. A tree-shaking bug (a symbol
   a copied helper needs, or a module-level side effect that was not inlined)

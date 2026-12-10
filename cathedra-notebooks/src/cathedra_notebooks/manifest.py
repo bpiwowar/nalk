@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Describe the practicals as JSON, for whatever publishes them.
 
 A course's notebooks are built here, but they are *announced* somewhere else —
@@ -49,7 +50,7 @@ that is how a course keeps its corrigé unannounced until it is released — and
 each such file carries ``"solution": true``.
 
 Which practicals are listed at all, and which of them list a corrigé, is read
-from the sources' own headers (see :mod:`jupytext_notebook_helper.selection`):
+from the sources' own headers (see :mod:`cathedra_notebooks.selection`):
 a practical whose header says ``publish: no`` has no entry here, and one
 saying ``solution: no`` has no corrigé among its files.
 
@@ -87,8 +88,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from jupytext_notebook_helper import selection
-from jupytext_notebook_helper.header import (  # noqa: F401  (part of this module's API)
+from cathedra_notebooks import selection
+from cathedra_notebooks.header import (  # noqa: F401  (part of this module's API)
     display_name,
     metadata_value,
     read_header,
@@ -220,7 +221,7 @@ def build(
     exercises_solution_label: str = "Exercises — solution (PDF)",
 ) -> dict[str, Any]:
     # Each source's own header says whether it is handed out, and whether its
-    # corrigé goes with it (see :mod:`jupytext_notebook_helper.selection`). A
+    # corrigé goes with it (see :mod:`cathedra_notebooks.selection`). A
     # practical held back is absent from the manifest altogether: what is not
     # announced is exactly what `rsync` does not deploy.
     # `exclude`: held back by the build itself (tp.mk's DEV, outside the
@@ -323,7 +324,7 @@ def write_if_changed(output: Path, manifest: dict[str, Any]) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m jupytext_notebook_helper.manifest",
+        prog="python -m cathedra_notebooks.manifest",
         description="Write a JSON description of the practicals",
     )
     parser.add_argument("--sources", type=Path, default=Path("sources"))

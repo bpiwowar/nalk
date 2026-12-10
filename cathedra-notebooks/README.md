@@ -1,4 +1,4 @@
-# jupytext-notebook-helper
+# cathedra-notebooks
 
 **Author your teaching notebooks once, in plain Python, and generate every
 version you hand out — while a build that actually *runs* the code keeps you
@@ -48,7 +48,7 @@ You author in `tp1.py`; students never see the machinery.
 ## What you write
 
 An ordinary percent notebook, with a small marker vocabulary interpreted by the
-filter (`python -m jupytext_notebook_helper.filter`):
+filter (`python -m cathedra_notebooks.filter`):
 
 ```python
 # %% [markdown]
@@ -66,7 +66,7 @@ def cosine(a, b):
 `[[student]] … [[/student]]` is blanked in the student version (the instruction
 becomes a comment followed by `assert False`), `[[remove]] … [[/remove]]` is
 stripped from everything handed out, and cell tags gate content per variant.
-The full vocabulary is in [Writing a source](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/docs/authoring.md).
+The full vocabulary is in [Writing a source](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/authoring.md).
 
 Percent files open as notebooks in VS Code with the
 [Text as Notebook](https://marketplace.visualstudio.com/items?itemName=martinsoderstrom.vscode-text-as-notebook)
@@ -99,7 +99,7 @@ Include the shared make rules from the course's `Makefile`:
 
 ```makefile
 ROOT := ..
-include $(shell uv run python -m jupytext_notebook_helper.tpmk)
+include $(shell uv run python -m cathedra_notebooks.tpmk)
 ```
 
 Then, from that directory:
@@ -115,13 +115,13 @@ make check      # run every source, with the code students get
 
 | Page | Covers |
 |------|--------|
-| [The pipeline, end to end](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/docs/pipeline.md) | source → build → check → deploy → index page → manifest, with the target for each step |
-| [Writing a source](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/docs/authoring.md) | markers, gathered imports, inlined library code, the Colab install cell |
-| [Runtime helpers](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/docs/runtime.md) | where output goes (`NOTEBOOK_OUTPUT`), and what belongs to [cs-lab](https://github.com/bpiwowar/cs-lab) instead: `hardware()` and the profile ladder |
-| [Checking and running](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/docs/testing.md) | `check`, `check-raw`, `lab`, `run-teacher`, `check-resources` |
-| [Setting up a course](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/docs/course-setup.md) | the `Makefile`, `[tool.jupytext-notebook-helper]`, bundles, solutions, `rsync`, the index page |
-| [Exercise sheets](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/docs/exercises.md) | paper exercise sheets (TD) in Typst, one per practical, with and without answers |
-| [Breaking changes](https://github.com/bpiwowar/jupytext-notebook-helper/blob/main/breaking.md) | what changed between major versions, and how to migrate |
+| [The pipeline, end to end](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/pipeline.md) | source → build → check → deploy → index page → manifest, with the target for each step |
+| [Writing a source](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/authoring.md) | markers, gathered imports, inlined library code, the Colab install cell |
+| [Runtime helpers](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/runtime.md) | where output goes (`NOTEBOOK_OUTPUT`), and what belongs to [cs-lab](https://github.com/bpiwowar/cs-lab) instead: `hardware()` and the profile ladder |
+| [Checking and running](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/testing.md) | `check`, `check-raw`, `lab`, `run-teacher`, `check-resources` |
+| [Setting up a course](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/course-setup.md) | the `Makefile`, `[tool.cathedra-notebooks]`, bundles, solutions, `rsync`, the index page |
+| [Exercise sheets](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/docs/exercises.md) | paper exercise sheets (TD) in Typst, one per practical, with and without answers |
+| [Breaking changes](https://github.com/bpiwowar/cathedra/blob/main/cathedra-notebooks/breaking.md) | what changed between major versions, and how to migrate |
 
-The header of `jupytext_notebook_helper/tp.mk` lists every configurable
+The header of `src/cathedra_notebooks/tp.mk` lists every configurable
 variable.

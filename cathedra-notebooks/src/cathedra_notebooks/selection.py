@@ -50,7 +50,7 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
-from jupytext_notebook_helper.header import read_header
+from cathedra_notebooks.header import read_header
 
 #: Header key gating the hand-out, and its default.
 PUBLISH_KEY = "publish"
@@ -177,7 +177,7 @@ def _stems(paths: Iterable[Path]) -> List[str]:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m jupytext_notebook_helper.selection",
+        prog="python -m cathedra_notebooks.selection",
         description="List the practicals that are handed out, and their corrigés",
     )
     parser.add_argument("--sources", type=Path, default=Path("sources"))

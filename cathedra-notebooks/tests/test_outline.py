@@ -1,4 +1,4 @@
-from jupytext_notebook_helper import outline
+from cathedra_notebooks import outline
 
 SOURCE = """\
 # %% [markdown]

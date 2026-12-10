@@ -6,7 +6,7 @@ import zipfile
 
 import pytest
 
-from jupytext_notebook_helper.release import describe, main
+from cathedra_notebooks.release import describe, main
 
 
 def _zip(path, files, date=(2020, 1, 1, 0, 0, 0)):
@@ -124,7 +124,7 @@ def test_a_release_without_rooms_keeps_format_1(tmp_path):
 
 @pytest.mark.parametrize("value", ["lab", "lab||", "|/e|", "lab|env|"])
 def test_a_malformed_room_is_refused(value):
-    from jupytext_notebook_helper.release import parse_room
+    from cathedra_notebooks.release import parse_room
 
     with pytest.raises(SystemExit):
         parse_room(value)

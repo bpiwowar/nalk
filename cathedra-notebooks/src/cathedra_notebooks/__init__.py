@@ -10,7 +10,7 @@ source, not what the notebook itself needs to run:
 ``NOTEBOOK_OUTPUT``
     Where output goes: ``notebook`` (inline), ``console`` (imgcat + INFO
     logging, what ``make check`` wants) or ``off`` (no figures at all).
-    Defaults to the context. See ``jupytext_notebook_helper.output``.
+    Defaults to the context. See ``cathedra_notebooks.output``.
 
 The two questions the *notebook* asks — what this machine offers, and how much
 compute to spend on it — belong to `cs-lab <https://pypi.org/project/cs-lab/>`_,
@@ -28,13 +28,13 @@ note it shows, since that is this side's decision to make.
 
 Usage in a cell tagged ``teacher, not-colab``::
 
-    from jupytext_notebook_helper import *
+    from cathedra_notebooks import *
 """
 
 import io
 import logging
 
-from jupytext_notebook_helper.output import (  # noqa: F401
+from cathedra_notebooks.output import (  # noqa: F401
     ENV_OUTPUT,
     OutputMode,
     current_output_mode,

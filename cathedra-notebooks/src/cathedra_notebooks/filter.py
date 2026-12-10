@@ -48,8 +48,8 @@ from typing import List, Optional, Union
 import jupytext
 import nbformat
 
-from jupytext_notebook_helper import config as course_config
-from jupytext_notebook_helper.inlining import (
+from cathedra_notebooks import config as course_config
+from cathedra_notebooks.inlining import (
     Imports,
     InternalResolver,
     find_imports,
@@ -92,7 +92,7 @@ RE_PRINT_HEADER = re.compile(r"""^print_header\s*\(\s*["'](.+?)["']\s*\)\s*$""")
 # Packages never emitted in a notebook's install cell, and packages always
 # emitted (e.g. runtime-only deps such as sentencepiece that pip won't pull on
 # its own). Course-agnostic defaults are empty; per-project values come from
-# [tool.jupytext-notebook-helper] in the course pyproject.toml, and/or the
+# [tool.cathedra-notebooks] in the course pyproject.toml, and/or the
 # --pip-exclude / --pip-force-include CLI options.
 PIP_EXCLUDE = set()
 PIP_FORCE_INCLUDE = set()
@@ -101,7 +101,7 @@ PIP_FORCE_INCLUDE = set()
 # in the install set (so the student environment still lists them); only the
 # `==x.y.*` pin is dropped, for packages the target runtime preinstalls and
 # pins itself — on Colab, pinning numpy or torch fights google-colab's own
-# resolution and drags in a whole reinstall. Fed by [tool.jupytext-notebook-helper]
+# resolution and drags in a whole reinstall. Fed by [tool.cathedra-notebooks]
 # pip-relax and/or the --pip-relax CLI option.
 PIP_RELAX = set()
 
@@ -241,7 +241,7 @@ exclude_tags = set(args.exclude or [])
 included_tags = set(args.include or [])
 UV_ROOT = args.uv_root or "."
 # Course-level lists live with the course's own metadata; the command line adds
-# to them (see jupytext_notebook_helper.config).
+# to them (see cathedra_notebooks.config).
 _course_config = course_config.load(UV_ROOT)
 PIP_EXCLUDE |= set(_course_config.pip_exclude) | set(args.pip_exclude or [])
 PIP_FORCE_INCLUDE |= set(_course_config.pip_force_include) | set(
@@ -564,7 +564,7 @@ def version_spec(package: str, version: Optional[str]) -> str:
 
 def render_pip_cell(imports: Imports) -> str:
     """Render a `%pip install` cell from the (fully gathered) imports."""
-    from jupytext_notebook_helper.uvutils import get_uv_versions
+    from cathedra_notebooks.uvutils import get_uv_versions
 
     uv_info = get_uv_versions(
         uv_lock_path=str(Path(UV_ROOT) / "uv.lock"),
