@@ -1,6 +1,6 @@
 # Figures
 
-Figures are drawn in Typst — CeTZ (`cetz`, imported by `lib/slides.typ`),
+Figures are drawn in Typst — CeTZ (`cetz`, imported by the library's `slides.typ`),
 fletcher, or plain boxes and grids — not in React. A figure that changes with
 the steps of its slide is a function of the current step.
 

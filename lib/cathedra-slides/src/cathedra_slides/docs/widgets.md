@@ -224,7 +224,7 @@ The widget's fragments come after the slide's own steps (`#steps`,
   The browser does not have the fonts Typst uses (the pages draw glyphs as
   outlines): the build serves them as web fonts (`fonts.css`, `fonts/`),
   the families the template names with `web-fonts(math: …, mono: …)`
-  (lib/slides.typ; the body font is the current one). The snapshots for the
+  (the library's slides.typ; the body font is the current one). The snapshots for the
   PDF use them too.
 - The widget keeps its state while the deck is live-reloaded, as long as it
   stays on the deck (it is identified by its id and occurrence: the 2nd

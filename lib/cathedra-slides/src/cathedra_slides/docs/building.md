@@ -7,7 +7,7 @@ section with an exported `HELP_PROJECT` define: a title line, then
 
 | Target | |
 |---|---|
-| `make setup` | the `cathedra` link (unless a submodule), bibliography |
+| `make setup` | the widgets' packages, bibliography |
 | `make serve DECK=<id>` | dev server on http://localhost:8000 (writes into `OUT`) |
 | `make html` | the web decks, `out/<deck>/`: the pages as SVG (`svg/`, `svg.json`), the slide structure, the viewer (see [the viewer](viewer.md#how-the-pages-are-shown)) |
 | `make pdf` | printable PDFs, `out/<deck>.pdf`, one page per step |
@@ -21,11 +21,11 @@ section with an exported `HELP_PROJECT` define: a title line, then
 | `make space` | canonical blank lines between slides |
 | `make format` | indent every `.typ` with [typstyle](https://typstyle-rs.github.io/typstyle/) (`brew install typstyle`); the converter runs it too |
 | `make live-test` | browser tests of the viewer, against `make serve` (a cathedra checkout, `cathedra-slides[browser]`) |
-| `make serve-course` | the site `SITE` (default `main`: no `dev: true` entry), live, on http://localhost:9010: its pages and decks (see [the course site](#the-course-site)) |
-| `make serve-dev` | the same for the dev site (`SITE=dev`): the `dev: true` entries too |
-| `make site` / `site-dev` | the course site: decks, pages, static files, in `SITE_DIR` (`DESTDIR` / `DESTDIR_DEV`) |
-| `make site-pdf` / `site-pdf-dev` | the PDFs of the `pdf: true` decks, `<site>/pdf/<id>.pdf` (MD5-cached) |
-| `make deploy` / `deploy-dev` | site + PDFs, rsync to the site's `deploy` (else `DEPLOY_DEST` / `DEPLOY_DEST_DEV`) |
+| `make serve-course` | the main site (nothing tagged `dev`), live, on http://localhost:9010: its pages and decks (see [the course site](#the-course-site)) |
+| `make serve-<site>` | the same for another site: `serve-dev`, the dev site, with what is tagged `dev` |
+| `make site` / `site-<site>` | the course site: decks, pages, static files, in its directory (`DESTDIR`, `DESTDIR_DEV` for dev) |
+| `make site-pdf` / `site-pdf-<site>` | the PDFs of the `pdf: true` decks, `<site>/pdf/<id>.pdf` (MD5-cached) |
+| `make deploy` / `deploy-<site>` | site + PDFs, rsync to the site's `deploy` (else `DEPLOY_DEST` / `DEPLOY_DEST_DEV`) |
 | `make zip` | the site as `ZIP_OUT`, PDFs left out |
 | `make update-makefile` / `check-makefile` | refresh / verify the generated option list in the course Makefile |
 | `make unused-media` | media files no `.typ` references (`CLEAN=1` deletes them) |
@@ -82,9 +82,9 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 |---|---|---|
 | `BIB` | (required) | the Zotero / Better BibTeX bibliography |
 | `CATHEDRA` | `uvx --from cathedra-slides cathedra`, or `uv run --all-extras --project <checkout> --package cathedra-slides cathedra` in a checkout of cathedra | the command the targets run |
-| `SLIDES_SCHEDULE` | none | YAML `lectures: [{id, title, target}]`: titles, order, target times |
+| `COURSE_YAML` | `course.yaml` here or above | the course file: lectures (titles, order, target times), sites, pages |
 | `DECK` | the first deck | what `make serve` shows |
-| `DEV` | none | `DEV=1`: `make html` builds for the author — **E** / shift-E open the sources, references link to Zotero — it writes the sources' absolute paths into the output: not for publishing |
+| `AUTHOR` | none | `AUTHOR=1`: `make html` builds for the author (`cathedra build --author`) — **E** / shift-E open the sources, references link to Zotero — it writes the sources' absolute paths into the output: not for publishing |
 | `PORT` | 8000 | dev server port |
 | `OUT` | `out` | output directory |
 | `SRC` | `.` | where the sources are (`lectures/`, `modules/`, `common/`, `widgets/`); the course directory stays Typst's root (`lib/`, `.cache/`, `out/`), so their paths start with `/$(SRC)/` |
@@ -92,10 +92,10 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 | `MDX_SRC` | `../src/modules` | cathedra MDX modules, for `make convert` |
 | `MDX_MACROS` | `../src/lectures/common/macros.tex` | their MathJax macros |
 | `MDX_BACKUP` | none | where `make convert` moves each MDX file it converted |
-| `SITE` | `main` | the site the site targets build, serve and deploy (`sites:` in the schedule, `cathedra sites` lists them); the `-dev` targets are `SITE=dev` |
+| `SITE` | `main` | the site the plain site targets (`site`, `deploy`, `serve-course`...) build; each site's own targets (`site-<site>`...) set it |
 | `DESTDIR` / `DESTDIR_DEV` | `out/site` / `out/site-dev` | the course site (main / dev) |
 | `SITE_DIR` | `DESTDIR`, `DESTDIR_DEV`, else `<DESTDIR's directory>/<site>` | the directory of the site `SITE` |
-| `STATIC` | none | a directory copied as is into the site (e.g. an `externalPdf`) |
+| `STATIC` | none | a directory copied as is into the site (e.g. the PDFs a lecture gives as `slides: [{pdf: PATH}]`) |
 | `SITE_DECKS` | none (the site's root) | the decks' sub-directory of the site (with `STATIC`, the PDFs): the pages stay above it |
 | `SITE_URL` / `SITE_URL_DEV` | none | the site's public URL, `site.url` in the templates (the site's `url` in the schedule wins) |
 | `DEPLOY_DEST` / `DEPLOY_DEST_DEV` | none | where `deploy` / `deploy-dev` rsync the site (`host:/path/`; the site's `deploy` in the schedule wins) |
@@ -105,25 +105,30 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 
 ## The course site
 
-`cathedra site` makes what a course publishes, from the schedule
-(`SLIDES_SCHEDULE`, see [course](course.md#the-schedule)), for one of its
+`cathedra site` makes what a course publishes, from the course file
+(`COURSE_YAML`, see [course](course.md#the-schedule)), for one of its
 sites ([sites](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md#sites):
-`main` and `dev` by default, any other the schedule's `sites:` names; the
-make variable `SITE`, the commands' `--site`, `--dev` being `--site dev`):
+`main` and `dev` by default, any other the course file's `sites:` names;
+the commands' `--site NAME`). Each site has its make targets,
+`<target>-<site>` for `site`, `site-force`, `site-pdf`, `deploy` and
+`serve` (`site-dev`, `deploy-ta`, `serve-dev`...: the target with
+`SITE=<site>`), made for every site of the course file (`cathedra sites
+--names`, kept in `$(OUT)/.sites` until the course file changes); the plain
+targets are main's:
 
 - `make site` builds every deck the site lists into `SITE_DIR/<id>/`
   (`SITE_DIR/SITE_DECKS/<id>/` when set; `SITE_DIR` is `DESTDIR` for main,
   `DESTDIR_DEV` for dev — `make site-dev` —, `dist/<site>` next to a
-  `dist/production` for another: `make site SITE=ta`), copies `STATIC` there, and writes the
+  `dist/production` for another: `make site-ta`), copies `STATIC` there, and writes the
   pages (below; by default `index.html`). A deck directory no longer in the
   site is removed. The build fails if a text file of the site holds a local
   absolute path (the course directory, `$HOME`).
-- `make site-pdf` / `site-pdf-dev` compile the `pdf: true` decks to
+- `make site-pdf` / `site-pdf-<site>` compile the `pdf: true` decks to
   `<decks>/pdf/<id>.pdf`, the index's PDF links (with the widget pictures,
   `make snapshots`). A PDF is compiled again only when the MD5 of what its
   last compilation read changed: `.cache/pdf/`; `FORCE=1`
   compiles them all.
-- `make deploy` / `deploy-dev`: first, the destination directory must exist
+- `make deploy` / `deploy-<site>`: first, the destination directory must exist
   (rsync only creates its last level): if it does not, the deploy asks on the
   terminal whether to create it (`mkdir -p`, over ssh for `host:dir`), and
   stops on anything but yes; never created silently, nor with `DRY=1`. Then
@@ -136,44 +141,51 @@ make variable `SITE`, the commands' `--site`, `--dev` being `--site dev`):
   directory only — the pages are copied next to what else is there (say a
   `practical/` the course deploys itself), which is left alone. `DRY=1`
   runs `rsync -n`: what would change, nothing sent.
-- `make site-force` / `site-dev-force` start from an empty directory; `make
+- `make site-force` / `site-force-<site>` start from an empty directory; `make
   zip` archives the site (no PDFs).
 
 ### Pages and templates
 
 The pages are the core's (`cathedra.site`, see
 [the course file](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md)): [Jinja2](https://jinja.palletsprojects.com/)
-templates, fed by every installed plugin; the slides give the lectures. With
-nothing configured, the site has one, `index.html` (cathedra's): the decks in
-order, with their PDF link (`pdf: true`), `[dev]` badge, synopsis
-(`#synopsis` before the title slide, else the schedule's `summary`) and a
-foldable outline (sections, sub-sections, their `#synopsis` and time at
-`timePerSlide` minutes per slide, 2 by default; the times only in the
-development sites — those including the `dev` entries, or saying `dev:
-true` —, unless the schedule's `timing` (or the site's) is `true` or `false`). A lecture with
-`externalPdf` (a path in the decks' directory, e.g. from `STATIC`) is only a
-link. With `SITE_DECKS`, `<decks>/index.html` redirects to it.
+templates, fed by every installed plugin: the core lists the lectures, each
+kind attaches its entries (the slides: `lec.slides`). With nothing
+configured, the site has one, `index.html` (cathedra's): the lectures in
+order, each with its decks, their PDF link (`pdf: true`), the lecture's
+`[dev]` badge, each deck's synopsis (`#synopsis` before the title slide,
+else the lecture's `summary`) and a foldable outline (sections,
+sub-sections, their `#synopsis` and time at `timePerSlide` minutes per
+slide — the deck's, else the `slides:` block's, 2 by default; the times only
+in the development sites — those including the `dev` entries, or saying
+`dev: true` —, unless the `slides:` block's `timing` (or the site's) is
+`true` or `false`). A `{pdf: PATH}` entry (a path in the decks' directory,
+e.g. from `STATIC`) is only a link; a lecture without slides shows its title
+alone. With `SITE_DECKS`, `<decks>/index.html` redirects to it.
 
-The schedule's `site:` block says more (paths relative to the schedule):
+The course file's `pages:` block says more (paths relative to it):
 
 ```yaml
-site:
+pages:
   templates: slides/templates   # searched before cathedra's
   data:                         # loaded (JSON, YAML; .md, .html, .txt
     readme: STUDENT_README.md   # as text) as data.<name>
-  pages:                        # the default:
+  render:                       # the default:
     - {template: index.html, out: index.html}
     - {template: cathedra/redirect.html, out: slides/index.html, to: ./}
 ```
 
-cathedra knows its own keys only; any other key of the schedule (on a
+cathedra knows its own keys only; any other key of the course file (on a
 lecture or at the top) goes to the templates as is. Each site sees the
-schedule and the data through its rule: in `main`, every list entry with
-`dev: true` (or the tag `dev`) is dropped, at any depth. A template sees:
+course file and the data through its rule: in `main`, every list entry
+tagged `dev` is dropped, at any depth. A template sees:
 
-- `lectures`: the listed ones, each its schedule entry plus `deck`, `url`,
-  `pdf_url`, `synopsis` (HTML), `outline` (`total`, `sections`: `kind`,
-  `title`, `href`, `time`, `synopsis`, `children`);
+- `lectures`: every lecture the site includes, its entry (as the site sees
+  it) plus `tags`, `dev` and each kind's entries in its key: `lec.slides`,
+  the decks the site includes, each with `deck` (None for a PDF only),
+  `title`, `url`, `pdf_url`, `synopsis` (HTML), `outline` (`total`,
+  `sections`: `kind`, `title`, `href`, `time`, `synopsis`, `children`),
+  `target`, `timePerSlide`, `tags`, and on a live page `recorded`;
+  `lec.practicals` with the notebooks plugin;
 - `schedule`, `data`, `site` (`name`, `dev`, `url`, `decks`, `live`,
   `audience`, `teacher`, `solutions`, and the site's other keys), `t` (the
   wording), `lang`, `page` (its entry in `pages`, e.g. `page.to`);
@@ -182,31 +194,30 @@ schedule and the data through its rule: in `main`, every list entry with
 
 - `data.practicals`: with the notebooks plugin (cathedra-notebooks,
   `cathedra-slides[notebooks]`), the manifest of the practicals the site
-  hands out (`cathedra notebooks manifest`), unless `site.data` names a file
-  `practicals`, which wins.
+  hands out (`cathedra notebooks manifest`); a `pages.data` file of that
+  name is an error.
 
 A course's `index.html` extends cathedra's and fills its blocks (`head`,
 `style`, `title`, `lecture`, `lecture_extra` — inside a lecture's `<li>`,
-after its outline — `after_lectures`, `scripts`). Practicals, say, from the
-notebooks plugin (`data.practicals`) and a `practicals:` key on each lecture:
+after its outlines — `after_lectures`, `scripts`). Practicals, say, from the
+notebooks plugin (each lecture's `practicals:`, with their files):
 
 ```jinja
 {% extends "cathedra/index.html" %}
-{% set practicals = data.practicals.practicals | index_by("id") %}
 {% block lecture_extra %}
-  {% for id in lec.practicals or [] %}
-    <div><a href="{{ url(practicals[id].path) }}">{{ practicals[id].name }}</a></div>
+  {% for p in lec.practicals or [] %}
+    <div>{{ p.name }}{% for f in p.files %}
+      <a href="{{ url(p.baseUrl ~ f.path) }}">[{{ f.label }}]</a>{% endfor %}</div>
   {% endfor %}
 {% endblock %}
 ```
 
 A course that writes data files refreshes them with its own `site-data::`
 rule (run before every site build), and may prepare a deploy with
-`pre-deploy::`; the practicals no longer need one (they used to: `make -C
-../pratical manifest MANIFEST=...`, a `site.data` file):
+`pre-deploy::`; the practicals need none (the notebooks plugin):
 
 ```make
-include ../cathedra/typst/makefile.mk
+include ../lib/cathedra/typst/makefile.mk
 
 site-data::
 	./tools/refresh-data.sh
@@ -217,8 +228,8 @@ and `index: {lectures: Cours}` overrides a string (`title`, `lectures`,
 `practicals`, `optional`, `outline`, `expandAll`, `collapseAll`).
 
 `make serve-course` is the dev server of the whole course (port
-`COURSE_PORT`, 9010) as the site `SITE` lists it (main by default), `make
-serve-dev` as the dev site does (with the `dev: true` entries): the pages (the index on `/`;
+`COURSE_PORT`, 9010) as the main site lists it, `make serve-<site>` as
+another does (`serve-dev`: with the entries tagged `dev`): the pages (the index on `/`;
 rendered again when a source, a template or a data file changes, the page
 reloading), and under `/[SITE_DECKS/]<id>/` the
 deck's own dev server
@@ -246,13 +257,14 @@ another with `academic(aspect-ratio: "16-10")`, a deck with
 `"16-10"` (WXGA / WUXGA projectors, MacBook screens), `"4-3"`, …
 
 ```bash
-typst compile --root . --font-path cathedra/fonts lectures/lecture-1.typ out.pdf \
+typst compile --root . --package-path "$(cathedra paths packages)" \
+  --font-path "$(cathedra paths fonts)" lectures/lecture-1.typ out.pdf \
   --input todo=0      # no work-in-progress notes (the typst CLI, if installed)
 ```
 
 ## What the students get
 
-One rule: what is the author's — work marks, `dev: true` entries, outline
+One rule: what is the author's — work marks, entries tagged `dev`, outline
 times, author tools — stays out of the **students' sites** (`main`: `make
 site`, `deploy`, `site-pdf`) and their PDFs; every other build keeps it. A
 site's notes (work marks, speaker notes) are on when it is a teacher's
@@ -264,12 +276,12 @@ or says `dev: true`); what it lists is its rule's.
 | `#todo`, `#to-check`: note, slide type, frame, badge | yes (**M** hides) | slide type only (no note) | the web: yes; PDFs: slide type only | **no** |
 | 👀 *not in the bibliography* after a reference | yes | no | the web: yes; PDFs: no | **no** |
 | speaker notes (`#speaker-note`): speaker view (**S**), 📝 *notes* icon (**M** hides) | yes | no | the web: yes; PDFs: no | **no** (not in the HTML nor the outline) |
-| `dev: true` lectures and list entries (schedule, data) | – | – | yes | **no** |
+| lectures and list entries tagged `dev` (course file, data) | – | – | yes | **no** |
 | outline times on the index | – | – | yes | **no** (`timing:` changes both) |
-| author tools (**E** opens the sources, Zotero links) | dev server, `DEV=1` | no | no | no |
+| author tools (**E** opens the sources, Zotero links) | dev server, `AUTHOR=1` | no | no | no |
 
 The work marks have a single switch, the Typst input `todo`: `show-work`
-in lib/slides.typ is false with `--input todo=0`, which the production
+in the library's slides.typ is false with `--input todo=0`, which the production
 site and its PDFs are compiled with, and nothing else is. For a PDF of your
 own without them: `typst compile … --input todo=0` (below). The other slide
 types (`optional`, `practical`) are content: they stay everywhere.
@@ -279,8 +291,10 @@ types (`optional`, `practical`) are content: they stay everywhere.
 A course does not depend on cathedra being maintained: a clone of it
 compiles to PDF with plain `typst compile`, and its authors can stop using
 the tool at any time. Typst does all of the typesetting, and the engine's
-Typst world is the typst CLI's (the same packages, from Typst Universe, and
-the fonts built into Typst, plus the engine's `fonts/`). What the tool adds
+Typst world is the typst CLI's with `--package-path` the engine's packages
+(`@local/cathedra:0.2.0`, `@local/cathedra-academic:0.2.0`; the others from
+Typst Universe) and the fonts built into Typst, plus the engine's `fonts/`.
+What the tool adds
 is the web version (the viewer, the live widgets), the course site, and
 generated files that only improve the PDFs:
 
@@ -290,8 +304,8 @@ generated files that only improve the PDFs:
 | `lib/zotero-sources.json` (`make setup`, `ZOTERO`) | a figure from Zotero is listed as "Zotero item KEY" in the deck's sources |
 | `.cache/widgets/` (`make snapshots`) | a widget shows its `fallback`, or a dashed frame |
 
-The course reads them only when cathedra compiles (`generated` in
-`lib/slides.typ`, set by `--input cathedra=1`): the files git keeps are
+The course reads them only when cathedra compiles (`generated` in the
+library's `slides.typ`, set by `--input cathedra=1`): the files git keeps are
 enough for the rest. In particular:
 
 - the decks cite the course's `.bib` itself, with the engine's style
@@ -300,18 +314,22 @@ enough for the rest. In particular:
   course to commit: see [images](images.md#fetched-images).
 
 ```bash
-git clone --recurse-submodules <course> && cd <course>
-typst compile --root . --font-path cathedra/typst/fonts \
+git clone --recurse-submodules <course> && cd <course>/slides
+typst compile --root . --package-path ../lib/cathedra/typst/packages \
+  --font-path ../lib/cathedra/typst/fonts \
   src/lectures/lecture-1/lecture-1.typ lecture-1.pdf
 ```
 
-(`--input handout=1` for the handout.) The engine comes with the course: a
-`cathedra` submodule, or a copy of the package's `typst/` directory in
-place of the `cathedra` link; once it is published on Typst Universe, the
-decks import it as a package.
+(`--input handout=1` for the handout.) The engine's packages are in the
+layout `--package-path` reads (`<dir>/local/cathedra/0.2.0/…`): a cathedra
+submodule's `typst/packages`, or, from the released package, `cathedra
+paths packages` (a copy of that directory will do). Once they are published
+on Typst Universe, the decks import `@preview/cathedra:0.2.0` (one line
+each) and plain typst needs no `--package-path`.
 
 **Kept that way by `make check`:** besides the normal compilation, it
-compiles every deck as plain typst does (no `cathedra` input) and fails
+compiles every deck as plain typst does (no `cathedra` input, the engine's
+packages as `--package-path` gives them) and fails
 when that compilation fails, or reads a file that git ignores and does not
 track (a clone would not have it). Whatever adds such a dependency, a
 migration, a tool or a hand edit, is caught there, not on the day the tool

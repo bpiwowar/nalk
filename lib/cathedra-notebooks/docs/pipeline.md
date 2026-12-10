@@ -98,8 +98,8 @@ student's folder, so an updater can tell what changed since the version a
 student has, and leave alone what they edited. `id` depends on the content
 only: a rebuilt zip of the same files keeps it (and its `created`). `name` is
 `RELEASE_NAME` (default: the student environment's name) — set it to
-something that names the course. The development build (`rsync-dev`,
-`stage-dev`) has a release of its own.
+something that names the course. Each site's build (`rsync-dev`,
+`stage-dev`, `rsync-<site>`) has a release of its own.
 
 ## 3. Check
 
@@ -183,10 +183,10 @@ uses it instead of `baseUrl + path`.
 
 In a cathedra course, the course's page gets the same description from the
 notebooks plugin (`data.practicals`), with no file in between: `cathedra
-notebooks manifest` prints it (`--site NAME`: that site's, `--dev` the dev
-site's; `--today`: the date released solutions are judged on), from
+notebooks manifest` prints it (`--site NAME`: that site's, e.g. `--site
+dev`; `--today`: the date released solutions are judged on), from
 `course.yaml` (the order, what the site includes, the released solutions, a
-teacher's site's teacher notebooks; `practical:` for the paths that
+teacher's site's teacher notebooks; `practicals:` for the paths that
 differ from tp.mk's defaults: see
 [the course file](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md)).
 

@@ -1,8 +1,10 @@
 # Restructuring cathedra: a core and resource plugins
 
 Status: **in progress** (2026-12-10). Steps 1 to 3 of the
-[order of work](#order-of-work) are done (what was decided: [done so
-far](#done-so-far)); the rest is still the place to revise the design.
+[order of work](#order-of-work) are done, then the layout and the course
+file were reworked (what was decided: [done so far](#done-so-far); the
+later decisions, [after step 3](#after-step-3), supersede the earlier ones
+where they differ); the rest is still the place to revise the design.
 
 ## Why
 
@@ -289,22 +291,70 @@ include `cathedra/typst/makefile.mk`.
   selection from `COURSE_YAML`, room environment link `current-<site>`).
   The release format is unchanged (`shared_env` names the site's link).
 
+### After step 3
+
+No backward compatibility kept (the former names, `--dev`, `dev: true`,
+`practical:`, `site:`, `$SLIDES_SCHEDULE`, `cathedra.variants` are gone):
+
+- *Layout*: the five packages under `lib/` (`lib/cathedra`,
+  `lib/cathedra-typst`, `lib/cathedra-slides`, `lib/cathedra-notebooks`,
+  `lib/cathedra-documents`); the root links `typst` and `docs` still point
+  into cathedra-slides. A course keeps cathedra as a submodule in
+  `lib/cathedra` and lists the packages (one by one) as members of its own
+  uv workspace, with its practicals (one `uv.lock`, one environment).
+- *The course file, one block per concern*: `sites:`, `pages:` (the core's
+  pages: `templates`, `data`, `render`), `slides:` (`root`, `src`,
+  `timePerSlide`, `timing`), `practicals:` (`root`, `bundle`, `url`,
+  `solution`...), `lectures:`; a kind's block is `Course.settings(kind)`. A
+  `pages.data` file named like a kind's `data.<name>` is an error.
+- *Neutral lectures*: a lecture is a session (`id`, `title`, `summary`,
+  `tags`); each kind lists its entries under its own key (`slides: [{deck,
+  pdf, title, target, timePerSlide}, {pdf: PATH}, name]`, `practicals:
+  [...]`; `Lecture.items(kind)`). The core lists every lecture of a site for
+  the pages; a kind attaches its entries with the hook
+  `lecture_entries(ctx, lectures)` (`lec.slides`: the decks with their URL,
+  PDF, outline; `lec.practicals`: the manifest's entries with `optional`,
+  `tags`, `dev`); a lecture without entries of a kind is the templates'
+  business. Any entry follows its lecture in a site unless its own tags
+  decide (`Rule.item`, `Site.includes_item`).
+- *Tags only*: `tags: [dev]`, no `dev: true` shorthand. *No `--dev`*: `--site
+  dev` (`cathedra build --author` for the author's build, make `AUTHOR=1`;
+  the schedule module's `--held-back`, and `--sites` for the names, as
+  `cathedra sites --names`).
+- *Make, a target per site*: `<target>-<site>` for every site of the course
+  file (names cached until it changes; without one: main and dev):
+  makefile.mk `site-`, `site-force-`, `site-pdf-`, `deploy-`, `serve-<site>`;
+  tp.mk `rsync-`, `stage-`, `student-`, `teacher-`, `shared-env-`,
+  `shared-env-log-<site>`. They run the plain target with `SITE=<site>`,
+  which stays the plain targets' variable (main by default). Another site's
+  build ignores SSH_PATH from the command line (its `deploy`, else
+  SSH_PATH_DEV for dev).
+- *Typst packages* (API 5): the library is `@local/cathedra:<version>`
+  (slides.typ and what it reads: figures, hints, morph, csl/) and the
+  template `@local/cathedra-academic:<version>` (importing the former), in
+  `typst/packages/local/<name>/<version>/` (the layout of typst's
+  `--package-path`; version: the workspace's). The engine serves them from
+  the installed package (a loader of its own in the Rust world, before the
+  system's packages); plain `typst compile --package-path <that directory>`
+  (`cathedra paths packages`) compiles a clone. No `cathedra` link in a
+  course any more; `cathedra migrate` rewrites the imports. Fonts stay
+  engine-side (packages cannot ship fonts).
+- *Universe, later*: publishing them as `@preview/cathedra` makes the
+  courses' import a one-line switch (`@local/` to `@preview/`); the engine
+  could then also serve `@preview/cathedra:<installed version>` from the
+  installed package (no download, and the same files as the engine's API).
+
 ## Open questions
 
 - Plugin interface: incremental builds; `build` / `outputs` are thin (make,
   the deck builder) and not yet what `cathedra build / deploy` would drive;
   whether `cathedra site` (today in the slides, as it builds decks) moves to
   the core once deploy does.
-- The slides kind finds its decks from the working directory (Typst's root),
-  as every slides command: from the course's root, `cathedra resources`
-  lists no decks. A `slides: {root: slides}` key would settle it.
-- The `practical:` keys repeat what the practicals' Makefile sets (ZIP,
+- The `practicals:` keys repeat what the practicals' Makefile sets (ZIP,
   SOLUTION_DIR...): one place (the course file, read by tp.mk) would avoid
   a drift.
 - Versioning: lockstep releases for all packages, or per package.
-- `course.yaml` schema: one file for everything, with a per-plugin section
-  (today: `site:` for the core's pages, `practical:` for the notebooks); a
-  schema (validation) for it.
+- `course.yaml` schema (validation) for its blocks.
 - Where documents' LaTeX support lives (engine outside Typst: latexmk,
   tectonic?).
 - Migration of existing courses (llm@mind, CDiscount): a `cathedra migrate`

@@ -81,8 +81,8 @@ on title and section pages is reported but not written.
 ## What a slide needs
 
 A slide needs its latest `#timing`. Without one, it needs the estimate:
-the deck's time per slide (`timePerSlide` in the schedule, 2 min by
-default), or 0 for the slide types that are not timed: `practical`,
+the deck's time per slide (its `timePerSlide` in the course file's
+`slides:` entry, else the `slides:` block's, 2 min by default), or 0 for the slide types that are not timed: `practical`,
 `details` (the in-detail appendix) and `references` (the lists of
 references and of sources at the end of the deck). Title and section pages
 are not slides and never count. This is `outline.slide_time`, the one place

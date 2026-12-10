@@ -28,7 +28,7 @@ of a cathedra checkout (e.g. a git submodule) with `uv run --project`.
 ## Quick start (in a course)
 
 ```bash
-make setup                  # engine dependencies, fonts, bibliography
+make setup                  # widgets' packages, bibliography
 make serve DECK=lecture-1   # http://localhost:8000, live reload
 make check                  # every deck compiles, no slide overflows
 make pdf                    # out/<deck>.pdf
@@ -98,14 +98,13 @@ See [building](docs/building.md#without-cathedra).
 ## Engine and course
 
 The engine is the `cathedra-slides` package, a plugin of the `cathedra`
-command (its Typst files: `cathedra/` in
-the course, a link `cathedra setup` makes, or the `typst/` directory of a
-cathedra submodule); a course only holds its content and its configuration:
+command. Its Typst files are two Typst packages it serves itself,
+`@local/cathedra:0.2.0` (the library) and `@local/cathedra-academic:0.2.0`
+(the template); a course only holds its content and its configuration:
 
 | Course path | What |
 |---|---|
-| `Makefile` | the options, then `include cathedra/makefile.mk` |
-| `cathedra` | a link to the engine's Typst files (`make setup` creates it): decks import `/cathedra/…` |
+| `Makefile` | the options, then `include` the engine's `makefile.mk`: `include $(shell uvx --from cathedra-slides cathedra paths makefile)`, or its path in a cathedra submodule (`include ../lib/cathedra/typst/makefile.mk`) |
 | `common/course.typ` | what every deck imports: the engine, the template configured for the course, the course notation |
 | `lectures/<id>.typ` or `lectures/<id>/<id>.typ` | a deck: title slide, sections, `#include` of modules, wrap-up (in a folder, with the files only it uses) |
 | `modules/<topic>/<topic>.typ` | the content, one topic per module, with its `figures/` |
@@ -116,14 +115,14 @@ cathedra submodule); a course only holds its content and its configuration:
 `common/`, `lectures/`, `modules/` and `widgets/` can instead live in a
 sub-directory, `SRC` (e.g. `src/`, the decks then importing
 `/src/common/course.typ`): the course directory stays Typst's root, with the
-`Makefile`, `lib/`, `.cache/` and `out/`. A course whose `cathedra` submodule
-is in its directory imports `/cathedra/typst/lib/slides.typ` and includes
-`cathedra/typst/makefile.mk` (no link).
+`Makefile`, `lib/`, `.cache/` and `out/`. Plain typst finds the engine's
+packages with `--package-path` (`cathedra paths packages`; in a cathedra
+submodule, `<submodule>/typst/packages`).
 
 | Engine path (repository, a uv workspace) | What |
 |---|---|
-| `lib/cathedra-slides/src/cathedra_slides/typst/lib/slides.typ` | the components and page markers (`typst/` is a link to `lib/cathedra-slides/src/cathedra_slides/typst/`) |
-| `lib/cathedra-slides/src/cathedra_slides/typst/templates/*.typ` | what a course looks like (`academic`) |
+| `lib/cathedra-slides/src/cathedra_slides/typst/packages/local/cathedra/0.2.0/` | the library, `@local/cathedra:0.2.0`: `slides.typ` (the components and page markers), its CSL styles (`typst/` is a link to `lib/cathedra-slides/src/cathedra_slides/typst/`) |
+| `lib/cathedra-slides/src/cathedra_slides/typst/packages/local/cathedra-academic/0.2.0/` | what a course looks like: the `academic` template, `@local/cathedra-academic:0.2.0` |
 | `lib/cathedra-slides/src/cathedra_slides/typst/makefile.mk` | the make targets |
 | `lib/cathedra-slides/src/cathedra_slides/typst/fonts/` | Font Awesome (TTF), given to every compilation |
 | `lib/cathedra-slides/src/cathedra_slides/*.py` | the slides' commands of `cathedra`: build, dev server, site, PDFs, outline, tools |

@@ -8,6 +8,44 @@ to in `.slide-app-version` (missing = 1); `make migrate` brings it up to date
 
 ## Unreleased
 
+### Changed (API 5)
+
+- The Typst files are two Typst packages, `@local/cathedra:0.2.0` (the
+  library: `slides.typ`, its CSL styles) and `@local/cathedra-academic:0.2.0`
+  (the template), in `typst/packages/local/<name>/0.2.0/` (the layout of
+  typst's `--package-path`). The engine serves them from the installed
+  package; plain typst: `--package-path "$(cathedra paths packages)"` (a
+  submodule: `<submodule>/typst/packages`). `make install-vscode` gives
+  Tinymist the package path. Typst Universe later: `@preview/…`, one line.
+- No `cathedra` link in a course: `cathedra setup` (`make setup`) makes
+  none; a course includes `makefile.mk` from its path, or `include $(shell
+  uvx --from cathedra-slides cathedra paths makefile)`. `cathedra paths
+  makefile|packages|fonts` prints where they are.
+- The course file: a lecture lists its decks, `slides: [{deck, pdf, title,
+  target, timePerSlide, tags}]` (`{pdf: PATH}`: a PDF only, was
+  `externalPdf`; a name alone: a deck); the course-wide `timePerSlide` and
+  `timing` go in the `slides:` block. The pages list every lecture
+  (cathedra's core), each with its decks in `lec.slides` (`deck`, `title`,
+  `url`, `pdf_url`, `synopsis`, `outline`, `recorded`); a lecture without
+  slides shows its title. A deck follows its lecture in a site unless its
+  own tags decide.
+- No `dev: true` (the tag `dev`) and no `--dev` option (`--site dev`);
+  `cathedra build --author` (make `AUTHOR=1`, was `--dev` / `DEV=1`).
+- Each site of the course file has its make targets, `site-<site>`,
+  `site-pdf-<site>`, `site-force-<site>`, `deploy-<site>`, `serve-<site>`
+  (`site-dev`, `deploy-dev`, `serve-dev` among them; `site-dev-force` is
+  `site-force-dev`); `SITE` stays the plain targets' variable.
+- `SLIDES_SCHEDULE` is gone: `COURSE_YAML` (default: `course.yaml` here or
+  above).
+
+### Migration (API 5)
+
+`make migrate` rewrites the imports by path (`/cathedra/typst/lib/slides.typ`,
+`/cathedra/lib/slides.typ`, the academic template) to the packages, and
+gives the widgets' pictures as paths in `common/course.typ`. Then: the
+Makefile's `include` (above), `--package-path` for plain typst, the course
+file's lectures (`slides:` entries, tags; docs/course.md).
+
 ### Added
 
 - Sources (docs/sources.md): `#source(title:, author:, url:)` and

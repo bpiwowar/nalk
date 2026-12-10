@@ -2,47 +2,72 @@
 
 # The course file
 
-One file, `course.yaml`, describes the course for every plugin: the lectures
-in order, the practicals each introduces, what is still in development, which
-solutions are handed out, the sites the course is published to, and the
-course's pages. The core reads it once
-(`cathedra.course.Course`); the plugins ask it.
+One file, `course.yaml`, describes the course for every plugin, one block
+per concern: where it is published (`sites:`), its pages (`pages:`), each
+kind's settings (`slides:`, `practicals:`), and its schedule (`lectures:`):
+the lectures in order, each listing its resources by kind. The core reads
+it once (`cathedra.course.Course`); the plugins ask it.
 
 ```yaml
 lang: en                      # the pages' language (en, fr)
 index: {lectures: Sessions}   # wording overrides of the pages
-site:                         # the course's pages (below)
-  templates: slides/templates
 sites:                        # where it is published, for whom (below;
   main: {url: "https://example.org/course/"}   # default: main and dev)
-practical:                    # the practicals (cathedra-notebooks)
+pages:                        # the course's pages (below)
+  templates: slides/templates
+slides:                       # the decks' settings (cathedra-slides)
+  root: slides                # where the decks are (Typst's root) ...
+  src: src                    # ... and their sources, under it
+  timePerSlide: 2             # minutes, for the outlines
+practicals:                   # the practicals' settings (cathedra-notebooks)
+  root: pratical
   solution: false             # their solutions handed out by default
-  bundle: tp-uv.zip           # (where they are: cathedra_notebooks.practicals)
+  bundle: tp-uv.zip           # (see cathedra_notebooks.practicals)
 lectures:
-  - id: lecture-1             # a deck: slides/src/lectures/lecture-1/lecture-1.typ
+  - id: lecture-1             # a session: id, title, summary, tags
     title: "Lecture 1: Foundations"
-    pdf: true
-    dev: false                # true: = tags: [dev]
+    summary: Tokens, attention, the transformer.
     tags: [fc]                # any tags, for the sites' rules
-    practicals:
+    slides:                   # its decks (cathedra-slides)
+      - {deck: lecture-1, pdf: true}   # src/lectures/lecture-1(/lecture-1).typ
+    practicals:               # its practicals (cathedra-notebooks)
       - tokens                # a source name (pratical/sources/tokens.py)
       - {id: attention, solution: true}
       - {id: lora, solution: 2027-01-15}    # released from that day
-      - {id: extra, optional: true, dev: true}
-  - title: "Lecture 2"        # no deck: only a PDF
-    externalPdf: pdf/lecture-2.pdf
+      - {id: extra, optional: true, tags: [dev]}
+  - id: lecture-2
+    title: "Lecture 2"
+    tags: [dev]               # not ready: in the dev site only
+    slides:
+      - {pdf: pdf/lecture-2.pdf}   # a PDF only (from the decks' STATIC)
 ```
 
 Paths are relative to the file's directory. Any key the core does not read
 goes to the plugins and the templates as is.
 
+## Lectures
+
+A lecture is a neutral session: `id`, `title`, `summary`, `tags` (and any
+other key, for the templates). Each kind lists its entries of the lecture
+under its own key — `slides:`, `practicals:`, later `documents:` — and
+reads its course-wide settings from the block of the same name at the top
+(`Course.settings(kind)`). An entry is a mapping, or a name standing for
+one (`- tokens` is `{id: tokens}` for the practicals, `- lecture-1` is
+`{deck: lecture-1}` for the slides); what its keys mean is the kind's
+(cathedra-slides' course.md, cathedra-notebooks' course set-up).
+
+For a plugin: `course.lectures`, `course.lectures_in(site)` (the lectures a
+site includes, in order), `lecture.items(kind)` (a kind's entries, as
+mappings), `lecture.tags`, `lecture.dev`, `lecture.data` (the entry as
+written); the practicals have their own model (`lecture.practicals`,
+`course.practicals(site)`).
+
 ## Where it is
 
-The commands look for it in this order: `--course FILE`, `$CATHEDRA_COURSE`,
-`$SLIDES_SCHEDULE` (what the slides' make rules export), then `course.yaml`
-in the working directory or the nearest directory above. The slides' site
-commands read only the environment (`SLIDES_SCHEDULE`), as before: without
-it, every deck of `lectures/` is listed.
+The commands look for it in this order: `--course FILE`, `$CATHEDRA_COURSE`
+(what the make rules export from their `COURSE_YAML`), then `course.yaml` in
+the working directory or the nearest directory above. Without one, the
+slides list every deck of `lectures/`.
 
 ## Sites
 
@@ -70,35 +95,36 @@ sites:
 
 **Defaults.** Without `sites:`, there are two: `main` (`include:
 {exclude-tags: [dev]}`) and `dev` (`include: all`), the production and dev
-sites of before. A `sites:` block changes or adds to them (it does not
-remove them); a site it gives without `include` leaves the `dev` entries
-out, except `dev`, which includes everything. The commands build `main`
-unless told otherwise: `--site NAME`, `--dev` being `--site dev` (`cathedra
-site build / index / pdf / serve / decks`, `cathedra resources`, `cathedra
-notebooks manifest`, `python -m cathedra_notebooks.schedule`); the make
-rules take `SITE=NAME` (`make site SITE=ta`, `make deploy SITE=ta`, `make
-serve-course SITE=ta`, `make rsync SITE=ta` in the practicals), the `-dev`
-targets being `SITE=dev`. `cathedra sites` lists them (`--get SITE KEY`
-prints one key, for make).
+sites. A `sites:` block changes or adds to them (it does not remove them); a
+site it gives without `include` leaves the `dev` entries out, except `dev`,
+which includes everything. The commands build `main` unless told otherwise,
+with `--site NAME` (`cathedra site build / index / pdf / serve / decks`,
+`cathedra resources`, `cathedra notebooks manifest`, `python -m
+cathedra_notebooks.schedule`). The make rules have targets of their own for
+each site of the course file: `site-<site>`, `deploy-<site>`,
+`serve-<site>`... for the slides, `rsync-<site>`, `stage-<site>`,
+`student-<site>`... for the practicals (`make deploy-dev`, `make rsync-ta`);
+the plain targets are `main`'s. `cathedra sites` lists the sites (`--names`:
+their names; `--get SITE KEY` prints one key, for make).
 
 **Tags.** Any entry may have `tags: [...]` (or one tag as a string): a
-lecture, a practical (`{id, tags}`), any list entry the templates see, in
-the course file or in a `site.data` file. `dev: true` is short for the tag
-`dev`, everywhere.
+lecture, an entry of a lecture (a deck, a practical), any list entry the
+templates see, in the course file or in a `pages.data` file. The tag `dev`
+marks what is not ready.
 
 **Rules** (`include`): `all`, or a mapping combining
 
 | key | includes |
 |---|---|
-| `tags` | the lectures and practicals having any of these tags |
-| `lectures` | these lectures (by id), with the practicals they introduce |
+| `tags` | the lectures, and their entries, having any of these tags |
+| `lectures` | these lectures (by id), with their entries |
 | `exclude-tags` | never an entry having one of these tags (wins over the others) |
 
 - without `tags` nor `lectures`, everything not excluded is in;
-- a practical follows its lecture, unless its own tags decide: one of
-  `exclude-tags`, it is out; one of `tags`, it is in (even if its lecture is
-  not);
-- other list entries (the course file's other keys, `site.data` files): out
+- a lecture's entry, of any kind (a deck, a practical), follows its
+  lecture, unless its own tags decide: one of `exclude-tags`, it is out;
+  one of `tags`, it is in (even if its lecture is not);
+- other list entries (the course file's other keys, `pages.data` files): out
   by their tags only, when one is in `exclude-tags`, or when the rule
   selects `tags` and the entry has tags, none of them selected; an entry
   without tags stays.
@@ -114,11 +140,11 @@ There is no expression language: a site needing more gets a tag.
 | `audience` | `student` (default) or `teacher`: the teacher's versions (the decks with the work and speaker notes, the teacher notebooks listed and deployed) |
 | `solutions` | `course` (default: as the course and each practical say), `all`, `none` |
 | `dev` | whether it is a development site (the decks' work notes, the outline's times with `timing: dev`); default: whether its rule includes the `dev` entries |
-| anything else | for the templates, `site.<key>`; and it **replaces the course's top-level key** of the same name where the core or a plugin reads one: `lang`, `timing`, `timePerSlide`; `index` (the wording) is merged, the site's words winning |
+| anything else | for the templates, `site.<key>`; and it **replaces the setting** of the same name where the core or a plugin reads one: `lang`, the slides' `timing` and `timePerSlide`; `index` (the wording) is merged, the site's words winning |
 
 **Solutions.** A practical's solution is handed out when it says `solution:
 true`, or a date that has come (`solution: 2027-01-15`, a YAML date or an
-ISO string); saying nothing, when the course says so (`practical:
+ISO string); saying nothing, when the course says so (`practicals:
 {solution: ...}`, a boolean or a date). A practical's own `solution:` wins;
 a source's header (`solution:` / `publish:` in its percent header) still
 wins over both, as in the notebooks' make build
@@ -132,84 +158,49 @@ build has to run.
 
 For a plugin: `course.sites()`, `course.site(name)`, `course.lectures_in(site)`,
 `course.practicals(site)`, `course.held_back(site)`,
-`course.released_solutions(site)`, `site.includes(entry)`, `site.keep(data)`
-(the data as the site sees it), `site.keep_course(data)`, `site.teacher`,
-`site.notes`, `site.setting(data, key)` (the site's key, else the
-course's). `cathedra.variants` (`Variant.site(dev)`, `PRODUCTION`, `DEV`,
-`strip_dev`) is the former name, kept.
+`course.released_solutions(site)`, `site.includes(entry)`,
+`site.includes_item(entry, lecture)` (a lecture's entry, by the rule
+above), `site.keep(data)` (the data as the site sees it),
+`site.keep_lecture(entry)`, `site.keep_course(data)`, `site.teacher`,
+`site.notes`, `site.setting(data, key)` (the site's key, else the data's).
 
 The practicals' Makefile reads the same answers through
-`python -m cathedra_notebooks.schedule` (ORDER, DEV — what a site holds
-back —, SOLUTIONS; `--site NAME`, `--audience`, `--deploy`).
+`python -m cathedra_notebooks.schedule` (ORDER; `--held-back`: DEV, what a
+site holds back; `--solutions`: SOLUTIONS; `--site NAME`, `--audience`,
+`--deploy`, `--sites`, `--groups`).
 
 ## The pages
 
 `cathedra.site`: Jinja2 templates, fed by the course file and by every
-installed plugin's kind (`site_entries`): the slides give `lectures`, the
-notebooks `data.practicals`. The `site:` block:
+installed plugin's kind. The core lists the lectures a site includes; each
+kind gives its entries of each lecture (`lecture_entries`: the slides
+`lec.slides`, the notebooks `lec.practicals`) and its data (`site_entries`:
+the notebooks' `data.practicals`). The `pages:` block:
 
 ```yaml
-site:
+pages:
   templates: slides/templates   # the course's templates (searched first)
   data:                         # files loaded as data.<name> (JSON / YAML;
     readme: pratical/sources/STUDENT_README.md   # .md, .html, .txt as text)
-  pages:                        # default: index.html, and with --decks a
+  render:                       # default: index.html, and with --decks a
     - {template: index.html, out: index.html}   # redirect in <decks>/
     - {template: cathedra/redirect.html, out: slides/index.html, to: ./}
 ```
 
-A `site.data` file named like a kind's entry wins over it: a course that
-still writes `practicals.json` with `make manifest` keeps it; remove the
-line to use the plugin's.
+A `pages.data` file named like a kind's entry (`practicals`) is an error.
 
-Templates see `lectures`, `schedule` (the course file, as the site sees
-it), `data`, `site` (`name`, `dev`, `url`, `decks`, `live`, `audience`,
-`teacher`, `solutions`, and the site's other keys), `t` (the wording),
-`lang`, `page`,
-`url(path)` (a path from the site's root, as a link from the page),
-`edit_url(path, line)` (VS Code links, on the course server's pages only),
-the filters `markdown(shift)` and `index_by(key)`. `cathedra/index.html` is
-the default index (blocks `head`, `style`, `title`, `lecture`,
-`lecture_extra`, `after_lectures`, `scripts`) and `cathedra/redirect.html` a
-redirect (`page.to`). The pages are built by the slides' commands
-(`cathedra site build / index / serve`, `make site`, `make serve-course`):
-they build the decks the pages list.
-
-## Migrating a course from practicals.json
-
-Before, the slides' `make site-data` ran the practicals' `make manifest`
-into `slides/practicals.json`, named in `site.data`. With the notebooks
-plugin installed next to the slides (`cathedra-slides[notebooks]`: a
-checkout's makefile.mk runs `uv run --all-extras`, which has it; with the
-released packages, `CATHEDRA = uvx --from 'cathedra-slides[notebooks]'
-cathedra` in the slides' Makefile):
-
-1. `course.yaml`: remove `practicals: slides/practicals.json` from
-   `site.data`; under `practical:`, give what the practicals' Makefile sets
-   differently from tp.mk's defaults: `bundle` (ZIP, in the student tree,
-   e.g. `tp-llm-uv.zip`), and if needed `root`, `sources`, `url`
-   (`practical/`), `solutionDir`, `solutionBundle`, `colabGit`
-   (see cathedra_notebooks.practicals).
-2. `slides/Makefile`: remove the `site-data::` rule that ran `make -C
-   ../pratical manifest-dev`, and `practicals.json` from `.gitignore`.
-3. `pratical/Makefile` (optional): `scripts/course_order.py` can go,
-   `python -m cathedra_notebooks.schedule` prints the same (once the
-   practicals use cathedra-notebooks rather than jupytext-notebook-helper):
-
-   ```make
-   ORDER     := $(shell $(PYTHON) python -m cathedra_notebooks.schedule $(COURSE_YAML))
-   DEV       := $(shell $(PYTHON) python -m cathedra_notebooks.schedule --dev $(COURSE_YAML))
-   SOLUTIONS := $(shell $(PYTHON) python -m cathedra_notebooks.schedule --solutions $(COURSE_YAML))
-   $(OUTLINE_GROUPS): $(COURSE_YAML)
-   	@mkdir -p $(@D)
-   	@$(PYTHON) python -m cathedra_notebooks.schedule --groups $< > $@
-   ```
-
-Check: `cathedra notebooks manifest --dev --base-url practical/` (from the
-course's directory) prints what `practicals.json` held; the pages are the
-same.
-
-Then (optional), in the practicals' Makefile, the dev site's paths may move
-to `course.yaml` (`sites: {dev: {deploy: ...}}`), and the selection per site
-comes from `COURSE_YAML` (tp.mk reads it for `SITE=<site>`: see
-cathedra-notebooks' course set-up).
+Templates see `lectures` (every lecture the site includes, as the site sees
+it, with `tags`, `dev`, and each kind's entries in its key: `lec.slides`,
+each deck with `deck`, `title`, `url`, `pdf_url`, `synopsis`, `outline`;
+`lec.practicals`, each with `id`, `name`, `files`, `baseUrl`, `optional`,
+`dev`), `schedule` (the course file, as the site sees it), `data`, `site`
+(`name`, `dev`, `url`, `decks`, `live`, `audience`, `teacher`, `solutions`,
+and the site's other keys), `t` (the wording), `lang`, `page`, `url(path)`
+(a path from the site's root, as a link from the page), `edit_url(path,
+line)` (VS Code links, on the course server's pages only), the filters
+`markdown(shift)` and `index_by(key)`. `cathedra/index.html` is the default
+index (each lecture: its decks, or its title alone without any; blocks
+`head`, `style`, `title`, `lecture`, `lecture_extra`, `after_lectures`,
+`scripts`) and `cathedra/redirect.html` a redirect (`page.to`). The pages
+are built by the slides' commands (`cathedra site build / index / serve`,
+`make site`, `make serve-course`): they build the decks the pages list.

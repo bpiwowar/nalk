@@ -46,6 +46,9 @@ class ResourceKind(Protocol):
     def site_entries(self, ctx: SiteContext) -> SiteEntries: ...
 
     # optional
+    def lecture_entries(
+        self, ctx: SiteContext, lectures: list[Lecture]
+    ) -> list[list[dict]]: ...
     def site_files(self, course: Course) -> list[Path]: ...
     def build(
         self, course: Course, variant: str, ids: list[str] | None = None
@@ -71,18 +74,33 @@ class ResourceKind(Protocol):
       extra: dict = {}  # anything else (templates, tools)
   ```
 
-  `cathedra resources [--kind K] [--site NAME | --dev] [--today D] [--json]`
+  `cathedra resources [--kind K] [--site NAME] [--today D] [--json]`
   lists them.
 
-- `site_entries(ctx)`: what the course's pages get from the kind,
-  `SiteEntries(variables={...}, data={...})`: template variables (the
-  slides: `lectures`) and `data.<name>` entries (the notebooks:
-  `data.practicals`). `ctx` (`SiteContext`): the `course`, the `site` (a
-  `Site`: its name, rule, audience, solutions policy, options, date;
-  `ctx.variant` is its former name), `decks` (the decks' sub-directory of the site),
-  `url` (the public URL), `live` (a page of the course server), `out` (the
-  site's directory, where the kind finds what it built), `live_dir` and
-  `fresh_after` (the course server's outputs, and how old they may be).
+- `lecture_entries(ctx, lectures)`: the kind's entries of each lecture,
+  for the pages. The core lists the lectures a site includes
+  (`course.lectures_in(site)`, `course.Lecture`), in order, and gives them
+  to every kind having the hook; it returns one list per lecture, each
+  entry a mapping, which the templates get as `lec.<name>` (the kind's
+  `name`): the slides' `lec.slides` (each deck with its `url`, `pdf_url`,
+  `synopsis`, `outline`...), the notebooks' `lec.practicals` (each
+  practical with its `name`, `files`, `baseUrl`, `optional`, `dev`). The
+  kind reads its own key of the lecture (`lecture.items(name)`) and decides
+  which entries the site includes with `site.includes_item(entry,
+  lecture)` (an entry follows its lecture unless its own tags decide).
+  Without the hook, `lec.<name>` is the lecture's key as written, as the
+  site sees it (`site.keep_lecture`). A lecture without entries of any
+  kind is still listed: the template decides how to show it.
+
+- `site_entries(ctx)`: what else the course's pages get from the kind,
+  `SiteEntries(variables={...}, data={...})`: template variables and
+  `data.<name>` entries (the notebooks: `data.practicals`, the manifest).
+  `ctx` (`SiteContext`): the `course`, the `site` (a `Site`: its name,
+  rule, audience, solutions policy, options, date), `decks` (the decks'
+  sub-directory of the site), `url` (the public URL), `live` (a page of the
+  course server), `out` (the site's directory, where the kind finds what it
+  built), `live_dir` and `fresh_after` (the course server's outputs, and
+  how old they may be).
 
 - `site_files(course)`: the files the entries are made from; the course
   server renders the pages again when one changes.
@@ -94,14 +112,15 @@ class ResourceKind(Protocol):
 The core decides what a site includes and hands out: a kind asks the course
 and the site (`course.practicals(site)`, `course.lectures_in(site)`,
 `course.held_back(site)`, `course.released_solutions(site)`,
-`site.includes(entry)`, `site.keep(data)`, `site.keep_lecture(entry)`),
+`site.includes(entry)`, `site.includes_item(entry, lecture)`,
+`site.keep(data)`, `site.keep_lecture(entry)`),
 it does not read the flags, tags or dates itself. For its own choices it
 asks the site's audience and kind (`site.teacher`: the teacher's versions;
 `site.notes`: the author's notes, a teacher's or development site;
 `site.dev`), and the site's keys over the course's (`site.setting(data,
 key)`, `site.options`). A command of a plugin takes the site with
-`cathedra.cli.SiteName`, `DevFlag`, `Today` and `select_site(course, site,
-dev, today)`, as the core's do.
+`cathedra.cli.SiteName`, `Today` and `select_site(course, site, today)`, as
+the core's do (`--site NAME`; there is no `--dev`).
 
 What the kinds do with the audience today: the slides build the decks with
 the notes for a teacher's (or a development) site; the notebooks list (and
@@ -113,7 +132,7 @@ deck compiler's caches for the slides).
 
 ## The kinds today
 
-| Kind | Plugin | Resources | Site entries |
-|---|---|---|---|
-| `slides` | cathedra-slides | the decks of the schedule (run from the slides' directory) | `lectures` (with `url`, `pdf_url`, `deck`, `synopsis`, `outline`, `recorded`) |
-| `practicals` | cathedra-notebooks | the practicals handed out (sections: the notebooks' headings) | `data.practicals`: the manifest (`cathedra notebooks manifest`) |
+| Kind | Plugin | Resources | Lecture entries | Site entries |
+|---|---|---|---|---|
+| `slides` | cathedra-slides | the decks of the lectures' `slides:` (where the `slides:` block says) | `lec.slides` (`deck`, `title`, `url`, `pdf_url`, `synopsis`, `outline`, `recorded`) | none |
+| `practicals` | cathedra-notebooks | the practicals handed out (sections: the notebooks' headings) | `lec.practicals` (the manifest's entry, `baseUrl`, `optional`, `tags`, `dev`) | `data.practicals`: the manifest (`cathedra notebooks manifest`) |

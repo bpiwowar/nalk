@@ -128,7 +128,7 @@ make check      # run every source, with the code students get
 | [Setting up a course](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/course-setup.md) | the `Makefile`, `[tool.cathedra-notebooks]`, bundles, solutions, `rsync`, the index page |
 | [Exercise sheets](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/exercises.md) | paper exercise sheets (TD) in Typst, one per practical, with and without answers |
 | [The students' updater's format](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/docs/release-format.md) | what cs-lab reads: `release.json`, the bundle, stable cell ids, the URL layout (versioned) |
-| [In a cathedra course](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md) | the plugin: `course.yaml` (`practical:`), `cathedra notebooks manifest / schedule`, the course's page |
+| [In a cathedra course](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra/docs/course.md) | the plugin: `course.yaml` (`practicals:`, `lectures[].practicals`), `cathedra notebooks manifest / schedule`, the course's page (`lec.practicals`, `data.practicals`) |
 | [Breaking changes](https://github.com/bpiwowar/cathedra/blob/main/lib/cathedra-notebooks/breaking.md) | what changed between major versions, and how to migrate |
 
 The header of `src/cathedra_notebooks/tp.mk` lists every configurable

@@ -10,22 +10,31 @@ The engine is the `cathedra-slides` Python package (a plugin of the
 `cathedra` command, which it installs). A course uses it in one of
 two ways:
 
+Either way, the decks import the engine's Typst files as Typst packages,
+`@local/cathedra:0.2.0` (the library, `slides.typ`) and
+`@local/cathedra-academic:0.2.0` (the template): the engine serves them from
+the installed package (`typst/packages/local/<name>/0.2.0/`), with no
+download and no user package directory. Plain typst finds them with
+`--package-path` (`cathedra paths packages`; see
+[building](building.md#without-cathedra)). Once they are on Typst Universe,
+the imports become `@preview/cathedra:0.2.0`: one line each.
+
 - **The released package** (`uvx --from cathedra-slides cathedra`, nothing
-  installed by hand): `uvx --from cathedra-slides cathedra setup` makes the
-  `cathedra` link to the package's Typst
-  files (`lib/`, `templates/`, `fonts/`, `makefile.mk`); the decks import
-  `/cathedra/lib/slides.typ`, the Makefile includes `cathedra/makefile.mk`.
-  The link is refreshed by every `cathedra` command (uvx installs a new
-  version elsewhere). `CATHEDRA` (default `uvx --from cathedra-slides
-  cathedra`) is the command the make targets run: pin a version with
+  installed by hand): the Makefile includes the package's `makefile.mk`,
+  `include $(shell uvx --from cathedra-slides cathedra paths makefile)`.
+  `CATHEDRA` (default `uvx --from cathedra-slides cathedra`) is the command
+  the make targets run: pin a version with
   `CATHEDRA := uvx --from cathedra-slides==0.2.0 cathedra`, add the widget
   pictures with `CATHEDRA := uvx --from 'cathedra-slides[browser]' cathedra`.
-- **A checkout of cathedra** (a git submodule `cathedra/`, for developing
-  the engine with the course): the decks import
-  `/cathedra/typst/lib/slides.typ`, the Makefile includes
-  `cathedra/typst/makefile.mk`, and the make targets run that checkout's own
-  version: `CATHEDRA = uv run --all-extras --project cathedra --package
-  cathedra-slides cathedra`, chosen automatically when `makefile.mk` is in a checkout.
+- **A checkout of cathedra** (a git submodule, e.g. `lib/cathedra` of the
+  course's repository, for developing the engine with the course): the
+  Makefile includes its `typst/makefile.mk` (e.g. `include
+  ../lib/cathedra/typst/makefile.mk`), and the make targets run that
+  checkout's own version: `CATHEDRA = uv run --all-extras --project
+  <checkout> --package cathedra-slides cathedra`, chosen automatically when
+  `makefile.mk` is in a checkout (or the course's own uv environment, when
+  the course's workspace has cathedra's packages as members: `CATHEDRA :=
+  uv run --quiet cathedra`).
   Its Python files are used in place (an edit applies to the next command);
   an edit of its Rust sources (`lib/cathedra-typst/rust/`, `lib/cathedra-typst/Cargo.toml`) makes `uv run` rebuild
   the native module first (`[tool.uv] cache-keys`; Rust and cargo needed),
@@ -34,12 +43,13 @@ two ways:
 ## Makefile
 
 ```make
-# deck titles, order and target times (optional)
-SLIDES_SCHEDULE := ../../course.yaml
+# the course file (optional; default: course.yaml here or above)
+COURSE_YAML     := ../course.yaml
 # the Zotero / Better BibTeX bibliography
-BIB             := ../src/main.bib
+BIB             := src/main.bib
 
-include cathedra/makefile.mk          # cathedra/typst/makefile.mk: a submodule
+include $(shell uvx --from cathedra-slides cathedra paths makefile)
+# a submodule: include ../lib/cathedra/typst/makefile.mk
 ```
 
 The options are listed in [building](building.md#options); `make
@@ -48,7 +58,7 @@ update-makefile` writes them into the Makefile as a generated comment block
 Then:
 
 ```bash
-make setup    # the cathedra link (unless a submodule), the bibliography
+make setup    # the widgets' packages, the bibliography
 ```
 
 ## common/course.typ
@@ -56,15 +66,16 @@ make setup    # the cathedra link (unless a submodule), the bibliography
 What every deck and module imports (`#import "/common/course.typ": *`):
 
 ```typst
-#import "/cathedra/lib/slides.typ": *
-#import "/cathedra/templates/academic/academic.typ": academic
+#import "@local/cathedra:0.2.0": *
+#import "@local/cathedra-academic:0.2.0": academic
 
-// the course's generated data, given to the template (see below)
+// the course's generated data, given to the template (see below); the
+// widgets' pictures as paths (the engine, a package, reads no course file)
 #let course-data = if generated {
   (
     ref-links: json("/lib/refs-links.json"),
     zotero-sources: json("/lib/zotero-sources.json"),
-    widget-shots: json("/.cache/widgets/manifest.json"),
+    widget-shots: json("/.cache/widgets/manifest.json").pairs().map(((k, v)) => (k, path(v))).to-dict(),
   )
 } else { (:) }
 
@@ -80,7 +91,7 @@ What every deck and module imports (`#import "/common/course.typ": *`):
 
 The engine and the template read no file of the course: `common/course.typ`
 reads what the tools generate and gives it to the template (`data:`), which
-passes it on to the engine (`course-setup` in `lib/slides.typ`): the
+passes it on to the engine (`course-setup` in the library's `slides.typ`): the
 reference links (`lib/refs-links.json`, `cathedra sync`), the sources
 of the figures taken from Zotero (`lib/zotero-sources.json`, `cathedra
 sync --zotero`, see [sources](sources.md)) and the
@@ -103,13 +114,17 @@ along. See [templates](templates.md) for the options.
 
 ## The schedule
 
-`SLIDES_SCHEDULE` is a YAML file:
+The course file (`course.yaml`, here or above, or `COURSE_YAML`; its format:
+cathedra's `docs/course.md`) lists the lectures; each lists its decks in
+`slides:`:
 
 ```yaml
 lectures:
-  - id: lecture-1          # lectures/lecture-1.typ
+  - id: lecture-1
     title: "Lecture 1: Foundations"
-    target: 2h             # make outline compares the deck's time with it
+    slides:
+      - {deck: lecture-1, target: 2h}   # lectures/lecture-1(/lecture-1).typ;
+                                        # make outline compares its time with target
 ```
 
 Without it, `make outline` takes every `lectures/*.typ`, and the browser tab
@@ -141,8 +156,12 @@ of the folder opened):
 
 ```json
 "tinymist.rootPath": "/absolute/path/to/course",
-"tinymist.fontPaths": ["/absolute/path/to/course/cathedra/fonts"]
+"tinymist.fontPaths": ["/absolute/path/to/cathedra/fonts"],
+"tinymist.typstExtraArgs": ["--package-path", "/absolute/path/to/cathedra/packages"]
 ```
+
+(`cathedra paths fonts`, `cathedra paths packages`: where they are; the
+package path makes `@local/cathedra:0.2.0` resolve in the editor.)
 
 - `make install-vscode` also adds the task *Show slide in Typst deck*
   (`.vscode/tasks.json`): it runs `make open-slide` on the file and line
@@ -182,12 +201,12 @@ make compute-svg-bb SVG="modules/ir"   # trim SVG canvases (APPLY=1 writes)
 `unused-media` counts every `"…"` string of a `.typ` that resolves to a file
 (relative to it, or `/`-rooted); a name built at run time is not seen, so read
 the list before deleting. `optimize-images` rewrites the references to the
-`.webp` it writes. Both skip `out/`, `.cache/`, `lib/`, `cathedra`.
+`.webp` it writes. Both skip `out/`, `.cache/`, `lib/`.
 
 ## Git
 
 The course versions its directory (with its `.bib` and the images
-`make images` fetched) and the `cathedra` link or submodule; what the tool
+`make images` fetched), and cathedra's submodule if it has one; what the tool
 generates is ignored, and optional (see
 [building](building.md#without-cathedra)):
 
@@ -204,24 +223,36 @@ ignores.
 
 `make site` / `deploy` publish the decks with their pages (by default an
 index: deck list, synopsis, outline, PDF links; Jinja2 templates a course can
-extend): see [building](building.md#pages-and-templates). The schedule's
-entries take, besides `id`, `title` and `target`:
+extend): see [building](building.md#pages-and-templates). A lecture is a
+session (`id`, `title`, `summary`, `tags`); its decks are its `slides:`
+entries, the slides' course-wide settings the `slides:` block:
 
 ```yaml
 lang: en                   # the index page's wording (en, fr)
-timePerSlide: 2            # minutes per slide, for the outline's times
-timing: dev                # outline times: true, false, dev (default: development sites only)
+slides:
+  root: slides             # where the decks are (from the course file)
+  src: src                 # their sources (SRC)
+  timePerSlide: 2          # minutes per slide, for the outline's times
+  timing: dev              # outline times: true, false, dev (default: development sites only)
 lectures:
   - id: lecture-1
     title: "Lecture 1: Foundations"
-    pdf: true              # make site-pdf compiles it, the index links it
-    dev: true              # = tags: [dev]: not in main (site-dev, deploy-dev have it)
-    summary: "…"           # the deck's synopsis, if it has no #synopsis
-    practicals: [intro, {id: extra, optional: true}]  # not cathedra's: for the templates
+    summary: "…"           # the decks' synopsis, if they have no #synopsis
+    tags: [dev]            # not in main (site-dev, deploy-dev have it)
+    slides:
+      - {deck: lecture-1, pdf: true}    # pdf: true: make site-pdf compiles it, the index links it
+      - {deck: lecture-1b, title: "Part 2", target: 45min, timePerSlide: 3, tags: [extra]}
+      - lecture-1c                      # = {deck: lecture-1c}
+    practicals: [intro, {id: extra, optional: true}]  # another kind's (cathedra-notebooks)
   - title: "Lecture 2: Guest talk"
-    externalPdf: pdf/lecture-2.pdf   # a file of the site (STATIC): a link only
-site:                      # the pages: templates, data files (building.md)
+    slides:
+      - {pdf: pdf/lecture-2.pdf}        # a file of the site (STATIC): a link only
+  - title: "Lecture 3: Exam"            # no slides: listed, its title alone
+pages:                     # the pages: templates, data files (building.md)
   templates: templates
-sites:                     # optional: the sites (default main and dev; lib/cathedra/docs/course.md)
-  ta: {include: all, audience: teacher, solutions: all}   # make site SITE=ta
+sites:                     # optional: the sites (default main and dev; cathedra's docs/course.md)
+  ta: {include: all, audience: teacher, solutions: all}   # make site-ta
 ```
+
+A deck's entry follows its lecture in a site, unless its own `tags` decide;
+its title is the lecture's unless it has one.

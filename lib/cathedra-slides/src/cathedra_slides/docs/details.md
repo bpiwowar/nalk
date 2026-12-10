@@ -60,6 +60,6 @@ bar on the left; the structure browser shows them as the *in detail* type
 (🔍, not timed).
 
 Implementation: `#details`, `collect-details`, `details-appendix`,
-`details-link`, `details-back` in `lib/slides.typ` (the page markers carry
+`details-link`, `details-back` in the library's `slides.typ` (the page markers carry
 the group: `details`); the outline (the groups and the slides linking
 to them: `outline.details`); `src/details.ts` (the viewer).

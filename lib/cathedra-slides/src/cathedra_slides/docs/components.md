@@ -1,6 +1,6 @@
 # Components
 
-All from `lib/slides.typ`, which the course's `common/course.typ` brings
+All from the library (`@local/cathedra:0.2.0`, `slides.typ`), which the course's `common/course.typ` brings
 along. The [API index](api.md) lists every one with its signature.
 
 ## Calling a function with content

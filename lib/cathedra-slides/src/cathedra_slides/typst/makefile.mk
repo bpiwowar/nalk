@@ -110,7 +110,7 @@ SITE_DECKS      ?=
 SITE_URL        ?=
 #@option SITE_URL_DEV the dev site's {none}
 SITE_URL_DEV    ?=
-#@option STATIC a directory copied as is into the decks' directory, e.g. the PDFs of `slides: [{pdf: PATH}]` {none}
+#@option STATIC a directory copied as is into the decks' directory, e.g. the PDFs a lecture gives as `slides: - pdf: PATH` {none}
 STATIC          ?=
 #@option DEPLOY_DEST where `make deploy` rsyncs the site, e.g. host:/var/www/course/ (the site's `deploy` in the schedule wins) {none}
 DEPLOY_DEST     ?=

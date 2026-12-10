@@ -22,9 +22,10 @@ through the SVG exported next to it.
 `#img(path, width: auto, height: auto, vh: none, vw: none, zoom: 1, center: false, origin: none, filename: none, resize: none, source: auto)`
 
 - **path**: `path("…")`, relative to the file that calls `#img`. A plain
-  string would be resolved relative to `lib/slides.typ`, where `img` is
-  defined, and not be found. `path(…)` resolves the path in the calling
-  file. A root-absolute string (`"/modules/x/images/y.png"`) works too.
+  string would be resolved in the `cathedra` package, where `img` is
+  defined, and not be found (a root-absolute string too: `/` is the
+  package's root there). `path(…)` resolves the path in the calling file:
+  `path("/modules/x/images/y.png")` for a root-absolute one.
 - **size**: without `width` or `height`, the image keeps its natural size in
   pixels, one pixel being 1/700 of the page height (a 700 px tall image
   fills the slide's height), times `zoom`, and never wider than the space

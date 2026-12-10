@@ -11,7 +11,7 @@ course line and the title in dark red; section and sub-section cards; on
 every slide the main section › sub-section above and the slide number below.
 
 ```typst
-#import "/cathedra/templates/academic/academic.typ": academic
+#import "@local/cathedra-academic:0.2.0": academic
 
 #let (theme: course-theme, title-slide: title-slide) = academic(
   course: [Information Retrieval],
@@ -55,7 +55,8 @@ A deck then uses what it returns:
 ## Writing a template
 
 A template is a function returning `(theme: …, title-slide: …)`. It builds on
-`lib/slides.typ` and Touying, and must keep what the viewer relies on:
+the `cathedra` package (`@local/cathedra:0.2.0`) and Touying, and must keep
+what the viewer relies on:
 
 - every page calls `page-marker(kind: …)` (in its footer): `"title"`,
   `"section"`, `"subsection"` or `"slide"`. The web build groups pages into
@@ -64,41 +65,59 @@ A template is a function returning `(theme: …, title-slide: …)`. It builds o
 
 ## Templates and the engine
 
-A template is a Typst package directory, `templates/<name>/` with its
-`typst.toml`: its name (`cathedra-academic`), its version (`1.0.0`), its entry
-point, and the engine API versions it works with:
+A template is a Typst package, with its `typst.toml`: its name
+(`cathedra-academic`), its version (`0.2.0`, the engine's for those it
+ships), its entry point, and the engine API versions it works with:
 
 ```toml
 [tool.cathedra]
-api = ">=3, <4"
+api = ">=5, <6"
 ```
 
-The engine's API version is `VERSION` (`api-version` in `lib/slides.typ`). A
-template uses only the engine's public API (`lib/slides.typ`, no `_`-prefixed
-name), reads no course file (the course gives it its data), and asserts the
-API at compile time (`#assert-api(3, 4, who: "cathedra-academic 1.0.0")`, a
-clear error otherwise); `cathedra check` (`make check`) also checks the
-`api` range of the templates the decks use.
+The engine's API version is `VERSION` (`api-version` in the library's
+`slides.typ`). A template imports the library as a package
+(`#import "@local/cathedra:0.2.0": *`), uses only its public API (no
+`_`-prefixed name), reads no course file (the course gives it its data, the
+files as `path(…)` values: a package resolves a string path in its own
+directory), and asserts the API at compile time (`#assert-api(5, 6, who:
+"cathedra-academic 0.2.0")`, a clear error otherwise); `cathedra check`
+(`make check`) also checks the `api` range of the templates the decks use.
+
+### The packages
+
+The engine ships two packages, in the layout of typst's `--package-path`
+(`typst/packages/<namespace>/<name>/<version>/`):
+
+| Package | Directory | |
+|---|---|---|
+| `@local/cathedra:0.2.0` | `typst/packages/local/cathedra/0.2.0/` | the library: `slides.typ` (entry point), `figures.typ`, `hints.typ`, `morph.typ`, `csl/` |
+| `@local/cathedra-academic:0.2.0` | `typst/packages/local/cathedra-academic/0.2.0/` | the `academic` template |
+
+The engine serves them itself, from the installed package, before any other
+package directory: no download, no user package directory, no link in the
+course. Plain typst finds them with `--package-path` that directory
+(`cathedra paths packages`; a cathedra submodule's `typst/packages`), as
+`make check`'s plain compilation does. Fonts are not package files (Typst
+packages cannot ship fonts): they stay the engine's, `--font-path` (`cathedra
+paths fonts`). A course written before API 5 imported them by path
+(`/cathedra/typst/lib/slides.typ`, `/cathedra/templates/academic/...`):
+`make migrate` rewrites the imports.
 
 ### Where this is going
 
 Three layers, so that templates evolve on their own:
 
 1. **the engine**: the Python package (the command, the viewer);
-2. **the core API**: `lib/slides.typ`, versioned by the API version;
+2. **the core API**: the `cathedra` package, versioned by the API version;
 3. **template packages**: `academic` and others, each with its own version
    and API range, possibly in a repository of their own.
 
-Today the templates ship with the engine and are imported by path
-(`/cathedra/typst/templates/academic/academic.typ`). The plan, in order:
+Done: the name (**cathedra**: the core is the Typst package `cathedra`, the
+templates `cathedra-<name>`; Typst Universe refuses "typst" in a name, and
+`lectern` is taken), the course files given as `path`, and the packages
+(API 5, above). Next, in order:
 
-1. **Name: cathedra.** The core is the Typst package `cathedra`, the
-   templates `cathedra-<name>` (`cathedra-academic`). Typst Universe refuses
-   "typst" in a name, and `lectern` is taken (`lectern-slides`, a Markdown
-   slide tool). The engine follows: PyPI and GitHub `cathedra`, command
-   `cathedra` (`cathedra` is gone from PyPI), with old names still read
-   where courses use them (`[tool.cathedra]`, `--input cathedra=1`).
-2. **Icons as SVG (API 5).** Packages cannot ship fonts, so `fa` and its
+1. **Icons as SVG (API 6).** Packages cannot ship fonts, so `fa` and its
    Font Awesome font go: `fa-icon(name, solid: true, ..text-args)` (the
    signature of `@preview/fontawesome`) draws an SVG in the text colour. The
    engine's icons live in the core package (`icons/`), a course's in
@@ -112,24 +131,13 @@ Today the templates ship with the engine and are imported by path
    icons are CC BY 4.0 (fonts OFL, code MIT); each SVG keeps its
    `<!--! Font Awesome … -->` attribution comment, an `icons/LICENSE` and the
    README say so; brand icons stand only for their brand.
-3. **Course files given as `path`.** A package resolves a string path in its
-   own directory, so whatever the course hands the template is a `path(…)`
-   value, e.g. the widget snapshots in `course.typ`:
-   `json("/.cache/widgets/manifest.json").pairs().map(((k, v)) => (k, path(v))).to-dict()`.
-4. **`setup` installs the packages.** `uvx --from cathedra-slides cathedra setup` builds
-   `cathedra` and the templates into Typst's local packages
-   (`~/Library/Application Support/typst/packages/local/`,
-   `~/.local/share/typst/packages/local/`), the template's
-   `import "../../lib/slides.typ"` rewritten to `@local/cathedra:<ver>`;
-   copies from the wheel, refreshed by each `setup` from a checkout. The
-   sources keep their relative imports, so a course still compiles by path.
-   `@local` is for testing what is about to be published, not for courses: a
-   course importing it would not compile from a plain clone.
-5. **Typst Universe.** `cathedra` and `cathedra-academic` published as
+2. **Typst Universe.** `cathedra` and `cathedra-academic` published as
    `@preview` packages (licence file `LICENSE`, the SPDX expression covering
    the icons, a `[template]` section for `typst init`). A course then imports
-   `@preview/cathedra-academic:1.0.0`, compiles from a plain clone without
-   the submodule, and needs the engine only for the web decks and the site.
+   `@preview/cathedra:<version>` and `@preview/cathedra-academic:<version>`
+   (the namespace changes: one line per import, `make migrate`), compiles
+   from a plain clone with no `--package-path`, and needs the engine only
+   for the web decks and the site.
 
 A template also declares in `[tool.cathedra]` what the engine should add
 to the web decks (e.g. a `viewer.css`).

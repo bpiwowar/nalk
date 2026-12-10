@@ -182,9 +182,13 @@ the file where it keeps its schedule, so that the slides and the practicals
 share one list. Set it before the include:
 
 ```make
-ORDER := $(shell uv run python scripts/course_order.py ../course.yaml)
+ORDER := $(shell uv run python -m cathedra_notebooks.schedule ../course.yaml)
 include $(shell uv run python -m cathedra_notebooks.tpmk)
 ```
+
+(`python -m cathedra_notebooks.schedule` reads a cathedra course file:
+`--held-back` prints `DEV`, `--solutions` `SOLUTIONS`, `--groups` the
+outline's groups, `--sites` the sites.)
 
 Sources `ORDER` does not name come last, by file name. Setting it also defines
 `check-order`, which `check` runs: a name with no source fails, a source left
@@ -208,9 +212,9 @@ OUTLINE_GROUPS := .deps/outline-groups.json
 include $(shell uv run python -m cathedra_notebooks.tpmk)
 
 outline: $(OUTLINE_GROUPS)
-$(OUTLINE_GROUPS): ../course.yaml scripts/course_order.py
+$(OUTLINE_GROUPS): ../course.yaml
 	@mkdir -p $(@D)
-	@uv run python scripts/course_order.py --groups $< > $@
+	@uv run python -m cathedra_notebooks.schedule --groups $< > $@
 ```
 
 The outline is coloured on a terminal too (`NO_COLOR` turns it off).
@@ -261,20 +265,26 @@ The development build keeps its own dependency files, student environment and
 bundle staging (`$(DEPDIR)-dev`, …), so it never leaves a practical in
 development in `$(DESTDIR_TP)`. The manifest is not affected: it still lists
 the practicals in `DEV`, and the slides linking to them decide what is in
-development.
+development. With a course file, `DEV` is `python -m
+cathedra_notebooks.schedule --held-back`: the practicals tagged `dev` (or
+whose lecture is), and `rsync-dev` deploys to the dev site's `deploy`.
 
-### Any site of the course: `SITE`
+### Any site of the course: `<target>-<site>`
 
-The dev targets are one case of `SITE`: a course with a course file
-(`COURSE_YAML`, read by `python -m cathedra_notebooks.schedule`) has sites
-(its `sites:` block, see [the course file](../../cathedra/docs/course.md#sites);
-by default `main` and `dev`), and `SITE=<site>` builds, stages and deploys
-any of them:
+The dev targets are one case: a course with a course file (`COURSE_YAML`,
+read by `python -m cathedra_notebooks.schedule`) has sites (its `sites:`
+block, see [the course file](../../cathedra/docs/course.md#sites); by
+default `main` and `dev`), and each has its targets, generated from the
+course file (its site names, `schedule --sites`, kept in `$(DEPDIR)/sites`
+until it changes; without `COURSE_YAML`: main and dev): `rsync-<site>`,
+`stage-<site>`, `student-<site>`, `teacher-<site>`, `shared-env-<site>`,
+`shared-env-log-<site>` (`SITE_TARGETS`), each the plain target with
+`SITE=<site>`. `SITE` (default `main`) stays the plain targets' variable:
 
 ```bash
-make rsync SITE=ta                  # the site ta, to its `deploy` destination
-make stage SITE=ta STAGE_DIR=look   # its tree, copied locally
-make shared-env SITE=ta             # its room environment: .../current-ta
+make rsync-ta                       # the site ta, to its `deploy` destination
+make stage-ta STAGE_DIR=look        # its tree, copied locally
+make shared-env-ta                  # its room environment: .../current-ta
 make manifest SITE=ta MANIFEST=x.json
 ```
 
@@ -289,14 +299,15 @@ make manifest SITE=ta MANIFEST=x.json
   block). Without `COURSE_YAML`, `dev` hands every practical out (as before)
   and another site keeps main's selection (with a warning);
 - a site with no destination is not deployed (`dev`: `SSH_PATH_DEV`);
+  another site than main never takes `SSH_PATH` from the command line;
 - a teacher's site (`audience: teacher`) builds the teacher notebooks in its
   tree, `$(DESTDIR_TP)/$(TEACHER_SUBDIR)` (`teacher/`), deploys them, and
   `make manifest` lists them (`"teacher": true`);
 - its room environment's link is `current-<site>` (`current` for main,
   `current-dev` for dev), and its `release.json` names it.
 
-`rsync-dev`, `stage-dev`, `shared-env-dev`, `shared-env-log-dev` are the same
-targets with `SITE=dev`.
+`rsync-dev`, `stage-dev`, `shared-env-dev`, `shared-env-log-dev` are the
+dev site's.
 
 ### A teaching room's environment: `make shared-env`
 

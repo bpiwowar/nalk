@@ -21,7 +21,7 @@ whose folder `lectures/<id>/` exists is written there, as `<id>.typ`.
 1. The JSX is turned into pandoc markdown (headings, fenced divs, raw Typst).
 2. pandoc converts markdown to Typst and LaTeX maths to Typst maths, with the
    MathJax macros of the MDX decks (`MDX_MACROS`) expanded;
-   a Lua filter (`mdx2typ.lua`) turns the divs into `lib/slides.typ` calls.
+   a Lua filter (`mdx2typ.lua`) turns the divs into the library's `slides.typ` calls.
 3. The maths is tidied to use the course notation, `---` / `--` become
    dashes, the slides are spaced (`cathedra space`).
 
