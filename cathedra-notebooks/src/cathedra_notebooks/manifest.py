@@ -420,6 +420,11 @@ def main(argv: list[str] | None = None) -> int:
         "--exercises-solution-label", default="Exercises — solution (PDF)"
     )
     parser.add_argument(
+        "--teacher-subdir",
+        help="sub-directory of the teacher notebooks, relative to the base URL "
+        "(a teacher's site); unset leaves them out",
+    )
+    parser.add_argument(
         "--name-key",
         default="practical_name",
         help="header key holding the display name (under jupyter.metadata)",
@@ -491,6 +496,7 @@ def main(argv: list[str] | None = None) -> int:
         exercises_subdir=args.exercises_subdir.strip("/"),
         exercises_label=args.exercises_label,
         exercises_solution_label=args.exercises_solution_label,
+        teacher_subdir=args.teacher_subdir.strip("/") if args.teacher_subdir else None,
         url=base_url(
             given=args.base_url,
             deploy_path=args.deploy_path,

@@ -14,7 +14,8 @@
 #                         (uv.lock, which `cs-lab course` checks),
 #                         constraints.txt (for a student's own overlay) and
 #                         resources.lock (the revisions its notebooks read)
-#     current, current-dev   the environment of each site, switched atomically
+#     current, current-dev, current-<site>   the environment of each site
+#                         (main, dev, another), switched atomically
 #     incoming/<link>/    what `make shared-env` sends, and the build's log
 #
 # What an environment holds depends on its lock and its Python version only
@@ -90,9 +91,16 @@ building() {
     done
     return 1
 }
+site_links() { # the sites' links there: current, current-dev, current-<site>
+    local link
+    for link in "$ROOT"/current "$ROOT"/current-*; do
+        [ -L "$link" ] && echo "${link##*/}"
+    done
+    return 0
+}
 links_to() { # the links pointing to an environment
     local out="" link
-    for link in current current-dev; do
+    for link in $(site_links); do
         [ "$(readlink "$ROOT/$link" 2>/dev/null)" = "$1" ] && out="$out $link"
     done
     echo "${out# }"
@@ -129,7 +137,10 @@ case "${SHARED_ENV_ACTION:-build}" in
 build) ;;
 status)
     echo "$ROOT"
-    for link in current current-dev; do
+    seen=""
+    for link in current current-dev $(site_links); do
+        case " $seen " in *" $link "*) continue ;; esac
+        seen="$seen $link"
         printf '  %-12s -> %s\n' "$link" "$(readlink "$ROOT/$link" 2>/dev/null || echo '(none)')"
     done
     for env in $(environments); do

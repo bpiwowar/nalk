@@ -21,7 +21,8 @@ command only:
 prints the practicals it holds back (main: the `dev` ones; the name is
 tp.mk's DEV), `--solutions` those whose solution it hands out (dates
 evaluated on `--today`, else $CATHEDRA_TODAY, else today), `--audience` its
-audience (student, teacher). The order and the groups are the course's,
+audience (student, teacher), `--deploy` where its practicals are deployed
+(the site's `deploy`, with the practicals' `url` under it; empty: unset). The order and the groups are the course's,
 whatever the site. tp.mk's site builds (`make rsync SITE=ta`) pass
 `--site` themselves when COURSE_YAML is set.
 
@@ -38,7 +39,19 @@ from typing import Sequence
 from cathedra.course import Course
 from cathedra.sites import Site, SiteError
 
-MODES = ("order", "dev", "solutions", "groups", "audience")
+MODES = ("order", "dev", "solutions", "groups", "audience", "deploy")
+
+
+def deploy(course: Course, site: Site) -> str:
+    """Where the site's practicals are deployed: its `deploy` (host:path),
+    with the practicals' `url` (`practical:`, default `practical/`) under
+    it; empty when the site says nothing."""
+    root = site.deploy.rstrip("/")
+    if not root:
+        return ""
+    url = str(course.settings("practical").get("url", "practical/") or "")
+    url = url.strip("/")
+    return f"{root}/{url}" if url and "://" not in url else root
 
 
 def text(course: Course, mode: str = "order", site: Site | None = None) -> str:
@@ -47,6 +60,8 @@ def text(course: Course, mode: str = "order", site: Site | None = None) -> str:
     site = site or course.site()
     if mode == "audience":
         return site.audience.value
+    if mode == "deploy":
+        return deploy(course, site)
     names = {
         "order": course.practical_order,
         "dev": lambda: course.held_back(site),

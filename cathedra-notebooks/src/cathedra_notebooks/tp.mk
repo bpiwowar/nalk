@@ -190,6 +190,62 @@ MANIFEST_EXERCISES_SOLUTION_LABEL ?= Exercises — solution (PDF)
 # [tool.cathedra-notebooks].
 PIP_ARGS       ?= --uv-root $(ROOT)
 
+# ---- sites ----------------------------------------------------------------
+# A course has sites (`sites:` in its course file, cathedra.sites; by default
+# `main`, without the practicals in development, and `dev`, with them): SITE
+# picks the one a build is for (`make rsync SITE=ta`, `make stage SITE=dev`;
+# the -dev targets are SITE=dev). Another site than main builds its own student
+# tree, $(DESTDIR_TP)-<site> (dev: $(DEV_DESTDIR_TP)), with its own DEPDIR,
+# STUDENT_ENV_DIR and BUNDLE_DIR (suffixed -<site>), and its own selection:
+# with COURSE_YAML (the course file), the practicals it holds back (DEV), the
+# solutions it hands out (SOLUTIONS), its audience and where it is deployed,
+# from `python -m cathedra_notebooks.schedule --site <site>`; without, the dev
+# site hands every practical out (DEV_BUILD) and another site keeps main's
+# selection. A teacher's site (`audience: teacher`) also builds and deploys
+# the teacher notebooks, in $(DESTDIR_TP)/$(TEACHER_SUBDIR).
+SITE           ?= main
+COURSE_YAML    ?=
+TEACHER_SUBDIR ?= teacher
+SITE_AUDIENCE  ?= student
+_site_q := $(if $(strip $(COURSE_YAML)),$(PYTHON) python -m cathedra_notebooks.schedule --site $(SITE))
+# Where the site is deployed, when the course file says (`deploy:` of the
+# site, with the practicals' `url` under it): host:path. Asked for main only
+# when the course file has a `sites:` block.
+_site_deploy :=
+ifneq ($(strip $(SITE)),main)
+DEV_DESTDIR_TP  := $(DEV_DESTDIR_TP)
+DESTDIR_TP      := $(if $(filter dev,$(SITE)),$(DEV_DESTDIR_TP),$(DESTDIR_TP)-$(SITE))
+DEPDIR          := $(DEPDIR)-$(SITE)
+STUDENT_ENV_DIR := $(STUDENT_ENV_DIR)-$(SITE)
+BUNDLE_DIR      := $(BUNDLE_DIR)-$(SITE)
+ifneq ($(_site_q),)
+DEV             := $(shell $(_site_q) --dev $(COURSE_YAML))
+SOLUTIONS       := $(shell $(_site_q) --solutions $(COURSE_YAML))
+SITE_AUDIENCE   := $(shell $(_site_q) --audience $(COURSE_YAML))
+_site_deploy    := $(shell $(_site_q) --deploy $(COURSE_YAML))
+else ifeq ($(SITE),dev)
+DEV_BUILD       := yes
+else
+$(warning SITE=$(SITE) without COURSE_YAML: main's selection (DEV, SOLUTIONS))
+endif
+else ifneq ($(and $(_site_q),$(shell grep -qs '^sites:' $(COURSE_YAML) && echo y)),)
+_site_deploy    := $(shell $(_site_q) --deploy $(COURSE_YAML))
+endif
+# The deployment: the course file's, else SSH_PATH (main), SSH_PATH_DEV
+# (dev), none for another site (`rsync` then refuses).
+# (the course file's wins, even over the command line)
+ifneq ($(findstring :,$(_site_deploy)),)
+override SSH_HOST := $(firstword $(subst :, ,$(_site_deploy)))
+override SSH_PATH := $(patsubst $(SSH_HOST):%,%,$(_site_deploy))
+else ifeq ($(SITE),dev)
+SSH_PATH := $(SSH_PATH_DEV)
+else ifneq ($(SITE),main)
+SSH_PATH :=
+endif
+ifeq ($(SITE_AUDIENCE),teacher)
+TEACHER_DIR := $(DESTDIR_TP)/$(TEACHER_SUBDIR)
+endif
+
 # `yes` unless BUNDLE_NOTEBOOKS says otherwise (no/false/0/off, any case).
 ifeq ($(filter $(BUNDLE_NOTEBOOKS),no No NO false False FALSE 0 off Off OFF),)
 BUNDLE_WITH_NOTEBOOKS := yes
@@ -833,7 +889,10 @@ SOLUTION_REL_DIR := $(call under_destdir,$(SOLUTION_DIR))
 SOLUTION_REL_ZIP := $(call under_destdir,$(SOLUTION_ZIP))
 RSYNC_SOLUTION_PATTERNS := $(if $(SOLUTION_REL_DIR),/$(SOLUTION_REL_DIR)/ /$(SOLUTION_REL_DIR)/**) \
                            $(if $(SOLUTION_REL_ZIP),/$(SOLUTION_REL_ZIP))
+# A teacher's site: its teacher notebooks, under $(DESTDIR_TP), deployed too.
+TEACHER_REL_DIR := $(if $(filter teacher,$(SITE_AUDIENCE)),$(call under_destdir,$(TEACHER_DIR)))
 RSYNC_ARGS := $(foreach i,$(RSYNC_SOLUTION_PATTERNS),$(if $(SOLUTIONS_RELEASED),--include,--exclude) "$(i)") \
+              $(if $(TEACHER_REL_DIR),--include "/$(TEACHER_REL_DIR)/" --include "/$(TEACHER_REL_DIR)/**") \
               $(foreach i,$(RSYNC_INCLUDE) $(if $(RSYNC_DATA),data/ data/*),--include "$(i)") \
               $(if $(STUDENT_EXERCISES),--include "/$(EXERCISES_SUBDIR)/" --include "/$(EXERCISES_SUBDIR)/*.pdf") \
               $(if $(strip $(RELEASE_JSON)),--include "/$(call under_destdir,$(RELEASE_JSON))")
@@ -844,7 +903,12 @@ $(RSYNC_DATA_LINK):
 	@mkdir -p $(@D)
 	ln -sf $(RSYNC_DATA) $@
 
-rsync: student $(if $(SOLUTIONS_RELEASED),solution) $(RSYNC_DATA_LINK) $(RSYNC_INDEX)
+# (checked first: nothing is built for a site that goes nowhere)
+.PHONY: _rsync_destination
+_rsync_destination:
+	@test -n "$(SSH_PATH)" || { echo "ERROR: the site $(SITE) has no deploy destination — \`deploy:\` of the site in the course file$(if $(filter dev,$(SITE)), or SSH_PATH_DEV)"; exit 1; }
+
+rsync: _rsync_destination student $(if $(SOLUTIONS_RELEASED),solution) $(if $(TEACHER_REL_DIR),teacher) $(RSYNC_DATA_LINK) $(RSYNC_INDEX)
 	$(prune_unpublished)
 	@echo "=== Synchronizing student notebooks$(if $(SOLUTIONS_RELEASED), and solutions) on $(SSH_HOST) ==="
 	@ssh $(SSH_HOST) mkdir -p $(SSH_PATH)
@@ -856,7 +920,7 @@ endif
 # (STAGE_DIR) instead — to look at the site before it goes out.
 STAGE_DIR ?=
 .PHONY: stage
-stage: student $(if $(SOLUTIONS_RELEASED),solution) $(RSYNC_DATA_LINK) $(RSYNC_INDEX)
+stage: student $(if $(SOLUTIONS_RELEASED),solution) $(if $(TEACHER_REL_DIR),teacher) $(RSYNC_DATA_LINK) $(RSYNC_INDEX)
 	$(prune_unpublished)
 	@test -n "$(STAGE_DIR)" || { \
 		echo "ERROR: STAGE_DIR is not set — name the directory, e.g."; \
@@ -866,12 +930,12 @@ stage: student $(if $(SOLUTIONS_RELEASED),solution) $(RSYNC_DATA_LINK) $(RSYNC_I
 	rsync --copy-unsafe-links -a $(RSYNC_ARGS) --exclude "*" --delete-excluded \
 		$(DESTDIR_TP)/ $(STAGE_DIR)/
 
-# The development targets: `rsync`/`stage` again, in a sub-make building
-# $(DEV_DESTDIR_TP) with DEV handed out. Its dependency files, student
-# environment and bundle staging get directories of their own, so that neither
-# build finds the other's there and takes it for up to date.
-DEV_MAKE = $(MAKE) DEV_BUILD=yes DESTDIR_TP=$(DEV_DESTDIR_TP) \
-	DEPDIR=$(DEPDIR)-dev STUDENT_ENV_DIR=$(STUDENT_ENV_DIR)-dev BUNDLE_DIR=$(BUNDLE_DIR)-dev
+# The development targets: `rsync`/`stage` again for the dev site (SITE=dev,
+# see the sites above), building $(DEV_DESTDIR_TP) with DEV handed out. Its
+# dependency files, student environment and bundle staging get directories of
+# their own, so that neither build finds the other's there and takes it for up
+# to date.
+DEV_MAKE = $(MAKE) SITE=dev
 
 .PHONY: stage-dev
 stage-dev:
@@ -895,7 +959,8 @@ endif
 # machine whose home is the same on every room machine (an NFS home, readable
 # by the students), it builds the student environment from the release's
 # uv.lock, downloads the resources the notebooks load into SHARED_ENV_CACHE,
-# and switches SHARED_ENV_ROOT/current (current-dev for the dev site) to it —
+# and switches SHARED_ENV_ROOT/current (current-dev for the dev site,
+# current-<site> for another: `make shared-env SITE=<site>`) to it —
 # see shared_env.sh. Students then point `cs-lab course init --shared-env` at
 # that link instead of installing their own: one copy for the whole room.
 # The script runs in a login shell, for the proxy settings a profile may hold,
@@ -925,9 +990,10 @@ SHARED_ENV_RESOURCES ?= $(RESOURCES_PY)
 SHARED_ENV_RESOURCES_LOCK ?= $(wildcard $(RESOURCES_LOCK))
 #: Its name in the cache (`cs-lab cache usage`): one per course and site.
 SHARED_ENV_REGISTER  ?= $(RELEASE_NAME)-$(SHARED_ENV_LINK)
-#: How many environments to keep besides those current and current-dev use.
+#: How many environments to keep besides those the sites' links use
+#: (current, current-dev, current-<site>).
 SHARED_ENV_KEEP      ?= 3
-SHARED_ENV_LINK      ?= $(if $(DEV_BUILD),current-dev,current)
+SHARED_ENV_LINK      ?= $(if $(filter main,$(SITE)),$(if $(DEV_BUILD),current-dev,current),current-$(SITE))
 #: The uv building it: the version that wrote the lock, by default.
 SHARED_ENV_UV         = $(word 2,$(shell uv --version))
 #: What release.json says of it, for `cs-lab course init` to use it where it
@@ -1242,6 +1308,7 @@ MANIFEST_COMMON_ARGS = --sources $(SOURCES_DIR) $(ORDER_ARGS) --local-subdir "$(
 	$(MANIFEST_COLAB_GIT_ARGS) \
 	$(MANIFEST_BUNDLE_ARGS) \
 	$(if $(SOLUTION_REL_DIR),$(MANIFEST_SOLUTION_ARGS)) \
+	$(if $(TEACHER_REL_DIR),--teacher-subdir "$(TEACHER_REL_DIR)") \
 	$(if $(EXERCISE_SOURCES),$(MANIFEST_EXERCISES_ARGS))
 
 .PHONY: manifest
@@ -1356,7 +1423,9 @@ endef
 
 define HELP_RSYNC
   rsync            deploy $(DESTDIR_TP)/ to $(SSH_HOST):$(SSH_PATH)
-                   (solutions too with PUBLISH_SOLUTIONS=yes, now: $(PUBLISH_SOLUTIONS))
+                   (solutions too with PUBLISH_SOLUTIONS=yes, now: $(PUBLISH_SOLUTIONS));
+                   the site SITE=$(SITE) (another: `make rsync SITE=<site>`,
+                   its tree $(DESTDIR_TP)-<site>, its selection from COURSE_YAML)
 endef
 
 define HELP_RSYNC_DEV
@@ -1374,7 +1443,8 @@ define HELP_SHARED_ENV
                    resources in $(or $(SHARED_ENV_CACHE),(no SHARED_ENV_CACHE: none)),
                    at the revisions of $(or $(SHARED_ENV_RESOURCES_LOCK),(no resource lock): main's)
                    (lock registered there as $(SHARED_ENV_REGISTER))
-  shared-env-dev   the same for the dev site: .../current-dev
+  shared-env-dev   the same for the dev site: .../current-dev (SITE=<site>:
+                   .../current-<site>)
                    (only when something changed since the last sync:
                    SHARED_ENV_SYNC=yes to sync anyway, =no to skip it)
   shared-env-status  the links, the environments there, the builds

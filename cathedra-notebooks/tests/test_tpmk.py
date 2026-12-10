@@ -867,6 +867,89 @@ def test_rsync_dev_needs_a_dev_path(tmp_path):
 
 
 # --------------------------------------------------------------------------
+# sites (SITE): any site of the course file, its own tree and selection
+# --------------------------------------------------------------------------
+
+SITES_COURSE = textwrap.dedent(
+    """
+    lectures:
+      - id: one
+        practicals: [tp1, {id: tp2, dev: true, solution: true}]
+    sites:
+      ta:
+        include: all
+        audience: teacher
+        solutions: all
+        deploy: "host:www/ta"
+      bare: {include: all}
+    """
+).lstrip()
+
+
+def _sites_course(tmp_path):
+    (tmp_path / "course.yaml").write_text(SITES_COURSE)
+    return _course(
+        tmp_path,
+        makefile_head=(
+            "COURSE_YAML := course.yaml\nDEV := tp2\n"
+            "SOLUTION_DIR = $(DESTDIR_TP)/solution\n"
+        ),
+    )
+
+
+def test_a_site_of_the_course_file_has_its_tree_and_selection(tmp_path):
+    course = _sites_course(tmp_path)
+    # a teacher's site, everything in it (solutions: all), the teacher
+    # notebooks under its tree
+    _make(course, "stage", "SITE=ta", "STAGE_DIR=site", "ZIP=")
+    for name in ("tp1", "tp2"):
+        assert (course / "student-ta" / "local" / f"{name}.ipynb").is_file()
+        assert (course / "site" / "teacher" / "local" / f"{name}.ipynb").is_file()
+        assert (course / "site" / "solution" / "local" / f"{name}.ipynb").is_file()
+    assert not (course / "student").exists()
+    # deployed where the course file says, whatever SSH_PATH is
+    out = _make(course, "-n", "rsync", "SITE=ta", "ZIP=", "SSH_HOST=h", "SSH_PATH=/p")
+    (line,) = [
+        ln
+        for ln in out.stdout.replace("\\\n", "").splitlines()
+        if ln.startswith("rsync ")
+    ]
+    assert line.split()[-2:] == ["student-ta/", "host:www/ta/practical"]
+    assert '--include "/teacher/**"' in line
+    # its manifest lists the teacher notebooks
+    _make(course, "manifest", "SITE=ta", "ZIP=", "MANIFEST=m.json")
+    import json
+
+    files = json.loads((course / "m.json").read_text())["practicals"][0]["files"]
+    assert {
+        "label": "Teacher",
+        "path": "teacher/local/tp1.ipynb",
+        "teacher": True,
+    } in files
+    # its own shared environment link
+    out = _make(course, "-n", "shared-env", "SITE=ta", *SHARED_ENV).stdout
+    assert "envs/course/incoming/current-ta/" in out.replace("\\\n", "")
+
+
+def test_a_site_without_a_deploy_destination_is_not_deployed(tmp_path):
+    course = _sites_course(tmp_path)
+    mk = course / "Makefile"
+    mk.write_text("SSH_HOST := h\nSSH_PATH := /p\n" + mk.read_text())
+    proc = _make(course, "rsync", "SITE=bare", "ZIP=", check=False)
+    assert proc.returncode != 0 and "no deploy destination" in proc.stdout
+    assert not (course / "student-bare").exists()  # nothing built
+
+
+def test_the_dev_site_with_a_course_file(tmp_path):
+    course = _sites_course(tmp_path)
+    dry = _make(course, "-n", "student", "SITE=dev", "ZIP=").stdout
+    assert "student-dev/local/tp2.ipynb" in dry
+    assert (
+        "student/local/tp2.ipynb" not in _make(course, "-n", "student", "ZIP=").stdout
+    )
+
+
+# --------------------------------------------------------------------------
 # release.json
 # --------------------------------------------------------------------------
 
