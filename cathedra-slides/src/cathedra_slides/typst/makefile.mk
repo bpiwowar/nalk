@@ -447,7 +447,7 @@ deploy-var = $(if $(filter main,$(SITE)),DEPLOY_DEST,$(if $(filter dev,$(SITE)),
 # `pre-deploy` first (it may drop files the site copies), then the site and
 # its PDFs in a sub-make, checked for local absolute paths, then rsync.
 deploy: pre-deploy
-	@test -n "$(SITE_DEPLOY)" || { echo "ERROR: the site $(SITE) has no deploy destination — give it as \`deploy:\` in the schedule's \`sites: {$(SITE): ...}\`$(if $(deploy-var), or set $(deploy-var) in the course Makefile, e.g.  $(deploy-var) := host:/var/www/course/)"; exit 1; }
+	@test -n "$(SITE_DEPLOY)" || { echo "ERROR: the site $(SITE) has no deploy destination — give it as \`deploy:\` in the schedule's \`sites: {$(SITE): ...}\`$(if $(deploy-var), or set $(deploy-var) in the course Makefile (e.g.  $(deploy-var) := host:/var/www/course/))"; exit 1; }
 	$(call check-deploy-dest,$(SITE_DEPLOY))
 	@$(MAKE) --no-print-directory site $(if $(filter no,$(DEPLOY_PDF)),,site-pdf)
 	@$(SITE_CMD) check --out=$(SITE_DIR)

@@ -76,3 +76,13 @@ def test_a_site_of_the_course_file(course):
     assert "--url=https://x.org/c/" in out
     out = dry(course, "serve-course", "SITE=ta")
     assert "--static=dist/ta --static=dist/production" in out
+
+
+def test_a_site_without_a_destination(course):
+    (course / "course.yaml").write_text("lectures: []\nsites: {ta: {include: all}}\n")
+    r = subprocess.run(
+        ["make", "deploy", "SITE=ta"], cwd=course, capture_output=True, text=True
+    )
+    assert r.returncode != 0
+    assert "the site ta has no deploy destination" in r.stdout
+    assert "DEPLOY_DEST" not in r.stdout  # only main's and dev's
