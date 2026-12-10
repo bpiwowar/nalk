@@ -3,6 +3,7 @@ import logging
 import re
 from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 
 import tomllib
 
@@ -23,11 +24,34 @@ class UVInformation:
     """Mapping from package name to its direct dependencies"""
 
 
+def find_lock(root: Path | str = ".") -> Path:
+    """The uv.lock of the project in `root`: its own, else the one of the uv
+    workspace it is a member of (the nearest uv.lock above it)."""
+    root = Path(root).resolve()
+    for d in (root, *root.parents):
+        if (d / "uv.lock").is_file():
+            return d / "uv.lock"
+    return root / "uv.lock"
+
+
+def _project_name(project_path) -> str | None:
+    try:
+        with open(project_path, "rb") as f:
+            name = tomllib.load(f).get("project", {}).get("name")
+    except OSError:
+        return None
+    return re.sub(r"[-_.]+", "-", name).lower() if name else None
+
+
 @cache
 def get_uv_versions(uv_lock_path="uv.lock", project_path="pyproject.toml"):
     """
     Returns a list of top-level pinned dependencies from uv.lock
     as pip-compatible requirement strings.
+
+    The project's entry of the lock is the one named as `project_path`'s
+    project (a workspace's lock has one per member), else the first with
+    metadata (a project's own lock).
     """
 
     with open(uv_lock_path, "rb") as f:
@@ -60,11 +84,10 @@ def get_uv_versions(uv_lock_path="uv.lock", project_path="pyproject.toml"):
 
     # Get packages
     packages = {}
-    requires_dist = (
-        next(p for p in uvlock.get("package", []) if "metadata" in p)
-        .get("metadata")
-        .get("requires-dist")
-    )
+    with_metadata = [p for p in uvlock.get("package", []) if "metadata" in p]
+    name = _project_name(project_path)
+    project = next((p for p in with_metadata if p["name"] == name), None)
+    requires_dist = (project or with_metadata[0]).get("metadata").get("requires-dist")
     for dep in requires_dist:
         name = dep["name"]
         extras = dep.get("extras", [])

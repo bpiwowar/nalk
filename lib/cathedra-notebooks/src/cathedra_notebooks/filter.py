@@ -564,10 +564,10 @@ def version_spec(package: str, version: Optional[str]) -> str:
 
 def render_pip_cell(imports: Imports) -> str:
     """Render a `%pip install` cell from the (fully gathered) imports."""
-    from cathedra_notebooks.uvutils import get_uv_versions
+    from cathedra_notebooks.uvutils import find_lock, get_uv_versions
 
     uv_info = get_uv_versions(
-        uv_lock_path=str(Path(UV_ROOT) / "uv.lock"),
+        uv_lock_path=str(find_lock(UV_ROOT)),
         project_path=str(Path(UV_ROOT) / "pyproject.toml"),
     )
 
