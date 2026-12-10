@@ -33,7 +33,7 @@ lectures:
     practicals:
       - a
       - {id: b, tags: [fc]}
-      - {id: c, dev: true}
+      - {id: c, tags: [dev]}
   - id: two
     title: Two
     tags: [dev]
@@ -69,16 +69,14 @@ def practicals(course, s):
 
 
 # ------------------------------------------------------------------- rules
-def test_tags_and_dev_shorthand():
-    assert tags_of({"dev": True}) == {"dev"}
-    assert tags_of({"tags": "fc", "dev": False}) == {"fc"}
-    assert tags_of({"tags": ["a", "b"], "dev": 1}) == {"a", "b", "dev"}
+def test_tags():
+    assert tags_of({"tags": "fc"}) == {"fc"}
+    assert tags_of({"tags": ["a", "b"]}) == {"a", "b"}
     assert tags_of("name") == frozenset()
-    # `dev: true` and `tags: [dev]` are the same to every rule
-    for s in (MAIN_SITE, DEV_SITE, site({"tags": ["dev"]})):
-        assert s.includes({"id": "x", "dev": True}) == s.includes(
-            {"id": "x", "tags": ["dev"]}
-        )
+    # no shorthand: `dev: true` is not a tag
+    assert tags_of({"dev": True}) == frozenset()
+    assert MAIN_SITE.includes({"id": "x", "dev": True})
+    assert not MAIN_SITE.includes({"id": "x", "tags": ["dev"]})
 
 
 def test_rule_all(course):
@@ -169,7 +167,7 @@ def test_sites_block_overrides_and_adds():
 # ------------------------------------------------------------------- data
 def test_keep_nested_data():
     data = {
-        "a": [{"dev": True}, {"x": [1, {"tags": ["dev"]}, {"tags": ["fc"]}]}],
+        "a": [{"tags": "dev"}, {"x": [1, {"tags": ["dev"]}, {"tags": ["fc"]}]}],
         "b": [{"id": 1}, {"id": 2, "tags": "other"}],
     }
     assert MAIN_SITE.keep(data) == strip_dev(data)
@@ -255,7 +253,7 @@ def test_solutions_policy_per_site(tmp_path, monkeypatch):
 
 # -------------------------------------------------------------- the pages
 class LecturesKind:
-    name = "lectures"
+    name = "slides"
     variants = ("student",)
 
     def resources(self, course, site):
@@ -265,14 +263,10 @@ class LecturesKind:
         ]
 
     def site_entries(self, ctx):
-        return SiteEntries(
-            variables={
-                "lectures": [
-                    {"id": lec.id, "title": lec.title, "url": f"{lec.id}/"}
-                    for lec in ctx.course.lectures_in(ctx.site)
-                ]
-            }
-        )
+        return SiteEntries()
+
+    def lecture_entries(self, ctx, lectures):
+        return [[{"url": f"{lec.id}/"}] for lec in lectures]
 
 
 @pytest.fixture
@@ -323,14 +317,13 @@ def runner(tmp_path, monkeypatch, kinds):
     return CliRunner()
 
 
-def test_cli_site_and_dev_alias(runner):
-    dev = runner.invoke(cli.app, ["resources", "--dev"])
+def test_cli_site(runner):
+    dev = runner.invoke(cli.app, ["resources", "--site", "dev"])
     assert dev.exit_code == 0, dev.output
-    assert runner.invoke(cli.app, ["resources", "--site", "dev"]).output == dev.output
     assert "two: Two [dev]" in dev.output
     main = runner.invoke(cli.app, ["resources"]).output
     assert "two:" not in main and "one: One" in main
-    r = runner.invoke(cli.app, ["resources", "--dev", "--site", "ta"])
+    r = runner.invoke(cli.app, ["resources", "--dev"])  # no such option
     assert r.exit_code == 2
     r = runner.invoke(cli.app, ["resources", "--site", "nope"])
     assert r.exit_code == 2 and "no site 'nope'" in r.output
@@ -346,6 +339,8 @@ def test_cli_sites(runner):
         "dev: include: all",
         "ta: include: all; audience: teacher; solutions: all",
     ]
+    names = runner.invoke(cli.app, ["sites", "--names"]).output
+    assert names.split() == ["main", "dev", "ta"]
     get = ["sites", "--get"]
     assert runner.invoke(cli.app, [*get, "main", "deploy"]).output == "h:www/c\n"
     assert runner.invoke(cli.app, [*get, "dev", "url"]).output == "\n"

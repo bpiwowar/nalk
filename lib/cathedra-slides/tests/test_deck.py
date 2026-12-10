@@ -94,7 +94,11 @@ def test_cli_check_and_outline(course_dir):
 
 
 def test_index_page(course, course_dir):
-    sched = {"lectures": [{"id": "demo", "title": "The demo", "pdf": True}]}
+    sched = {
+        "lectures": [
+            {"id": "l1", "title": "The demo", "slides": [{"deck": "demo", "pdf": True}]}
+        ]
+    }
     page = render_pages(course, sched, {})["index.html"]
     assert '<a href="demo/">The demo</a>' in page
     assert 'href="pdf/demo.pdf"' in page
@@ -102,7 +106,11 @@ def test_index_page(course, course_dir):
 
 def test_index_page_above_the_decks(course, course_dir):
     """--decks: the index above the decks' directory, a redirect in it."""
-    sched = {"lectures": [{"id": "demo", "title": "The demo", "pdf": True}]}
+    sched = {
+        "lectures": [
+            {"id": "l1", "title": "The demo", "slides": [{"deck": "demo", "pdf": True}]}
+        ]
+    }
     pages = render_pages(course, sched, {}, decks="slides")
     assert '<a href="slides/demo/">The demo</a>' in pages["index.html"]
     assert 'href="slides/pdf/demo.pdf"' in pages["index.html"]
@@ -138,15 +146,16 @@ def test_index_outline_times_dev_only(course, course_dir):
     [(_, outline)] = compile_outlines(
         course, [{"id": "demo", "file": course.deck_file("demo")}]
     )
-    sched = {"lectures": [{"id": "demo", "title": "The demo"}]}
+    sched = {"lectures": [{"title": "The demo", "slides": ["demo"]}]}
 
     def page(sched, dev):
         return render_pages(course, sched, {"demo": outline}, dev=dev)["index.html"]
 
     assert 'class="outline-time"' in page(sched, True)
     assert 'class="outline-time"' not in page(sched, False)
-    assert 'class="outline-time"' in page({**sched, "timing": True}, False)
-    assert 'class="outline-time"' not in page({**sched, "timing": False}, True)
+    on, off = {"slides": {"timing": True}}, {"slides": {"timing": False}}
+    assert 'class="outline-time"' in page({**sched, **on}, False)
+    assert 'class="outline-time"' not in page({**sched, **off}, True)
 
 
 def _steps_deck(course, course_dir, body: str):
@@ -189,7 +198,7 @@ def test_index_outline_times_per_site(course, course_dir):
     [(_, outline)] = compile_outlines(
         course, [{"id": "demo", "file": course.deck_file("demo")}]
     )
-    sched = {"lectures": [{"id": "demo", "title": "The demo"}]}
+    sched = {"lectures": [{"title": "The demo", "slides": [{"deck": "demo"}]}]}
 
     def page(site):
         return render_pages(course, sched, {"demo": outline}, dev=site)["index.html"]
@@ -204,10 +213,10 @@ def test_index_outline_times_per_site(course, course_dir):
 
 def test_cli_site_decks_by_site(course_dir, monkeypatch):
     """`cathedra site decks --site NAME`: the decks of a site of the course
-    file; `--dev` is `--site dev`."""
+    file."""
     (course_dir / "course.yaml").write_text(
         "lectures:\n"
-        "  - {id: demo, title: Demo, tags: [dev], pdf: true}\n"
+        "  - {title: Demo, tags: [dev], slides: [{deck: demo, pdf: true}]}\n"
         "sites:\n"
         "  ta: {include: all, audience: teacher}\n"
         "  fc: {include: {tags: [fc]}}\n"
@@ -221,7 +230,7 @@ def test_cli_site_decks_by_site(course_dir, monkeypatch):
         return r.output.strip()
 
     assert decks() == "" and decks("--site", "fc") == ""
-    assert decks("--dev") == decks("--site", "dev") == decks("--site", "ta") == "demo"
+    assert decks("--site", "dev") == decks("--site", "ta") == "demo"
     r = runner.invoke(app, ["site", "decks", "--site", "nope"])
     assert r.exit_code == 2 and "no site 'nope'" in r.output
 
@@ -238,7 +247,10 @@ def test_slides_block_lists_the_decks_from_the_course_root(tmp_path, monkeypatch
     shutil.copytree(FIXTURE, tmp_path / "slides" / "src")
     (tmp_path / "course.yaml").write_text(
         "slides: {root: slides, src: src}\n"
-        "lectures:\n  - {id: demo, title: Demo}\n  - {id: other, title: Other}\n"
+        "lectures:\n"
+        "  - {title: Demo, slides: [demo]}\n"
+        "  - {title: Other, slides: [other]}\n"
+        "  - {title: No slides}\n"
     )
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("SLIDES_SRC", raising=False)
@@ -247,6 +259,6 @@ def test_slides_block_lists_the_decks_from_the_course_root(tmp_path, monkeypatch
     assert r.id == "demo" and r.title == "Demo"
     assert r.source == tmp_path / "slides" / "src" / "lectures" / "demo" / "demo.typ"
     # without the block, from the root: no deck there
-    bare = CourseModel.from_dict({"lectures": [{"id": "demo"}]}, root=tmp_path)
+    bare = CourseModel.from_dict({"lectures": [{"slides": ["demo"]}]}, root=tmp_path)
     bare.path = tmp_path / "course.yaml"
     assert SlidesKind().resources(bare, MAIN_SITE) == []

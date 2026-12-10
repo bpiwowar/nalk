@@ -27,7 +27,7 @@
 #   SRC              the sources' directory, under the course's (.)
 #   DECKS            the decks html / pdf / check build (all of $(SRC)/lectures/:
 #                    a deck <id> is lectures/<id>.typ or lectures/<id>/<id>.typ)
-#   DEV              DEV=1: `make html` builds for the author (E opens the
+#   AUTHOR           AUTHOR=1: `make html` builds for the author (E opens the
 #                    sources, references link to Zotero), as `make serve` does
 #   ZOTERO           ZOTERO=1: the local Zotero app completes the .bib with the
 #                    references cited by DOI / URL, and gives the dev links
@@ -39,7 +39,7 @@
 
 #@option BIB the Zotero / Better BibTeX bibliography (required) {set by the course}
 #@option SOCKET serve on this Unix socket instead of PORT {none}
-#@option DEV DEV=1: `make html` builds for the author (E opens the sources, references link to Zotero) {unset}
+#@option AUTHOR AUTHOR=1: `make html` builds for the author (E opens the sources, references link to Zotero) {unset}
 #@option ZOTERO ZOTERO=1: the local Zotero app fetches the references cited by DOI / URL into the .bib, and gives the dev links {unset}
 #@option OVERFLOW OVERFLOW=1: Touying's overflow check too (costly; also sees a content too wide), for check and the dev servers {unset}
 #@option STRICT STRICT=1: `make check` fails on overflowing slides {unset}
@@ -90,13 +90,15 @@ endif
 # (Jinja2 templates, the course file's `pages:` block: by default an index), the
 # PDFs, deployed by rsync. A course has sites (`sites:` in the schedule,
 # `cathedra sites` lists them; by default `main`, without the `dev` entries,
-# and `dev`, with everything): SITE picks the one the site targets build,
-# serve and deploy (`make site SITE=ta`); the -dev targets are SITE=dev.
-#@option SITE the site `make site` / `deploy` / `serve-course` build (the schedule's `sites:`; `dev`: the -dev targets)
+# and `dev`, with everything). `make site`, `deploy`, `serve-course` are main's;
+# each site has its own targets, `site-<site>`, `deploy-<site>`,
+# `site-pdf-<site>`, `site-force-<site>`, `serve-<site>` (site-dev,
+# deploy-dev...): they run the target with SITE=<site>.
+#@option SITE the site the plain targets (`make site` / `deploy` / `serve-course`) build; the per-site targets (`site-<site>`...) set it
 SITE            ?= main
 #@option DESTDIR the site `make site` builds and `make deploy` publishes (SITE=main)
 DESTDIR         ?= $(OUT)/site
-#@option DESTDIR_DEV the dev site (with the `dev: true` decks), `make site-dev` / `deploy-dev`
+#@option DESTDIR_DEV the dev site (with the decks tagged `dev`), `make site-dev` / `deploy-dev`
 DESTDIR_DEV     ?= $(OUT)/site-dev
 #@option SITE_DIR the directory of the site SITE {main: DESTDIR, dev: DESTDIR_DEV, another: <DESTDIR's directory>/<site>}
 SITE_DIR        ?= $(call site-dir,$(SITE))
@@ -106,7 +108,7 @@ SITE_DECKS      ?=
 SITE_URL        ?=
 #@option SITE_URL_DEV the dev site's {none}
 SITE_URL_DEV    ?=
-#@option STATIC a directory copied as is into the decks' directory, e.g. the `externalPdf` files {none}
+#@option STATIC a directory copied as is into the decks' directory, e.g. the PDFs of `slides: [{pdf: PATH}]` {none}
 STATIC          ?=
 #@option DEPLOY_DEST where `make deploy` rsyncs the site, e.g. host:/var/www/course/ (the site's `deploy` in the schedule wins) {none}
 DEPLOY_DEST     ?=
@@ -190,16 +192,17 @@ Maintain the sources
   update-makefile / check-makefile  refresh / verify the generated option list
                   of the Makefile
 
-Course site (decks of the schedule + pages, by default an index): the site
-SITE=$(SITE) (`cathedra sites` lists them; the -dev targets: SITE=dev)
+Course site (decks of the schedule + pages, by default an index): the main
+site; `<target>-<site>` for another (sites: $(SITE_NAMES))
   serve-course    the site, live: pages + its decks on
-                  http://localhost:$(COURSE_PORT) (main: no `dev: true` entry)
-  serve-dev       the same for the dev site (with the `dev: true` ones)
-  site / site-dev  the site in SITE_DIR (main: $(DESTDIR)/, dev: $(DESTDIR_DEV)/)
-  site-pdf / site-pdf-dev  PDFs of the pdf: true decks into <decks>/pdf/
+                  http://localhost:$(COURSE_PORT) (main: nothing tagged `dev`)
+  serve-<site>    the same for another site (serve-dev: with the ones tagged `dev`)
+  site / site-<site>  the site in its directory (main: $(DESTDIR)/, dev:
+                  $(DESTDIR_DEV)/, another: next to them)
+  site-pdf / site-pdf-<site>  PDFs of the `pdf: true` decks into <decks>/pdf/
                   (MD5-cached; FORCE=1)
-  site-force / site-dev-force  the same, from an empty directory
-  deploy / deploy-dev  site + PDFs, rsync to the site's `deploy` (else
+  site-force / site-force-<site>  the same, from an empty directory
+  deploy / deploy-<site>  site + PDFs, rsync to the site's `deploy` (else
                   DEPLOY_DEST(_DEV)) (DRY=1: rsync -n; DEPLOY_PDF=no); a
                   missing destination: asks to create it
   zip             $(ZIP_OUT) (the site, PDFs excluded)
@@ -285,7 +288,7 @@ serve: $(GEN) images check-version
 	$(TS) serve $(call deck-file,$(DECK)) --out=$(OUT) $(if $(SOCKET),--socket=$(SOCKET),--port=$(PORT))
 
 html build: $(GEN) images check-version
-	@$(TS) build --out=$(OUT) $(if $(DEV),--dev) $(foreach d,$(DECKS),$(call deck-file,$(d)))
+	@$(TS) build --out=$(OUT) $(if $(AUTHOR),--author) $(foreach d,$(DECKS),$(call deck-file,$(d)))
 
 # Pictures of the React widgets (#interactive) for the PDFs: one headless
 # Chromium for all the decks, only for the pictures not in .cache/widgets yet.
@@ -360,7 +363,7 @@ open-slide:
 # `cathedra site`: deck list, flags and pages from the course file, the
 # outlines the builds write; the site SITE (its rule, audience, URL, where it
 # is deployed: `cathedra sites`).
-.PHONY: site-data pre-deploy site site-dev site-force site-dev-force site-pdf site-pdf-dev deploy deploy-dev zip serve-course serve-dev
+.PHONY: site-data pre-deploy site site-force site-pdf deploy zip serve-course
 SITE_CMD   := $(TS) site
 SITE_FLAGS  = $(if $(STATIC),--static=$(STATIC)) $(if $(SITE_DECKS),--decks=$(SITE_DECKS))
 # the directory of the site $(1): main DESTDIR, dev DESTDIR_DEV, another next
@@ -397,17 +400,24 @@ site-force:
 site-pdf: $(GEN) snapshots
 	@$(SITE_CMD) pdf --site=$(SITE) --out=$(DECKS_DIR)/pdf $(if $(FORCE),--force)
 
-# the dev site's targets: the same with SITE=dev
-site-dev:
-	+@$(MAKE) --no-print-directory SITE=dev site
-site-dev-force:
-	+@$(MAKE) --no-print-directory SITE=dev site-force
-site-pdf-dev:
-	+@$(MAKE) --no-print-directory SITE=dev site-pdf
-deploy-dev:
-	+@$(MAKE) --no-print-directory SITE=dev deploy
-serve-dev:
-	+@$(MAKE) --no-print-directory SITE=dev serve-course
+# Each site's targets: `<target>-<site>` is `make <target> SITE=<site>`, for
+# every site of the course file (`cathedra sites --names`, kept in
+# $(OUT)/.sites until the course file changes; without a course file: main
+# and dev). SITE_TARGETS: target[:name], `name-<site>` running `target`.
+SITE_TARGETS  ?= site site-force site-pdf deploy serve-course:serve
+_course_file  := $(or $(COURSE_YAML),$(firstword $(wildcard course.yaml ../course.yaml ../../course.yaml)))
+SITE_NAMES    := $(if $(_course_file),$(shell \
+	f='$(OUT)/.sites'; \
+	if [ ! -s "$$f" ] || [ '$(_course_file)' -nt "$$f" ]; then \
+	  mkdir -p '$(OUT)' && $(TS) sites --names > "$$f.tmp" 2>/dev/null \
+	    && mv "$$f.tmp" "$$f"; \
+	fi; cat "$$f" 2>/dev/null || echo main dev),main dev)
+define site-target
+.PHONY: $(2)-$(3)
+$(2)-$(3):
+	+@$$(MAKE) --no-print-directory SITE=$(3) $(1)
+endef
+$(foreach s,$(SITE_NAMES),$(foreach t,$(SITE_TARGETS),$(eval $(call site-target,$(firstword $(subst :, ,$(t))),$(lastword $(subst :, ,$(t))),$(s)))))
 
 # The deploy destination $(1) (host:dir or a local dir) must exist: rsync only
 # creates its last level. If it does not, ask before creating it (mkdir -p,
@@ -462,7 +472,7 @@ zip: site
 # (socket $(OUT)/<id>.sock), stopped once none of its pages has been open
 # for COURSE_IDLE seconds; other files from STATIC, then the site (its
 # pdf/; another site than main: main's too). Only what the site SITE lists
-# (main: no `dev: true` entry; serve-dev: the dev site).
+# (main: nothing tagged `dev`; serve-<site>: that site).
 serve-course: $(GEN) | site-data
 	$(SITE_CMD) serve --site=$(SITE) --port=$(COURSE_PORT) --idle=$(COURSE_IDLE) --sockets=$(OUT) $(SITE_FLAGS) $(if $(SITE_URL_OF),--url=$(SITE_URL_OF)) --static=$(SITE_DIR)$(if $(filter-out main,$(SITE)), --static=$(DESTDIR))
 

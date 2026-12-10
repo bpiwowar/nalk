@@ -392,18 +392,21 @@ class DeckBuild:
 
     def pacing(self) -> tuple[float, int | None]:
         """The deck's minutes per slide and its target (minutes, or None),
-        from the schedule (`timePerSlide`, `target`; a #target at the top of
+        from the schedule (the deck's `timePerSlide`, else the `slides:`
+        block's, and its `target`; a #target at the top of
         the deck wins over the latter)."""
         from .paths import schedule
+        from .site import decks
 
         sched = schedule()
-        lec = next(
-            (x for x in sched.get("lectures") or [] if x.get("id") == self.id), {}
-        )
+        lec = next((x for x in decks(sched) if x["id"] == self.id), {})
         rate = next(
             (
                 v
-                for v in (lec.get("timePerSlide"), sched.get("timePerSlide"))
+                for v in (
+                    lec.get("timePerSlide"),
+                    (sched.get("slides") or {}).get("timePerSlide"),
+                )
                 if isinstance(v, (int, float)) and not isinstance(v, bool)
             ),
             2,

@@ -31,23 +31,21 @@ class SlidesKind:
 
     def resources(self, course, site):
         from cathedra.kinds import Link, Resource, Section
-        from cathedra.sites import tags_of
 
         from .paths import Course
-        from .site import deck_ids
+        from .site import entries, is_deck
 
         slides = Course.of(course)
-        if not slides.lectures.is_dir():  # not run from the slides' directory
+        if not slides.lectures.is_dir():  # no decks there
             return []
         sched = self._schedule(course, slides)
-        ids = set(deck_ids(slides, sched, site))
         out = []
-        for lec in sched["lectures"]:
-            if not site.includes(lec) or lec.get("id") not in ids:
+        for rec in entries(sched, site):
+            if not is_deck(slides, rec):
                 continue
-            i = lec["id"]
+            i = rec["id"]
             links = [Link("Slides", f"{i}/")]
-            if lec.get("pdf"):
+            if rec["pdf"]:
                 links.append(Link("PDF", f"pdf/{i}.pdf"))
             outline = _built_outline(slides, i)
             sections = [
@@ -55,13 +53,14 @@ class SlidesKind:
                 for c in (outline or {}).get("children") or []
                 if c.get("kind") == "section"
             ]
+            lec = rec["lecture"]
             out.append(
                 Resource(
                     kind=self.name,
                     id=i,
-                    title=lec.get("title"),
-                    summary=(outline or {}).get("synopsis") or lec.get("summary"),
-                    dev="dev" in tags_of(lec),
+                    title=rec["title"],
+                    summary=(outline or {}).get("synopsis") or rec.get("summary"),
+                    dev="dev" in course_tags(rec, lec),
                     sections=sections,
                     links=links,
                     variants=self.variants,
@@ -69,17 +68,25 @@ class SlidesKind:
                     source=slides.deck_path(i),
                     extra={
                         k: v
-                        for k, v in lec.items()
-                        if k not in ("id", "title", "dev", "summary")
-                    },
+                        for k, v in rec.items()
+                        if k not in ("id", "title", "summary", "lecture", "externalPdf")
+                    }
+                    | ({"lecture": lec.get("id")} if lec.get("id") else {}),
                 )
             )
         return out
 
     def site_entries(self, ctx):
+        from cathedra.kinds import SiteEntries
+
+        return SiteEntries()  # its part of the pages: lecture_entries
+
+    def lecture_entries(self, ctx, lectures):
+        """Each lecture's decks, for the pages (site_pages.deck_views): the
+        outlines from what was built (ctx.out, ctx.live_dir), else computed."""
         from .paths import Course
         from .site import deck_ids, outlines
-        from .site_pages import lecture_entries
+        from .site_pages import deck_views
 
         slides = Course.of(ctx.course)
         sched = self._schedule(ctx.course, slides)
@@ -92,7 +99,9 @@ class SlidesKind:
         else:
             directory = None
         outline_of = outlines(slides, sched, ids, directory, ctx.fresh_after)
-        return lecture_entries(slides, sched, outline_of, ctx)
+        return deck_views(
+            slides, sched, outline_of, ctx.site, decks, lectures, ctx.live
+        )
 
     def build(self, course, variant: str, ids=None) -> bool:
         """The web decks in out/ (`student`: without the #todo / #to-check
@@ -161,3 +170,10 @@ class SlidesPlugin:
 
 
 plugin = SlidesPlugin()
+
+
+def course_tags(rec: dict, lecture: dict) -> frozenset[str]:
+    """A slides entry's tags, with its lecture's."""
+    from cathedra.sites import tags_of
+
+    return tags_of(rec) | tags_of(lecture)

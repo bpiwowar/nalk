@@ -875,7 +875,7 @@ SITES_COURSE = textwrap.dedent(
     """
     lectures:
       - id: one
-        practicals: [tp1, {id: tp2, dev: true, solution: true}]
+        practicals: [tp1, {id: tp2, tags: [dev], solution: true}]
     sites:
       ta:
         include: all
@@ -902,14 +902,15 @@ def test_a_site_of_the_course_file_has_its_tree_and_selection(tmp_path):
     course = _sites_course(tmp_path)
     # a teacher's site, everything in it (solutions: all), the teacher
     # notebooks under its tree
-    _make(course, "stage", "SITE=ta", "STAGE_DIR=site", "ZIP=")
+    # (its own target, stage-ta: stage with SITE=ta)
+    _make(course, "stage-ta", "STAGE_DIR=site", "ZIP=")
     for name in ("tp1", "tp2"):
         assert (course / "student-ta" / "local" / f"{name}.ipynb").is_file()
         assert (course / "site" / "teacher" / "local" / f"{name}.ipynb").is_file()
         assert (course / "site" / "solution" / "local" / f"{name}.ipynb").is_file()
     assert not (course / "student").exists()
     # deployed where the course file says, whatever SSH_PATH is
-    out = _make(course, "-n", "rsync", "SITE=ta", "ZIP=", "SSH_HOST=h", "SSH_PATH=/p")
+    out = _make(course, "-n", "rsync-ta", "ZIP=", "SSH_HOST=h", "SSH_PATH=/p")
     (line,) = [
         ln
         for ln in out.stdout.replace("\\\n", "").splitlines()
@@ -928,7 +929,7 @@ def test_a_site_of_the_course_file_has_its_tree_and_selection(tmp_path):
         "teacher": True,
     } in files
     # its own shared environment link
-    out = _make(course, "-n", "shared-env", "SITE=ta", *SHARED_ENV).stdout
+    out = _make(course, "-n", "shared-env-ta", *SHARED_ENV).stdout
     assert "envs/course/incoming/current-ta/" in out.replace("\\\n", "")
 
 
@@ -936,7 +937,7 @@ def test_a_site_without_a_deploy_destination_is_not_deployed(tmp_path):
     course = _sites_course(tmp_path)
     mk = course / "Makefile"
     mk.write_text("SSH_HOST := h\nSSH_PATH := /p\n" + mk.read_text())
-    proc = _make(course, "rsync", "SITE=bare", "ZIP=", check=False)
+    proc = _make(course, "rsync-bare", "ZIP=", check=False)
     assert proc.returncode != 0 and "no deploy destination" in proc.stdout
     assert not (course / "student-bare").exists()  # nothing built
 
@@ -1428,3 +1429,19 @@ def test_a_relative_room_root_is_not_published(tmp_path):
     _make(course, "bundle")
     release = json.loads((course / "student" / "release.json").read_text())
     assert "shared_env" not in release
+
+
+def test_each_site_of_the_course_file_has_its_targets(tmp_path):
+    """`<target>-<site>` for the course file's sites only (cached in the
+    dependency directory until the course file changes)."""
+    course = _sites_course(tmp_path)
+    out = _make(course, "-n", "student-bare", "ZIP=").stdout
+    assert "SITE=bare student" in out
+    assert (course / ".deps" / "sites").read_text().split() == [
+        "main",
+        "dev",
+        "ta",
+        "bare",
+    ]
+    proc = _make(course, "-n", "rsync-nope", check=False)
+    assert proc.returncode != 0 and "rsync-nope" in proc.stderr

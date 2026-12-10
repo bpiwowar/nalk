@@ -9,8 +9,14 @@ documents. A kind is an object with (see `ResourceKind`):
   structure (`Resource`): id, title, summary, sections, `dev`, links, extra
   fields; cheap (no build), what the core lists, indexes and shows;
 - `site_entries(ctx)`: what the course's pages get from it (`SiteEntries`):
-  template variables (the slides: `lectures`), `data.<name>` entries (the
-  practicals: `data.practicals`);
+  template variables, `data.<name>` entries (the practicals:
+  `data.practicals`);
+- `lecture_entries(ctx, lectures)` (optional): its entries of each lecture,
+  for the pages: a list per lecture (`course.Lecture`, those the site
+  includes, in order), each entry a mapping; the pages' `lectures` (the
+  core's, cathedra.site) get it as `lec.<name>` (`lec.slides`: the decks with
+  their URL, PDF, outline...; `lec.practicals`). A kind without it leaves its
+  key as written in the course file (as the site sees it);
 - `site_files(course)` (optional): the files those entries are made from,
   cheaply (a live server renders the pages again when one changes);
 - `build(course, variant, ids)` (optional): builds a variant (all resources,
@@ -104,17 +110,12 @@ class SiteContext:
     def dev(self) -> bool:
         return self.site.dev
 
-    @property
-    def variant(self) -> Site:
-        """The site, by its former name."""
-        return self.site
-
 
 @dataclass
 class SiteEntries:
     """What a kind gives the course's pages."""
 
-    #: template variables, e.g. {"lectures": [...]}
+    #: template variables
     variables: dict[str, Any] = field(default_factory=dict)
     #: `data.<name>` entries, e.g. {"practicals": {...}}; a `pages.data` file
     #: of the same name is an error (cathedra.site)
@@ -131,6 +132,7 @@ class ResourceKind(Protocol):
     def site_entries(self, ctx: SiteContext) -> SiteEntries: ...
 
     # optional:
+    #   lecture_entries(ctx, lectures) -> list[list[dict]]
     #   site_files(course) -> list[Path]
     #   build(course, variant: str, ids: list[str] | None = None) -> bool
     #   outputs(course, variant: str) -> list[Path]

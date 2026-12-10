@@ -23,17 +23,18 @@ the production and the development site.
 
 **Tags**: any entry of the course file (a lecture, a practical, any list
 entry the templates see, in `pages.data` files too) may have `tags: [...]`
-(or a single tag as a string); `dev: true` is short for the tag `dev`.
+(or a single tag as a string); the tag `dev` marks what is not ready.
 
 **The rule** (`include`): `all`, or a mapping combining
 
-- `tags`: the lectures / practicals having any of these tags;
-- `lectures`: these lectures (by id), with the practicals they introduce;
+- `tags`: the lectures, and their entries, having any of these tags;
+- `lectures`: these lectures (by id), with their entries;
 - `exclude-tags`: never an entry having any of these tags (wins).
 
-Without `tags` nor `lectures`, everything not excluded is in. A practical
-follows its lecture, unless its own tags decide (one of `exclude-tags`: out;
-one of `tags`: in). Other list entries (in the course file's other keys, in
+Without `tags` nor `lectures`, everything not excluded is in. A lecture's
+entry, of any kind (a deck of its `slides:`, a practical of its
+`practicals:`...), follows its lecture, unless its own tags decide (one of
+`exclude-tags`: out; one of `tags`: in). Other list entries (in the course file's other keys, in
 `pages.data`) are left out only by their tags: one in `exclude-tags`, or tags
 none of which a `tags` selection names; an entry without tags stays. A site
 without `include` leaves the `dev` entries out (the `dev` site: includes
@@ -65,7 +66,7 @@ from typing import Any, Mapping
 
 #: the environment variable fixing the build's date (YYYY-MM-DD)
 TODAY_ENV = "CATHEDRA_TODAY"
-#: the tag `dev: true` stands for
+#: the tag of what is not ready (left out of `main`)
 DEV_TAG = "dev"
 #: the site of a build without a name (`--site`), and the dev one (`--dev`)
 MAIN, DEV = "main", "dev"
@@ -90,8 +91,8 @@ class SiteError(ValueError):
 
 # ------------------------------------------------------------------- tags
 def tags_of(entry: Any) -> frozenset[str]:
-    """An entry's tags: its `tags` (a list, or one string), and `dev` when it
-    says `dev: true`. Not a mapping: none."""
+    """An entry's tags: its `tags` (a list, or one string). Not a mapping:
+    none."""
     if not isinstance(entry, dict):
         return frozenset()
     raw = entry.get("tags")
@@ -101,8 +102,6 @@ def tags_of(entry: Any) -> frozenset[str]:
         tags = {str(t) for t in raw}
     else:
         tags = {str(raw)}
-    if entry.get("dev"):
-        tags.add(DEV_TAG)
     return frozenset(tags)
 
 
@@ -158,8 +157,10 @@ class Rule:
             return True
         return bool(tags & self.tags) or (id is not None and str(id) in self.lectures)
 
-    def practical(self, tags: frozenset[str], lecture: bool) -> bool:
-        """A practical with these (own) tags, its lecture included or not."""
+    def item(self, tags: frozenset[str], lecture: bool) -> bool:
+        """A lecture's entry (a deck, a practical...) with these (own) tags,
+        its lecture included or not: it follows the lecture, unless its own
+        tags decide."""
         if self.all:
             return True
         if tags & self.exclude_tags:
@@ -357,26 +358,24 @@ class Site:
             return self.rule.lecture(tags_of(lecture), lecture.get("id"))
         return self.rule.lecture(lecture.tags, lecture.id)
 
-    def includes_practical(self, practical: Any, lecture: Any = None) -> bool:
-        """A practical (`course.PracticalRef`, or its entry with the entry of
-        its lecture)."""
-        if hasattr(practical, "own_tags"):
-            lec = practical.lecture
-            return self.rule.practical(
-                practical.own_tags, lec is None or self.includes_lecture(lec)
+    def includes_item(self, item: Any, lecture: Any = None) -> bool:
+        """An entry of a lecture, of any kind: a practical
+        (`course.PracticalRef`), or an entry (a mapping, or a name) with its
+        lecture (`course.Lecture` or its mapping)."""
+        if hasattr(item, "own_tags"):
+            lec = item.lecture
+            return self.rule.item(
+                item.own_tags, lec is None or self.includes_lecture(lec)
             )
-        return self.rule.practical(
-            tags_of(practical), lecture is None or self.includes_lecture(lecture)
+        return self.rule.item(
+            tags_of(item), lecture is None or self.includes_lecture(lecture)
         )
 
     def includes(self, entry: Any) -> bool:
         """Whether an entry is in this site: a lecture, a practical (the
-        course's objects), a lecture's entry (a mapping), or a bool (a
-        `dev` flag, as before)."""
-        if isinstance(entry, bool) or entry is None:
-            return self.rule.entry(frozenset({DEV_TAG} if entry else ()))
+        course's objects), or a lecture's entry (a mapping)."""
         if hasattr(entry, "own_tags"):
-            return self.includes_practical(entry)
+            return self.includes_item(entry)
         return self.includes_lecture(entry)
 
     # ------------------------------------------------------------- data
@@ -392,17 +391,16 @@ class Site:
         return x
 
     def keep_lecture(self, lecture: dict) -> dict:
-        """A lecture's entry as this site sees it: its practicals by the
-        practicals' rule, the rest as `keep`."""
+        """A lecture's entry as this site sees it: its lists (each kind's
+        entries: `slides`, `practicals`...) by the entries' rule (`item`),
+        the rest as `keep`."""
         if self.rule.all or not isinstance(lecture, dict):
             return lecture
         out = {}
+        lec = self.includes_lecture(lecture)
         for k, v in lecture.items():
-            if k == "practicals" and isinstance(v, list):
-                lec = self.includes_lecture(lecture)
-                out[k] = [
-                    self.keep(p) for p in v if self.rule.practical(tags_of(p), lec)
-                ]
+            if isinstance(v, list):
+                out[k] = [self.keep(p) for p in v if self.rule.item(tags_of(p), lec)]
             else:
                 out[k] = self.keep(v)
         return out
@@ -471,6 +469,6 @@ def as_site(x: "Site | bool | None") -> Site:
 
 
 def strip_dev(x: Any) -> Any:
-    """`x` without the list entries marked `dev: true` (or tagged `dev`), at
+    """`x` without the list entries tagged `dev`, at
     any depth (main's `keep`)."""
     return MAIN_SITE.keep(x)

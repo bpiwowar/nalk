@@ -18,19 +18,30 @@ from the course directory (makefile.mk does: `make site`, `site-pdf`,
          dev server of the whole course: the pages, each deck on /[PATH/]<id>/
          (its own dev server, started on the first request), DIR files else
 
-`--site`: a site of the course (cathedra.sites: `main` by default, `--dev`
-is `--site dev`), what it includes, for whom (a teacher's or a development
-site: the decks with the teacher's notes), its URL (`--url` wins).
+`--site`: a site of the course (cathedra.sites: `main` by default), what
+it includes, for whom (a teacher's or a development site: the decks with the
+teacher's notes), its URL (`--url` wins).
 
-The schedule is the course file (course.yaml, found as cathedra.course does): `lectures: [{id, title, dev, pdf,
-externalPdf, summary, target, timePerSlide, …}]`, plus optional top-level
-`lang` (en, fr), `index` (wording overrides), `timePerSlide` (minutes, 2 by
-default), `timing` (the outline's times: true, false, or `dev`, the default:
-in the dev site only) and `pages` (templates, data files, what to render:
-see cathedra.site, the core's); any other key is the templates'. A lecture is a deck when
-lectures/<id>.typ exists; `externalPdf` (a path under the decks' directory)
-is only linked; `dev: true` entries are in the dev site only. Without a
-schedule, every lectures/*.typ is a deck.
+The schedule is the course file (course.yaml, found as cathedra.course
+does). Each lecture lists its slides (`lectures[].slides`), entries of
+this kind:
+
+    slides:
+      - {deck: lecture-1, pdf: true}   # a deck, lectures/<deck>(/<deck>).typ;
+                                       # pdf: true, its PDF built and linked
+      - {pdf: pdf/lecture-6.pdf}       # a PDF only (a path under the decks'
+                                       # directory, e.g. from STATIC)
+      - lecture-2                      # = {deck: lecture-2}
+
+with, per entry, `title` (default: the lecture's), `target` (the time the
+outline compares it with), `timePerSlide` (minutes) and `tags` (an entry
+follows its lecture in a site, unless its tags decide). The course-wide
+settings of the slides are the `slides:` block: `root`, `src` (where the
+decks are, paths.Course.of), `timePerSlide` (minutes, 2 by default),
+`timing` (the outline's times: true, false, or `dev`, the default: in the
+development sites only); a site's own key of that name wins. A deck's
+synopsis on the pages: its #synopsis, else its lecture's `summary`. Without
+a course file, every lectures/*.typ is a deck.
 
 `--decks=PATH`: the decks (and the static files, the PDFs) go in DIR/PATH/,
 the pages stay in DIR — say a course page above `slides/`, next to the
@@ -57,38 +68,83 @@ from .paths import TYPST, Course, course_file, schedule as load_schedule
 
 
 def schedule(course: Course) -> dict:
+    """The course file (a mapping); without one, a lecture per deck of
+    lectures/."""
     sched = load_schedule()
     if course_file() is None:
-        return {"lectures": [{"id": i, "title": i} for i in course.deck_ids()]}
+        return {
+            "lectures": [
+                {"id": i, "title": i, "slides": [{"deck": i}]}
+                for i in course.deck_ids()
+            ]
+        }
     return {**sched, "lectures": sched.get("lectures") or []}
 
 
-def is_deck(course: Course, lec: dict) -> bool:
+#: a slides entry's own keys, besides `deck` and `pdf`
+DECK_KEYS = ("title", "target", "timePerSlide", "tags")
+
+
+def decks(sched: dict) -> list[dict]:
+    """The slides entries of the schedule's lectures, in order, each a
+    record: `id` (the deck, or None for a PDF only), `pdf` (true: build the
+    PDF), `externalPdf` (a PDF only: its path), `title` (the entry's, else
+    the lecture's), `target`, `timePerSlide`, `summary` (the lecture's),
+    `tags` (the entry's own), and `lecture` (the lecture's mapping)."""
+    out = []
+    for lec in sched.get("lectures") or []:
+        if not isinstance(lec, dict):
+            continue
+        for e in lec.get("slides") or []:
+            e = e if isinstance(e, dict) else {"deck": str(e)}
+            deck = e.get("deck")
+            pdf = e.get("pdf")
+            rec = {k: e[k] for k in DECK_KEYS if k in e}
+            rec.update(
+                id=str(deck) if deck else None,
+                pdf=pdf is True,
+                externalPdf=pdf if not deck and isinstance(pdf, str) else None,
+                title=e.get("title") or lec.get("title"),
+                summary=lec.get("summary"),
+                lecture=lec,
+            )
+            out.append(rec)
+    return out
+
+
+def is_deck(course: Course, rec: dict) -> bool:
     return (
-        bool(lec.get("id"))
-        and not lec.get("externalPdf")
-        and course.deck_path(lec["id"]) is not None
+        bool(rec.get("id"))
+        and not rec.get("externalPdf")
+        and course.deck_path(rec["id"]) is not None
     )
 
 
 def entries(sched: dict, site: "Site | bool" = False) -> list[dict]:
-    """The lectures a site lists (`site`: or the former `dev` flag)."""
+    """The slides entries a site lists (`decks`): those of its lectures,
+    unless their own tags decide."""
     site = as_site(site)
-    return [lec for lec in sched["lectures"] if site.includes_lecture(lec)]
+    return [d for d in decks(sched) if site.includes_item(d, d["lecture"])]
+
+
+def setting(sched: dict, site: "Site", key: str, default=None):
+    """A course-wide setting of the slides (the `slides:` block), the
+    site's own key of that name winning."""
+    return site.setting(sched.get("slides") or {}, key, default)
 
 
 def deck_ids(
     course: Course, sched: dict, site: "Site | bool" = False, pdf: bool = False
 ) -> list[str]:
     out = []
-    for lec in entries(sched, site):
-        if lec.get("id") and not lec.get("externalPdf") and not is_deck(course, lec):
+    for rec in entries(sched, site):
+        if rec["id"] and not is_deck(course, rec):
             print(
-                f"[site] {lec['id']}: no lectures/{lec['id']}.typ, left out",
+                f"[site] {rec['id']}: no lectures/{rec['id']}.typ, left out",
                 file=sys.stderr,
             )
-        if is_deck(course, lec) and (not pdf or lec.get("pdf") is True):
-            out.append(lec["id"])
+        if is_deck(course, rec) and (not pdf or rec["pdf"]) and rec["id"] not in out:
+            out.append(rec["id"])
     return out
 
 
@@ -116,12 +172,12 @@ def outlines(
         else:
             missing.append(i)
     if missing:
-        lectures = {lec.get("id"): lec for lec in sched["lectures"]}
-        decks = [
-            {**lectures.get(i, {"id": i}), "id": i, "file": course.deck_file(i)}
+        records = {d["id"]: d for d in decks(sched) if d["id"]}
+        todo = [
+            {**records.get(i, {"id": i}), "id": i, "file": course.deck_file(i)}
             for i in missing
         ]
-        for deck, outline in compile_outlines(course, decks):
+        for deck, outline in compile_outlines(course, todo):
             result[deck["id"]] = outline
     return result
 

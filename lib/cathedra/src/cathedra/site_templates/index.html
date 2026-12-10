@@ -1,5 +1,6 @@
-{#- cathedra's index page: the lectures in order, each with its deck, PDF,
-    synopsis and foldable outline. A course extends it
+{#- cathedra's index page: the lectures in order, each with its decks
+    (lec.slides: link, PDF, synopsis and foldable outline; a lecture without
+    any: its title alone). A course extends it
     ({% extends "cathedra/index.html" %}) and fills its blocks: head, style,
     title, lecture (one <li>), lecture_extra (inside it, after the outline),
     after_lectures, scripts. -#}
@@ -10,7 +11,7 @@
 {%- if c.synopsis %}<div class="outline-summary">{{ c.synopsis }}</div>{% endif %}
 {%- if c.children %}<ul>{{ outline_items(c.children) }}</ul>{% endif %}</li>{% endfor %}
 {%- endmacro %}
-{% set has_outline = lectures | selectattr("outline") | list | length > 0 %}
+{% set has_outline = lectures | map(attribute="slides", default=[]) | sum(start=[]) | selectattr("outline") | list | length > 0 %}
 <!DOCTYPE html>
 <html lang="{{ lang }}">
 <head>
@@ -64,22 +65,26 @@
   <ul>
 {% for lec in lectures %}
 {% block lecture scoped %}
-    <li><a href="{{ url(lec.url) }}">{{ lec.title or lec.id }}</a>
-      {%- if lec.pdf_url %} <a href="{{ url(lec.pdf_url) }}" class="pdf-link">[PDF]</a>{% endif %}
+    <li>
+      {%- for d in lec.slides or [] %}{% if not loop.first %} · {% endif %}<a href="{{ url(d.url) }}">{{ d.title or lec.title or lec.id }}</a>
+      {%- if d.pdf_url %} <a href="{{ url(d.pdf_url) }}" class="pdf-link">[PDF]</a>{% endif %}
+      {%- else %}{{ lec.title or lec.id }}{% endfor %}
       {%- if lec.dev %} <span class="dev-badge">[dev]</span>{% endif %}
-{% if lec.synopsis %}
-      <div class="deck-summary">{{ lec.synopsis }}</div>
+{% for d in lec.slides or [] %}
+{% if d.synopsis %}
+      <div class="deck-summary">{{ d.synopsis }}</div>
 {% endif %}
-{% if lec.outline %}
-      <details class="outline"><summary>{{ t.outline }}{% if lec.outline.total %} · {{ lec.outline.total }}{% endif %}</summary><ul>{{ outline_items(lec.outline.sections) }}</ul></details>
+{% if d.outline %}
+      <details class="outline"><summary>{{ t.outline }}{% if d.outline.total %} · {{ d.outline.total }}{% endif %}</summary><ul>{{ outline_items(d.outline.sections) }}</ul></details>
 {% endif %}
-{% if site.live and lec.recorded %}
-      <div class="timings" data-deck="{{ lec.id }}">⏱ recorded:
-        {% for r in lec.recorded %}<span class="timing-day{% if r.written %} written{% endif %}" title="{{ 'in the slides (#timing)' if r.written else 'not yet in the slides' }}">{{ r.date }} ({{ r.time }}){% if r.written %} ✓{% endif %}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+{% if site.live and d.recorded %}
+      <div class="timings" data-deck="{{ d.deck }}">⏱ recorded:
+        {% for r in d.recorded %}<span class="timing-day{% if r.written %} written{% endif %}" title="{{ 'in the slides (#timing)' if r.written else 'not yet in the slides' }}">{{ r.date }} ({{ r.time }}){% if r.written %} ✓{% endif %}</span>{% if not loop.last %}, {% endif %}{% endfor %}
         <button type="button" class="timing-apply">write timings</button>
         <pre class="timing-report" hidden></pre>
       </div>
 {% endif %}
+{% endfor %}
 {% block lecture_extra scoped %}{% endblock %}
     </li>
 {% endblock %}

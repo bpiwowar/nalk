@@ -3,8 +3,9 @@
 notebooks): the kind `practicals` (`PracticalsKind`), and the commands
 `cathedra notebooks ...`.
 
-The course's pages get `data.practicals` from it: the manifest of the
-practicals the site hands out (cathedra_notebooks.manifest). Where the
+The course's pages get `data.practicals` from it, the manifest of the
+practicals the site hands out (cathedra_notebooks.manifest), and each
+lecture's practicals, `lec.practicals` (`PracticalsKind.lecture_entries`). Where the
 practicals are: cathedra_notebooks.practicals (the course file's
 `practicals:` block).
 
@@ -90,6 +91,31 @@ class PracticalsKind:
         manifest = pr.manifest(ctx.course, ctx.site)
         return SiteEntries(data={"practicals": manifest} if manifest else {})
 
+    def lecture_entries(self, ctx, lectures):
+        """Each lecture's practicals the site hands out, for the pages
+        (`lec.practicals`): the manifest's entry (`id`, `name`, `files`, their
+        paths under `baseUrl`, given too) with the course file's `optional`,
+        `tags` (its own) and `dev` (tagged `dev` itself)."""
+        from . import practicals as pr
+
+        manifest = pr.manifest(ctx.course, ctx.site) or {}
+        by_id = {p["id"]: p for p in manifest.get("practicals", [])}
+        base = manifest.get("baseUrl", "")
+        return [
+            [
+                {
+                    **by_id[ref.id],
+                    "baseUrl": base,
+                    "optional": ref.optional,
+                    "tags": sorted(ref.own_tags),
+                    "dev": "dev" in ref.own_tags,
+                }
+                for ref in lec.practicals
+                if ref.id in by_id
+            ]
+            for lec in lectures
+        ]
+
     def site_files(self, course) -> list[Path]:
         from . import practicals as pr
 
@@ -160,9 +186,6 @@ def manifest_cmd(
             "--site", help="the site's (course.yaml's `sites:`; default: main)"
         ),
     ] = None,
-    dev: Annotated[
-        bool, typer.Option("--dev", help="the dev site's (= --site dev)")
-    ] = False,
     today: Annotated[
         Optional[str],
         typer.Option(
@@ -192,7 +215,7 @@ def manifest_cmd(
     from . import practicals as pr
 
     c = _course(course)
-    m = pr.manifest(c, select_site(c, site, dev, today), base_url=base_url)
+    m = pr.manifest(c, select_site(c, site, today), base_url=base_url)
     if m is None:
         print("no practicals in this course", file=sys.stderr)
         raise typer.Exit(1)
@@ -209,7 +232,9 @@ def schedule_cmd(
     course: CourseOpt = None,
     mode: Annotated[
         str,
-        typer.Argument(help="order, dev (held back), solutions, groups or audience"),
+        typer.Argument(
+            help="order, held-back, solutions, groups, audience, deploy or sites"
+        ),
     ] = "order",
     site: Annotated[
         Optional[str],
@@ -228,7 +253,7 @@ def schedule_cmd(
         print(f"{mode}: one of {', '.join(MODES)}", file=sys.stderr)
         raise typer.Exit(2)
     c = _course(course)
-    print(text(c, mode, select_site(c, site, False, today)))
+    print(text(c, mode, select_site(c, site, today)))
 
 
 class NotebooksPlugin:

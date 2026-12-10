@@ -17,15 +17,15 @@ lectures:
     practicals:
       - a
       - {id: b, solution: true}
-      - {id: c, dev: true}
+      - {id: c, tags: [dev]}
   - id: two
     title: Two
-    dev: true
+    tags: [dev]
     practicals:
       - d
       - {id: e, optional: true, solution: false}
   - title: Three (a PDF)
-    externalPdf: pdf/three.pdf
+    slides: [{pdf: pdf/three.pdf}]
 """
 
 

@@ -14,9 +14,10 @@ from cathedra.sites import DEV_SITE, MAIN_SITE
 
 
 class LecturesKind:
-    """Gives `lectures` (as the slides do)."""
+    """Gives each lecture its entries, `lec.slides` (as the slides do): the
+    lectures but `three`."""
 
-    name = "lectures"
+    name = "slides"
     variants = ("student",)
 
     def resources(self, course, site):
@@ -26,14 +27,13 @@ class LecturesKind:
         ]
 
     def site_entries(self, ctx):
-        return SiteEntries(
-            variables={
-                "lectures": [
-                    {"id": lec.id, "title": lec.title, "url": f"{lec.id}/", **lec.data}
-                    for lec in ctx.course.lectures_in(ctx.site)
-                ]
-            }
-        )
+        return SiteEntries()
+
+    def lecture_entries(self, ctx, lectures):
+        return [
+            [] if lec.id == "three" else [{"deck": lec.id, "url": f"{lec.id}/"}]
+            for lec in lectures
+        ]
 
 
 class ThingsKind:
@@ -50,7 +50,7 @@ class ThingsKind:
 
     def site_entries(self, ctx):
         return SiteEntries(
-            data={"things": {"all": [{"id": "t1"}, {"id": "t2", "dev": True}]}}
+            data={"things": {"all": [{"id": "t1"}, {"id": "t2", "tags": "dev"}]}}
         )
 
     def site_files(self, course):
@@ -73,7 +73,8 @@ def course(tmp_path):
         "pages: {templates: templates}\n"
         "lectures:\n"
         "  - {id: one, title: One}\n"
-        "  - {id: two, title: Two, dev: true}\n"
+        "  - {id: two, title: Two, tags: [dev]}\n"
+        "  - {id: three, title: Three}\n"
     )
     return Course.load(tmp_path / "course.yaml")
 
@@ -95,7 +96,7 @@ def kinds(monkeypatch, tmp_path):
 
 def test_kinds_conform(kinds):
     assert all(isinstance(k, ResourceKind) for k in kinds)
-    assert [k.name for k in plugins.kinds()] == ["lectures", "things"]
+    assert [k.name for k in plugins.kinds()] == ["slides", "things"]
     assert plugins.kind("things") is kinds[1]
 
 
@@ -104,6 +105,8 @@ def test_pages_from_kinds_production_and_dev(course, kinds):
     page = prod["index.html"]
     assert '<a href="one/">One</a>' in page and "Two" not in page
     assert "<p>[t1]</p>" in page  # dev entries of a kind's data dropped
+    # every lecture, with or without entries of a kind (its title alone)
+    assert "<li>Three" in page and 'href="three/"' not in page
     dev = core_site.render_pages(SiteContext(course, DEV_SITE))["index.html"]
     assert '<a href="two/">Two</a>' in dev and "[dev]" in dev
     assert "<p>[t1][t2]</p>" in dev

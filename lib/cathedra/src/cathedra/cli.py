@@ -47,12 +47,11 @@ def main_callback(
 
 # ------------------------------------------------- the site of a command
 #: the options choosing a site, for every command that builds one (the
-#: plugins' too): `--site NAME`, `--dev` (= `--site dev`), `--today`
+#: plugins' too): `--site NAME`, `--today`
 SiteName = Annotated[
     Optional[str],
     typer.Option("--site", help="the site (course.yaml's `sites:`; default: main)"),
 ]
-DevFlag = Annotated[bool, typer.Option("--dev", help="the dev site (= --site dev)")]
 Today = Annotated[
     Optional[str],
     typer.Option(
@@ -71,23 +70,13 @@ CourseFile = Annotated[
 ]
 
 
-def site_name(site: str | None, dev: bool) -> str:
-    """`--site` and its alias `--dev` as a site's name (main by default)."""
-    from .sites import DEV, MAIN
-
-    if dev and site not in (None, DEV):
-        print(f"--dev is --site dev: not with --site {site}", file=sys.stderr)
-        raise typer.Exit(2)
-    return DEV if dev else site or MAIN
-
-
-def select_site(course, site: str | None = None, dev: bool = False, today=None):
-    """The site a command builds (`--site`, `--dev`, `--today`), an error
-    (exit 2) when the course has no such site."""
-    from .sites import SiteError
+def select_site(course, site: str | None = None, today=None):
+    """The site a command builds (`--site`, `--today`; main by default), an
+    error (exit 2) when the course has no such site."""
+    from .sites import MAIN, SiteError
 
     try:
-        return course.site(site_name(site, dev), today)
+        return course.site(site or MAIN, today)
     except SiteError as e:
         print(e, file=sys.stderr)
         raise typer.Exit(2) from None
@@ -99,7 +88,6 @@ def resources(
         Optional[str], typer.Option("--kind", help="only this kind (slides, ...)")
     ] = None,
     site: SiteName = None,
-    dev: DevFlag = False,
     today: Today = None,
     as_json: Annotated[bool, typer.Option("--json", help="as JSON")] = False,
     course: CourseFile = None,
@@ -112,7 +100,7 @@ def resources(
     from .plugins import kinds
 
     c = load_course(course)
-    s = select_site(c, site, dev, today)
+    s = select_site(c, site, today)
     found = [k for k in kinds() if kind in (None, k.name)]
     if kind and not found:
         names = ", ".join(k.name for k in kinds()) or "none"
@@ -148,6 +136,9 @@ def sites(
             "dev, include, or any other of its keys; empty when unset): for make",
         ),
     ] = None,
+    names: Annotated[
+        bool, typer.Option("--names", help="their names only, one per line")
+    ] = False,
     as_json: Annotated[bool, typer.Option("--json", help="as JSON")] = False,
     today: Today = None,
     course: CourseFile = None,
@@ -164,6 +155,9 @@ def sites(
     except SiteError as e:
         print(e, file=sys.stderr)
         raise typer.Exit(2) from None
+    if names:
+        print("\n".join(all_sites))
+        return
     if get:
         name, key = get
         if name not in all_sites:

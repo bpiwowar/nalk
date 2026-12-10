@@ -190,7 +190,9 @@ def schedule(path: str | Path | None = None) -> dict:
 
 
 def deck_title(deck_id: str) -> str | None:
-    for lec in schedule().get("lectures") or []:
-        if lec.get("id") == deck_id:
-            return lec.get("title")
+    from .site import decks
+
+    for rec in decks(schedule()):
+        if rec["id"] == deck_id:
+            return rec["title"]
     return None

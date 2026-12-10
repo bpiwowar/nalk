@@ -169,7 +169,7 @@ def build(
     dev: Annotated[
         bool,
         typer.Option(
-            "--dev",
+            "--author",
             help="for the author: E opens the sources, references link to Zotero, help",
         ),
     ] = False,
@@ -572,10 +572,6 @@ SiteName = Annotated[
     Optional[str],
     typer.Option("--site", help="the site (course.yaml's `sites:`; default: main)"),
 ]
-Dev = Annotated[
-    bool,
-    typer.Option("--dev", help="the dev site (= --site dev: with the dev decks)"),
-]
 Today = Annotated[
     Optional[str],
     typer.Option(
@@ -610,20 +606,19 @@ def _need(out: Path | None) -> Path:
     return out.resolve()
 
 
-def _site(sched: dict, site: str | None, dev: bool, today: str | None):
-    """The site a command builds (`--site`, `--dev`, `--today`), from the
-    course file."""
+def _site(sched: dict, site: str | None, today: str | None):
+    """The site a command builds (`--site`, `--today`), from the course
+    file."""
     from cathedra.cli import select_site
 
     from .site_pages import course_model
 
-    return select_site(course_model(sched), site, dev, today)
+    return select_site(course_model(sched), site, today)
 
 
 @site_app.command("decks")
 def site_decks(
     site: SiteName = None,
-    dev: Dev = False,
     today: Today = None,
     pdf_: Annotated[bool, typer.Option("--pdf")] = False,
 ) -> None:
@@ -632,14 +627,13 @@ def site_decks(
 
     c = course()
     sched = schedule(c)
-    print(" ".join(deck_ids(c, sched, _site(sched, site, dev, today), pdf_)))
+    print(" ".join(deck_ids(c, sched, _site(sched, site, today), pdf_)))
 
 
 @site_app.command("build")
 def site_build(
     out: SiteOut = None,
     site: SiteName = None,
-    dev: Dev = False,
     today: Today = None,
     static: Static = None,
     decks: SiteDecks = "",
@@ -654,7 +648,7 @@ def site_build(
         c,
         sched,
         _need(out),
-        _site(sched, site, dev, today),
+        _site(sched, site, today),
         [s.resolve() for s in static or []],
         decks=decks,
         site_url=url,
@@ -666,7 +660,6 @@ def site_build(
 def site_index(
     out: SiteOut = None,
     site: SiteName = None,
-    dev: Dev = False,
     today: Today = None,
     decks: SiteDecks = "",
     url: SiteUrl = "",
@@ -676,14 +669,13 @@ def site_index(
 
     c = course()
     sched = schedule(c)
-    write_index(c, sched, _need(out), _site(sched, site, dev, today), decks, url)
+    write_index(c, sched, _need(out), _site(sched, site, today), decks, url)
 
 
 @site_app.command("pdf")
 def site_pdf(
     out: SiteOut = None,
     site: SiteName = None,
-    dev: Dev = False,
     today: Today = None,
     force: Annotated[bool, typer.Option("--force")] = False,
 ) -> None:
@@ -692,7 +684,7 @@ def site_pdf(
 
     c = course()
     sched = schedule(c)
-    s = _site(sched, site, dev, today)
+    s = _site(sched, site, today)
     ids = deck_ids(c, sched, s, pdf=True)
     if not ids:
         extra = "" if s.dev else " (the dev decks are in the dev site: site-pdf-dev)"
@@ -723,7 +715,6 @@ def site_serve(
         Path, typer.Option(help="where the decks' dev servers listen")
     ] = Path("out"),
     site: SiteName = None,
-    dev: Dev = False,
     today: Today = None,
     idle: Annotated[
         float,
@@ -743,7 +734,7 @@ def site_serve(
         port,
         [s.resolve() for s in static or []],
         sockets,
-        _site(schedule(c), site, dev, today),
+        _site(schedule(c), site, today),
         decks,
         url,
         idle,

@@ -193,8 +193,9 @@ PIP_ARGS       ?= --uv-root $(ROOT)
 # ---- sites ----------------------------------------------------------------
 # A course has sites (`sites:` in its course file, cathedra.sites; by default
 # `main`, without the practicals in development, and `dev`, with them): SITE
-# picks the one a build is for (`make rsync SITE=ta`, `make stage SITE=dev`;
-# the -dev targets are SITE=dev). Another site than main builds its own student
+# picks the one a build is for; each site has its own targets, `rsync-<site>`,
+# `stage-<site>`, `student-<site>`, `shared-env-<site>` (rsync-dev,
+# stage-ta...), which set it (see "Each site's targets" below). Another site than main builds its own student
 # tree, $(DESTDIR_TP)-<site> (dev: $(DEV_DESTDIR_TP)), with its own DEPDIR,
 # STUDENT_ENV_DIR and BUNDLE_DIR (suffixed -<site>), and its own selection:
 # with COURSE_YAML (the course file), the practicals it holds back (DEV), the
@@ -219,7 +220,7 @@ DEPDIR          := $(DEPDIR)-$(SITE)
 STUDENT_ENV_DIR := $(STUDENT_ENV_DIR)-$(SITE)
 BUNDLE_DIR      := $(BUNDLE_DIR)-$(SITE)
 ifneq ($(_site_q),)
-DEV             := $(shell $(_site_q) --dev $(COURSE_YAML))
+DEV             := $(shell $(_site_q) --held-back $(COURSE_YAML))
 SOLUTIONS       := $(shell $(_site_q) --solutions $(COURSE_YAML))
 SITE_AUDIENCE   := $(shell $(_site_q) --audience $(COURSE_YAML))
 _site_deploy    := $(shell $(_site_q) --deploy $(COURSE_YAML))
@@ -232,15 +233,16 @@ else ifneq ($(and $(_site_q),$(shell grep -qs '^sites:' $(COURSE_YAML) && echo y
 _site_deploy    := $(shell $(_site_q) --deploy $(COURSE_YAML))
 endif
 # The deployment: the course file's, else SSH_PATH (main), SSH_PATH_DEV
-# (dev), none for another site (`rsync` then refuses).
-# (the course file's wins, even over the command line)
+# (dev), none for another site (`rsync` then refuses). (The course file's
+# wins, even over the command line; SSH_PATH is main's: another site's
+# build, `rsync-dev`, does not take it from the command line either.)
 ifneq ($(findstring :,$(_site_deploy)),)
 override SSH_HOST := $(firstword $(subst :, ,$(_site_deploy)))
 override SSH_PATH := $(patsubst $(SSH_HOST):%,%,$(_site_deploy))
 else ifeq ($(SITE),dev)
-SSH_PATH := $(SSH_PATH_DEV)
+override SSH_PATH := $(SSH_PATH_DEV)
 else ifneq ($(SITE),main)
-SSH_PATH :=
+override SSH_PATH :=
 endif
 ifeq ($(SITE_AUDIENCE),teacher)
 TEACHER_DIR := $(DESTDIR_TP)/$(TEACHER_SUBDIR)
@@ -930,22 +932,29 @@ stage: student $(if $(SOLUTIONS_RELEASED),solution) $(if $(TEACHER_REL_DIR),teac
 	rsync --copy-unsafe-links -a $(RSYNC_ARGS) --exclude "*" --delete-excluded \
 		$(DESTDIR_TP)/ $(STAGE_DIR)/
 
-# The development targets: `rsync`/`stage` again for the dev site (SITE=dev,
-# see the sites above), building $(DEV_DESTDIR_TP) with DEV handed out. Its
-# dependency files, student environment and bundle staging get directories of
-# their own, so that neither build finds the other's there and takes it for up
-# to date.
-DEV_MAKE = $(MAKE) SITE=dev
-
-.PHONY: stage-dev
-stage-dev:
-	+$(DEV_MAKE) stage STAGE_DIR="$(STAGE_DIR)"
-
-# (the dev site's destination: the course file's, which wins over the command
-# line, else SSH_PATH_DEV; neither: `rsync` refuses)
-.PHONY: rsync-dev
-rsync-dev:
-	+$(DEV_MAKE) rsync SSH_PATH=$(SSH_PATH_DEV)
+# Each site's targets: `<target>-<site>` is `make <target> SITE=<site>` (see
+# the sites above), for every site of the course file (`schedule --sites`,
+# kept in $(SITE_NAMES_FILE) until the course file changes; without
+# COURSE_YAML: main and dev): rsync-dev, stage-dev, student-dev... The dev
+# site builds $(DEV_DESTDIR_TP) with DEV handed out; each site's dependency
+# files, student environment and bundle staging get directories of their
+# own, so that no build finds another's there and takes it for up to date.
+# (A site's destination: the course file's, which wins over the command
+# line, else SSH_PATH_DEV for dev; neither: `rsync` refuses.)
+SITE_TARGETS    ?= rsync stage student teacher shared-env shared-env-log
+SITE_NAMES_FILE ?= $(DEPDIR)/sites
+SITE_NAMES      := $(if $(_site_q),$(shell \
+	f='$(SITE_NAMES_FILE)'; \
+	if [ ! -s "$$f" ] || [ '$(COURSE_YAML)' -nt "$$f" ]; then mkdir -p "$$(dirname "$$f")"; \
+	  $(PYTHON) python -m cathedra_notebooks.schedule --sites $(COURSE_YAML) > "$$f.tmp" 2>/dev/null \
+	    && mv "$$f.tmp" "$$f"; \
+	fi; cat "$$f" 2>/dev/null || echo main dev),main dev)
+define site-target
+.PHONY: $(1)-$(2)
+$(1)-$(2):
+	+$$(MAKE) SITE=$(2) $(1)$(if $(filter stage,$(1)), STAGE_DIR="$$(STAGE_DIR)")
+endef
+$(foreach s,$(SITE_NAMES),$(foreach t,$(SITE_TARGETS),$(eval $(call site-target,$(t),$(s)))))
 
 ifneq ($(strip $(SSH_STUDENT_DATA)),)
 .PHONY: rsync-data
@@ -1044,13 +1053,11 @@ ssh -o ServerAliveInterval=30 $(SHARED_ENV_HOST) env SHARED_ENV_ACTION=$(1) \
 endef
 
 # Looking after it: what is there, the running build, what a killed one left.
-.PHONY: shared-env-status shared-env-log shared-env-log-dev shared-env-clean
+.PHONY: shared-env-status shared-env-log shared-env-clean
 shared-env-status:
 	$(call shared_env_run,status)
 shared-env-log:
 	$(call shared_env_run,log)
-shared-env-log-dev:
-	+$(DEV_MAKE) shared-env-log
 shared-env-clean:
 	$(call shared_env_run,clean)
 
@@ -1059,7 +1066,7 @@ SHARED_ENV_DONE := $(DEPDIR)/shared-env.done
 #: The settings it was made with: a change syncs again.
 SHARED_ENV_SETTINGS_STAMP := $(DEPDIR)/shared-env.settings
 
-.PHONY: shared-env shared-env-dev
+.PHONY: shared-env
 ifeq ($(SHARED_ENV_SYNC),no)
 shared-env:
 	@echo "=== Shared environment on $(SHARED_ENV_HOST): not synced (SHARED_ENV_SYNC=no) ==="
@@ -1089,9 +1096,6 @@ $(SHARED_ENV_DONE): $(BUNDLE_PYPROJECT) $(BUNDLE_LOCK) $(SHARED_ENV_RESOURCES) \
 	$(call shared_env_run,build)
 	@mkdir -p $(@D) && touch $@
 endif
-
-shared-env-dev:
-	+$(DEV_MAKE) shared-env
 endif
 
 # ---- publish-git: the student tree in a public git repository -------------
@@ -1424,8 +1428,9 @@ endef
 define HELP_RSYNC
   rsync            deploy $(DESTDIR_TP)/ to $(SSH_HOST):$(SSH_PATH)
                    (solutions too with PUBLISH_SOLUTIONS=yes, now: $(PUBLISH_SOLUTIONS));
-                   the site SITE=$(SITE) (another: `make rsync SITE=<site>`,
-                   its tree $(DESTDIR_TP)-<site>, its selection from COURSE_YAML)
+                   the site $(SITE) (another: `make rsync-<site>`,
+                   its tree $(DESTDIR_TP)-<site>, its selection from COURSE_YAML;
+                   the course's sites: $(SITE_NAMES))
 endef
 
 define HELP_RSYNC_DEV
@@ -1443,12 +1448,12 @@ define HELP_SHARED_ENV
                    resources in $(or $(SHARED_ENV_CACHE),(no SHARED_ENV_CACHE: none)),
                    at the revisions of $(or $(SHARED_ENV_RESOURCES_LOCK),(no resource lock): main's)
                    (lock registered there as $(SHARED_ENV_REGISTER))
-  shared-env-dev   the same for the dev site: .../current-dev (SITE=<site>:
-                   .../current-<site>)
+  shared-env-<site>  the same for another site: .../current-<site>
+                   (shared-env-dev: .../current-dev)
                    (only when something changed since the last sync:
                    SHARED_ENV_SYNC=yes to sync anyway, =no to skip it)
   shared-env-status  the links, the environments there, the builds
-  shared-env-log   follow the running build to its end (-dev: the dev one's)
+  shared-env-log   follow the running build to its end (-<site>: that site's)
   shared-env-clean what a killed build left there, and old environments
 endef
 

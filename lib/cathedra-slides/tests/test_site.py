@@ -1,4 +1,4 @@
-"""The course site's pages: links, `dev: true` filtering, templates."""
+"""The course site's pages: links, `dev` filtering, templates."""
 
 import pytest
 
@@ -30,14 +30,14 @@ def test_relurl_leaves_absolute_links():
 def test_strip_dev_at_any_depth():
     sched = {
         "lectures": [
-            {"id": "a", "extra": ["x", {"id": "y", "dev": True}]},
-            {"id": "b", "dev": True},
+            {"id": "a", "extra": ["x", {"id": "y", "tags": ["dev"]}]},
+            {"id": "b", "tags": "dev"},
         ],
-        "other": {"items": [{"dev": True}, {"dev": False}]},
+        "other": {"items": [{"tags": ["dev"]}, {"tags": ["fc"]}]},
     }
     assert strip_dev(sched) == {
         "lectures": [{"id": "a", "extra": ["x"]}],
-        "other": {"items": [{"dev": False}]},
+        "other": {"items": [{"tags": ["fc"]}]},
     }
 
 
@@ -112,7 +112,7 @@ def test_pages_get_the_practicals_from_the_notebooks_plugin(tmp_path, monkeypatc
     sched = {
         "pages": {"templates": "templates"},
         "lectures": [
-            {"id": "l1", "practicals": ["first", {"id": "next", "dev": True}]}
+            {"id": "l1", "practicals": ["first", {"id": "next", "tags": ["dev"]}]}
         ],
     }
     monkeypatch.setenv("CATHEDRA_COURSE", str(tmp_path / "course.yaml"))

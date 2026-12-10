@@ -7,26 +7,32 @@
     practicals:                 # the practicals' settings (cathedra-notebooks)
       solution: false           # their solutions handed out, by default
     lectures:
-      - id: lecture-1           # a deck (cathedra-slides), or only a PDF
+      - id: lecture-1           # a session of the course
         title: "Introduction"
-        dev: false              # true: in the dev site only
-        practicals:             # the practicals it introduces, in order
+        summary: ...
+        tags: [dev]             # in the dev site only
+        slides:                 # each kind's entries (cathedra-slides)
+          - {deck: lecture-1, pdf: true}
+        practicals:             # (cathedra-notebooks), in order
           - tokens              # a name, or a mapping:
-          - {id: attention, optional: true, dev: true, solution: true}
+          - {id: attention, optional: true, tags: [extra], solution: true}
 
-A plugin's block is named after its kind (`slides:`, `practicals:`):
-`Course.settings(kind)`. Any other key, on a lecture or at the top, belongs
-to a plugin or to the course's templates, and is kept as is (`Course.data`, `Lecture.data`).
+A lecture is a neutral session (`id`, `title`, `summary`, `tags`); each kind
+lists its entries under its own key (`slides:`, `practicals:`, ...:
+`Lecture.items(kind)`), and its course-wide settings in the block of the same
+name at the top (`Course.settings(kind)`). Any other key, on a lecture or at
+the top, belongs to a plugin or to the course's templates, and is kept as is (`Course.data`, `Lecture.data`).
 
 Paths in the file are relative to its directory, `Course.root`.
 
 What a site includes, as the core decides it (the plugins ask, not read;
 see cathedra.sites):
 
-- entries have tags (`tags: [...]`; `dev: true` is the tag `dev`); a site's
-  rule includes lectures and practicals by their tags and ids (`main`,
-  without a `sites:` block: all but the `dev` ones, and the practicals of a
-  `dev` lecture; `dev`: all);
+- entries have tags (`tags: [...]`); a site's rule includes lectures, and
+  their entries of every kind, by their tags and ids (`main`, without a
+  `sites:` block: all but the ones tagged `dev`, and the entries of a `dev`
+  lecture; `dev`: all); an entry follows its lecture unless its own tags
+  decide;
 - a practical's solution is handed out when it says `solution: true` (or a
   date that has come), or, saying nothing, when the course says so
   (`practicals: {solution: ...}`): the practical's own setting wins; a site
@@ -59,11 +65,10 @@ class PracticalRef:
     id: str
     lecture: "Lecture | None" = None
     optional: bool = False
-    # its own flags (None: it says nothing)
-    dev_flag: Any = None
+    # its own `solution:` (None: it says nothing)
     solution_flag: Any = None
     data: Any = None  # the entry as written: a name or a mapping
-    #: its own tags (`tags`, and `dev` for `dev: true`)
+    #: its own tags (`tags`)
     own_tags: frozenset[str] = frozenset()
 
     @property
@@ -73,21 +78,32 @@ class PracticalRef:
 
     @property
     def dev(self) -> bool:
-        """Tagged `dev` (`dev: true`), or introduced by a dev lecture."""
+        """Tagged `dev`, or introduced by a dev lecture."""
         return "dev" in self.tags
 
 
 @dataclass
 class Lecture:
-    """An entry of `lectures:`."""
+    """An entry of `lectures:`: a session, with each kind's entries."""
 
     id: str | None
     title: str | None
     dev: bool
     practicals: list[PracticalRef]
     data: dict
-    #: its tags (`tags`, and `dev` for `dev: true`)
+    #: its tags
     tags: frozenset[str] = frozenset()
+
+    def items(self, kind: str, name: str = "id") -> list[dict]:
+        """A kind's entries (`slides:`, `practicals:`...), as mappings (a
+        name alone stands for `{name: ...}`)."""
+        out = []
+        for e in self.data.get(kind) or []:
+            if isinstance(e, dict):
+                out.append(e)
+            elif e is not None:
+                out.append({name: str(e)})
+        return out
 
 
 @dataclass
@@ -125,7 +141,6 @@ class Course:
                         id=str(p["id"]),
                         lecture=lec,
                         optional=bool(p.get("optional")),
-                        dev_flag=p.get("dev"),
                         solution_flag=p.get("solution"),
                         data=p,
                         own_tags=tags_of(p),
@@ -191,7 +206,7 @@ class Course:
             p
             for lec in self.lectures
             for p in lec.practicals
-            if site is None or site.includes_practical(p)
+            if site is None or site.includes_item(p)
         ]
 
     def practical_order(self) -> list[str]:
@@ -205,7 +220,7 @@ class Course:
     def held_back(self, site: Site | None = None) -> list[str]:
         """The practicals a site leaves out (main: the dev ones)."""
         site = site or self.site()
-        return [p.id for p in self.practicals() if not site.includes_practical(p)]
+        return [p.id for p in self.practicals() if not site.includes_item(p)]
 
     @property
     def solution_default(self) -> Any:

@@ -26,10 +26,10 @@ lectures:
     practicals:
       - intro
       - {id: loops, solution: true}
-      - {id: draft, dev: true}
+      - {id: draft, tags: [dev]}
   - id: two
     title: Lecture two
-    dev: true
+    tags: [dev]
     practicals:
       - {id: later, optional: true, solution: true}
 """
@@ -141,6 +141,15 @@ def test_kind(course):
     assert ids(entries.data["practicals"]) == ["intro", "loops"]
     files = kind.site_files(course)
     assert any(f.name == "intro.py" for f in files)
+    # each lecture's practicals, for the pages: the site's only
+    ctx = SiteContext(course, DEV)
+    one, two = kind.lecture_entries(ctx, course.lectures_in(DEV))
+    assert [p["id"] for p in one] == ["intro", "loops", "draft"]
+    assert one[2]["dev"] and not one[0]["dev"] and one[0]["name"]
+    assert two[0]["optional"] and not two[0]["dev"]  # its lecture's tag
+    prod = SiteContext(course, PRODUCTION)
+    (one,) = kind.lecture_entries(prod, course.lectures_in(PRODUCTION))
+    assert [p["id"] for p in one] == ["intro", "loops"]
 
 
 def test_site_entries_without_practicals(tmp_path):
@@ -157,9 +166,9 @@ def test_manifest_command(course, tmp_path, monkeypatch):
     m = json.loads(r.output)
     assert m["baseUrl"] == "" and ids(m) == ["intro", "loops"]
     out = tmp_path / "m.json"
-    r = CliRunner().invoke(app, ["manifest", "--dev", "-o", str(out)])
+    r = CliRunner().invoke(app, ["manifest", "--site", "dev", "-o", str(out)])
     assert r.exit_code == 0 and "4 practicals, written" in r.output
-    r = CliRunner().invoke(app, ["schedule", "dev"])
+    r = CliRunner().invoke(app, ["schedule", "held-back"])
     assert r.output == "draft later\n"
 
 
@@ -167,7 +176,7 @@ def test_schedule_for_make(course, capsys):
     f = str(course.path)
     for args, expected in [
         ([f], "intro loops draft later"),
-        (["--dev", f], "draft later"),
+        (["--held-back", f], "draft later"),
         (["--solutions", f], "loops later"),
     ]:
         schedule.main(args)
@@ -191,14 +200,15 @@ def test_schedule_per_site(course, capsys, tmp_path):
     f = tmp_path / "course.yaml"
     f.write_text(COURSE + SITES)
     for args, expected in [
-        (["--dev", "--site", "ta"], ""),
-        (["--dev", "--site", "main"], "draft later"),
+        (["--held-back", "--site", "ta"], ""),
+        (["--held-back", "--site", "main"], "draft later"),
         # `lectures:` alone: draft follows lecture one (no exclude-tags)
-        (["--dev", "--site", "one"], "later"),
+        (["--held-back", "--site", "one"], "later"),
         (["--solutions", "--site", "ta"], "intro loops draft later"),
         (["--solutions", "--site", "one"], ""),
         (["--audience", "--site", "ta"], "teacher"),
         (["--audience"], "student"),
+        (["--sites"], "main\ndev\nta\none"),
     ]:
         schedule.main([*args, str(f)])
         assert capsys.readouterr().out == expected + "\n", args
@@ -258,13 +268,8 @@ def test_teacher_site_lists_the_teacher_notebooks(course, tmp_path):
     # a students' site: no teacher notebook
     main = pr.manifest(c, c.site("main"))
     assert not any(x.get("teacher") for p in main["practicals"] for x in p["files"])
-    # the same through the command, and its --dev alias of --site dev
+    # the same through the command (no --dev: --site dev)
     r = CliRunner().invoke(app, ["manifest", "--course", str(f), "--site", "ta"])
     assert r.exit_code == 0 and json.loads(r.output) == pr.manifest(c, ta, base_url="")
     dev = CliRunner().invoke(app, ["manifest", "--course", str(f), "--dev"])
-    assert (
-        dev.output
-        == CliRunner()
-        .invoke(app, ["manifest", "--course", str(f), "--site", "dev"])
-        .output
-    )
+    assert dev.exit_code == 2

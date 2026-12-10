@@ -739,10 +739,14 @@ def schedule_decks(course: Course, args: list[str]) -> list[dict]:
     deck; `args` (ids or .typ files) select some."""
     from .paths import schedule
 
+    from .site import decks as deck_records
+
     sched = schedule()
-    lectures = sched.get("lectures") if sched else None
-    if lectures is None:
-        lectures = [{"id": i} for i in course.deck_ids()]
+    lectures = (
+        [r for r in deck_records(sched) if r["id"]]
+        if sched
+        else [{"id": i} for i in course.deck_ids()]
+    )
     decks = [
         {**lec, "file": course.deck_path(lec["id"])}
         for lec in lectures

@@ -3,10 +3,11 @@ DEV, SOLUTIONS, `outline --groups`), from the core's course model
 (cathedra.course) and its sites (cathedra.sites)::
 
     python -m cathedra_notebooks.schedule ../course.yaml              # ORDER
-    python -m cathedra_notebooks.schedule --dev ../course.yaml        # DEV
+    python -m cathedra_notebooks.schedule --held-back ../course.yaml  # DEV
     python -m cathedra_notebooks.schedule --solutions ../course.yaml  # SOLUTIONS
     python -m cathedra_notebooks.schedule --groups ../course.yaml     # JSON
     python -m cathedra_notebooks.schedule --audience --site ta ../course.yaml
+    python -m cathedra_notebooks.schedule --sites ../course.yaml      # names
 
 The same output as the `scripts/course_order.py` courses carried (blank
 separated names; `--groups`: `[{title, names}]`, the lectures with
@@ -14,15 +15,16 @@ practicals, `names` as written), so a Makefile switches by changing the
 command only:
 
     ORDER     := $(shell $(PYTHON) python -m cathedra_notebooks.schedule $(COURSE_YAML))
-    DEV       := $(shell $(PYTHON) python -m cathedra_notebooks.schedule --dev $(COURSE_YAML))
+    DEV       := $(shell $(PYTHON) python -m cathedra_notebooks.schedule --held-back $(COURSE_YAML))
     SOLUTIONS := $(shell $(PYTHON) python -m cathedra_notebooks.schedule --solutions $(COURSE_YAML))
 
-`--site NAME` (default `main`): the site whose selection is printed; `--dev`
-prints the practicals it holds back (main: the `dev` ones; the name is
-tp.mk's DEV), `--solutions` those whose solution it hands out (dates
+`--site NAME` (default `main`): the site whose selection is printed;
+`--held-back` prints the practicals it holds back (main: the ones tagged
+`dev`; tp.mk's DEV), `--solutions` those whose solution it hands out (dates
 evaluated on `--today`, else $CATHEDRA_TODAY, else today), `--audience` its
 audience (student, teacher), `--deploy` where its practicals are deployed
-(the site's `deploy`, with the practicals' `url` under it; empty: unset). The order and the groups are the course's,
+(the site's `deploy`, with the practicals' `url` under it; empty: unset),
+`--sites` the course's sites (names; tp.mk's per-site targets). The order and the groups are the course's,
 whatever the site. tp.mk's site builds (`make rsync SITE=ta`) pass
 `--site` themselves when COURSE_YAML is set.
 
@@ -39,7 +41,7 @@ from typing import Sequence
 from cathedra.course import Course
 from cathedra.sites import Site, SiteError
 
-MODES = ("order", "dev", "solutions", "groups", "audience", "deploy")
+MODES = ("order", "held-back", "solutions", "groups", "audience", "deploy", "sites")
 
 
 def deploy(course: Course, site: Site) -> str:
@@ -57,6 +59,8 @@ def deploy(course: Course, site: Site) -> str:
 def text(course: Course, mode: str = "order", site: Site | None = None) -> str:
     if mode == "groups":
         return json.dumps(course.practical_groups(), indent=2, ensure_ascii=False)
+    if mode == "sites":
+        return "\n".join(course.sites())
     site = site or course.site()
     if mode == "audience":
         return site.audience.value
@@ -64,7 +68,7 @@ def text(course: Course, mode: str = "order", site: Site | None = None) -> str:
         return deploy(course, site)
     names = {
         "order": course.practical_order,
-        "dev": lambda: course.held_back(site),
+        "held-back": lambda: course.held_back(site),
         "solutions": lambda: course.released_solutions(site),
     }[mode]()
     return " ".join(names)

@@ -2,8 +2,9 @@
 """The course's pages: Jinja2 templates fed with the course and what each
 resource kind gives them (cathedra.kinds: `site_entries`).
 
-The core knows the course file and nothing of the resources: the slides give
-`lectures`, the notebooks `data.practicals`. The course file's `pages:` block
+The core knows the course file and nothing of the resources: it lists the
+lectures, each kind gives its entries of each (`lecture_entries`) and its
+data (the notebooks: `data.practicals`). The course file's `pages:` block
 says what to render:
 
     pages:
@@ -17,16 +18,17 @@ says what to render:
 Paths are relative to the course file. Each site (cathedra.sites) sees the
 course file and the data through its rule: the lectures and practicals it
 includes, and no list entry its tags leave out (in `main`: every entry with
-`dev: true` or the tag `dev`), at any depth, in the course file and in the
+the tag `dev`), at any depth, in the course file and in the
 data alike.
 
 `data.<name>`: a kind's entry of that name (the notebooks plugin's
 `practicals`, the manifest of the practicals), or a file of `pages.data`;
 a file named like a kind's entry is an error.
 
-A template sees `lectures` (from the slides: the listed ones, each with
-`url`, `pdf_url`, `deck`, `synopsis`, `outline`), any other variable a kind
-gives, `schedule` (the course file, as the site sees it), `data`, `site`
+A template sees `lectures` (the core's: every lecture the site includes,
+as the site sees it, with `tags` and `dev`, and each kind's entries in its
+key: `lec.slides`, each deck with `url`, `pdf_url`, `deck`, `synopsis`,
+`outline`; `lec.practicals`), any other variable a kind gives, `schedule` (the course file, as the site sees it), `data`, `site`
 (`name`, `dev`, `url`, `decks`, `live`, `audience`, `teacher`, `solutions`,
 and the site's other keys in `sites:`), `t` (the wording: the course's
 `index`, then the site's), `lang` (the site's, else the course's), `page` (its `out`, and its
@@ -212,11 +214,39 @@ def kind_files(course: Course) -> list[Path]:
     ]
 
 
+def lecture_views(ctx: SiteContext, attach: dict | None = None) -> list[dict]:
+    """The `lectures` of the pages: every lecture the site includes, as the
+    site sees it (`keep_lecture`), with `tags` (a list) and `dev`; each kind
+    then sets its entries in its own key (`lec.slides`, `lec.practicals`):
+    its `lecture_entries(ctx, lectures)` (cathedra.kinds), or `attach[name]`,
+    a function of the same signature (a caller that has computed them)."""
+    from .plugins import kinds
+
+    lectures = ctx.course.lectures_in(ctx.site)
+    views = [
+        {
+            **ctx.site.keep_lecture(lec.data),
+            "tags": sorted(lec.tags),
+            "dev": lec.dev,
+        }
+        for lec in lectures
+    ]
+    hooks = {k.name: h for k in kinds() if (h := getattr(k, "lecture_entries", None))}
+    hooks.update(attach or {})
+    for name, hook in hooks.items():
+        for view, items in zip(views, hook(ctx, lectures)):
+            view[name] = items
+    return views
+
+
 def render_pages(
-    ctx: SiteContext, entries: list[SiteEntries] | None = None
+    ctx: SiteContext,
+    entries: list[SiteEntries] | None = None,
+    attach: dict | None = None,
 ) -> dict[str, str]:
     """`out` path (from the site's root) -> HTML, for every page. `entries`:
-    the kinds' (default: every installed kind's, `collect`)."""
+    the kinds' (default: every installed kind's, `collect`); `attach`: the
+    kinds' lecture entries a caller computed (`lecture_views`)."""
     course = ctx.course
     site = ctx.site
     decks = ctx.decks.strip("/")
@@ -229,7 +259,7 @@ def render_pages(
         **(site.options.get("index") or {}),
     }
     env = environment(course)
-    variables: dict = {"lectures": []}
+    variables: dict = {"lectures": lecture_views(ctx, attach)}
     data: dict = {}
     for e in entries:
         variables.update(e.variables)
