@@ -1,7 +1,8 @@
 # Restructuring cathedra: a core and resource plugins
 
-Status: **draft, under discussion** (2026-12-10). Nothing here is implemented
-yet; this document is the place to revise the design before planning the work.
+Status: **in progress** (2026-12-10). Steps 1 and 2 of the
+[order of work](#order-of-work) are done (what was decided: [done so
+far](#done-so-far)); the rest is still the place to revise the design.
 
 ## Why
 
@@ -180,21 +181,80 @@ change cannot silently break student updates.
 
 ## Order of work
 
-1. Split the repository into a workspace: extract `cathedra` (core) and
+1. ~~Split the repository into a workspace: extract `cathedra` (core) and
    `cathedra-typst` with `cathedra-slides` as the only plugin, **with no
-   change in behaviour**.
-2. Port jupytext-notebook-helper as `cathedra-notebooks`: the second plugin,
+   change in behaviour**.~~ Done.
+2. ~~Port jupytext-notebook-helper as `cathedra-notebooks`: the second plugin,
    and the real test of the interface (notebooks differ most from slides).
-   Move the variant flags of `course.yaml` to the core's model.
+   Move the variant flags of `course.yaml` to the core's model.~~ Done.
 3. `cathedra-documents`, once the interface has survived two plugins.
 4. Assets, then browse / import / origins.
 
+## Done so far
+
+**Step 1** (workspace): a uv workspace of five packages, released together
+(same version): `cathedra` (the command, loading the plugins of the entry
+point group `cathedra.plugins`), `cathedra-typst` (the Rust engine, fonts,
+citations), `cathedra-slides` (decks, viewer, and the course site for the
+time being), `cathedra-notebooks` (jupytext-notebook-helper, unchanged
+behaviour: tp.mk, filters, manifest, release), `cathedra-documents` (empty).
+The root links `typst` and `docs` into cathedra-slides, for the courses that
+include `cathedra/typst/makefile.mk`.
+
+**Step 2** (the core knows the course):
+
+- *Course model* (`cathedra.course`): `course.yaml` read once (lectures,
+  the practicals each introduces, `practical:`, `site:`), found through
+  `--course`, `$CATHEDRA_COURSE`, `$SLIDES_SCHEDULE`, then `course.yaml`
+  here or above. The slides' schedule and the notebooks' readers use it.
+- *Variants* (`cathedra.variants`): an audience (student, teacher) and a
+  state (published, dev); the flags keep their semantics: `dev: true` on a
+  lecture (and its practicals) or a practical; solutions released by a
+  practical's own `solution:`, else the course's `practical: {solution:}`;
+  a source's header still wins (the notebooks' selection). The core
+  answers (`course.practicals(variant)`, `released_solutions()`,
+  `variant.keep(data)`); the notebooks' Makefile gets the same answers from
+  `python -m cathedra_notebooks.schedule` (replacing the course's
+  `course_order.py`).
+- *Plugin interface* (`cathedra.kinds`, a `Protocol` + dataclasses): a plugin
+  gives `kinds`; a kind has `name`, `variants`, `resources(course,
+  variant)` (structure: id, title, summary, sections, dev, links, variants,
+  extra), `site_entries(ctx)` (template variables and `data.<name>`),
+  optionally `site_files`, `build`, `outputs`. Synchronous, no incremental
+  builds in the core. `cathedra resources` lists them.
+- *Pages in the core* (`cathedra.site`, templates `cathedra/index.html`,
+  `cathedra/redirect.html`): the `site:` block, `data`, `dev` filtering,
+  `url()`, wording; the slides give `lectures`, the notebooks
+  `data.practicals` (a `site.data` file of the same name wins, for courses
+  still writing it). The `cathedra site ...` commands and the course server
+  stay in cathedra-slides: they build and serve decks, and call the core
+  for the pages.
+- *Notebooks as a plugin*: kind `practicals`, `cathedra notebooks manifest
+  / schedule`; where the practicals are: `practical:` keys (`root`,
+  `bundle`, `url`, ...) with discovery (`pratical/`, `practical/`, ... with
+  a `[tool.cathedra-notebooks]` table). `practicals.json` and the slides'
+  `site-data` rule are no longer needed (migration:
+  `cathedra/docs/course.md`). The make build (tp.mk) is unchanged.
+- *The cs-lab contract*: `cathedra-notebooks/docs/release-format.md`
+  (version 1: release.json, bundle layout, cell ids, URL layout), checked by
+  `cathedra_notebooks.contract` and its tests on a bundle tp.mk builds.
+
 ## Open questions
 
-- Plugin interface details (see above); incremental builds.
+- Plugin interface: incremental builds; `build` / `outputs` are thin (make,
+  the deck builder) and not yet what `cathedra build / deploy` would drive;
+  whether `cathedra site` (today in the slides, as it builds decks) moves to
+  the core once deploy does.
+- The slides kind finds its decks from the working directory (Typst's root),
+  as every slides command: from the course's root, `cathedra resources`
+  lists no decks. A `slides: {root: slides}` key would settle it.
+- The `practical:` keys repeat what the practicals' Makefile sets (ZIP,
+  SOLUTION_DIR...): one place (the course file, read by tp.mk) would avoid
+  a drift.
 - Versioning: lockstep releases for all packages, or per package.
-- `course.yaml` schema: one file for everything, or a per-plugin section
-  (today: `site:`, `practical:`).
+- `course.yaml` schema: one file for everything, with a per-plugin section
+  (today: `site:` for the core's pages, `practical:` for the notebooks); a
+  schema (validation) for it.
 - Where documents' LaTeX support lives (engine outside Typst: latexmk,
   tectonic?).
 - Migration of existing courses (llm@mind, CDiscount): a `cathedra migrate`

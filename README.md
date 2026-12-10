@@ -5,9 +5,10 @@ of several Python packages, released together (same version):
 
 | Package | Directory | What |
 |---|---|---|
-| `cathedra` | [`cathedra/`](cathedra/README.md) | the core: the `cathedra` command, which loads its plugins (entry points `cathedra.plugins`) |
+| `cathedra` | [`cathedra/`](cathedra/README.md) | the core: the `cathedra` command, the course model (`course.yaml`, variants), the course's pages, the plugin interface (entry points `cathedra.plugins`) |
 | `cathedra-typst` | [`cathedra-typst/`](cathedra-typst/README.md) | the Typst layer: a Typst compiler in Rust (maturin), web fonts, citations by identifier and Zotero |
 | `cathedra-slides` | [`cathedra-slides/`](cathedra-slides/README.md) | lecture slides in Typst (Touying): web decks with a Reveal.js viewer, PDFs, course sites; a plugin of `cathedra` |
+| `cathedra-notebooks` | [`cathedra-notebooks/`](cathedra-notebooks/README.md) | Python notebooks (percent-format sources): student / teacher / solution versions, built by make rules; a plugin (the practicals) |
 | `cathedra-documents` | [`cathedra-documents/`](cathedra-documents/README.md) | documents with several versions (subject / corrigé): a plugin, empty for now |
 
 For the slides (the engine of a course, its make targets, the Typst
