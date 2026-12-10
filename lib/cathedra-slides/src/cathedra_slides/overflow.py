@@ -1,6 +1,6 @@
 """Overflowing slides, from two sources:
 
-- the overflow markers (lib/slides.typ `overflow-markers`), at no cost and
+- the overflow markers (slides.typ `overflow-markers`), at no cost and
   always there: on each page, the bottom of the slide's room, the end of its
   content, and the height the elements filling the room (`1fr`) got;
 - Touying's check (`--input overflow=1`), costly, which also sees a content

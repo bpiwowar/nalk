@@ -7,7 +7,7 @@ size, in the states its `snapshot` / `snapshots` ask for, and writes
 .cache/widgets/<deck>.json: {"<slot key>@<state>": "/.cache/widgets/<hash>.png"},
 and all of them in .cache/widgets/manifest.json, which the course's
 common/course.typ reads (`widget-shots`): the PDF then shows the picture in
-the slot (lib/slides.typ, `interactive`).
+the slot (slides.typ, `interactive`).
 
 One browser for all the decks, started only when a picture is missing:
 pictures are named by the hash of the slot (id, props, steps, size) and of
@@ -69,8 +69,7 @@ def _sources_hash(course: Course, decks: list[Path]) -> str:
     entries = []
     for f in [
         *_walk(course.src, True),
-        *_walk(TYPST / "lib"),
-        *_walk(TYPST / "templates"),
+        *_walk(TYPST / "packages"),
         *_walk(VIEWER),
     ]:
         try:

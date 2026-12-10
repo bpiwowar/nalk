@@ -23,12 +23,13 @@ import sys
 import textwrap
 from pathlib import Path
 
-from .paths import ENGINE_DIRS
+from .paths import package_import
 
 ENGINE = Path(__file__).resolve().parent / "typst"  # VERSION
 VERSION_FILE = ".cathedra-version"
 OLD_VERSION_FILE = ".slide-app-version"  # the former name, still read
-SKIP_DIRS = {*ENGINE_DIRS, "out", ".cache", "node_modules", ".git"}
+# (cathedra, slide-app: the engine's directory in a course, before API 5)
+SKIP_DIRS = {"cathedra", "slide-app", "out", ".cache", "node_modules", ".git"}
 
 Skipped = list  # of (offset in the text, message)
 
@@ -380,6 +381,31 @@ def url_images(s: str, path: Path):
     return s, 0, skipped
 
 
+@safe
+def package_imports(s: str, path: Path):
+    """The engine's Typst files imported by path (/cathedra/typst/lib/slides.typ,
+    /cathedra/lib/..., the academic template) -> its Typst packages
+    (`@local/cathedra:<version>`, `@local/cathedra-academic:<version>`)"""
+    s, n = re.subn(r'"/[^"]*?lib/slides\.typ"', f'"{package_import()}"', s)
+    s, m = re.subn(
+        r'"/[^"]*?templates/academic(?:/academic)?\.typ"',
+        f'"{package_import("cathedra-academic")}"',
+        s,
+    )
+    return s, n + m, []
+
+
+@safe
+def widget_shot_paths(s: str, path: Path):
+    """The widgets' pictures given as paths (the engine, a package, reads no
+    file of the course by its name)"""
+    return re.subn(
+        r'(widget-shots:\s*)json\("([^"]*manifest\.json)"\)(?!\.pairs)',
+        r'\1json("\2").pairs().map(((k, v)) => (k, path(v))).to-dict()',
+        s,
+    ) + ([],)
+
+
 # ------------------------------------------------------------ the registry
 # {to_version: [(name, function(text, path) -> (text, count, skipped))]}
 MIGRATIONS = {
@@ -398,6 +424,10 @@ MIGRATIONS = {
         ("the engine's citation style", bib_style),
         ("the course's .bib", bib_source),
         ("images given by a URL", url_images),
+    ],
+    5: [
+        ("the engine's Typst packages", package_imports),
+        ("the widgets' pictures as paths", widget_shot_paths),
     ],
 }
 

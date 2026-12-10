@@ -16,7 +16,7 @@ from typing import Annotated, Optional
 
 import typer
 
-from .paths import TYPST, Course, engine_dir
+from .paths import Course
 
 HELP = "Lecture slides in Typst: web decks (live reload), PDFs, course sites."
 # the commands, added to `cathedra` by the plugin (plugin.py); run alone
@@ -61,29 +61,6 @@ def decks_of(c: Course, decks: list[str] | None) -> list[Path]:
     return [c.resolve_deck(d) for d in decks]
 
 
-def link_engine(c: Course) -> None:
-    """The engine as the decks import it: /cathedra/lib/slides.typ. A course
-    with the engine as a submodule (a directory) imports
-    /cathedra/typst/lib/slides.typ: nothing to do; otherwise `cathedra` (or
-    the former `slide-app`) is a link to the package's Typst files, kept
-    pointing at the installed version (uvx moves it when the version
-    changes)."""
-    link = engine_dir(c.root)
-    if link.is_symlink():
-        if link.resolve() != TYPST.resolve():
-            link.unlink()
-            link.symlink_to(TYPST)
-    elif not link.exists():
-        link.symlink_to(TYPST)
-
-
-def prepare() -> None:
-    """Before any command: the engine link kept up to date (link_engine)."""
-    c = course()
-    if engine_dir(c.root).is_symlink():
-        link_engine(c)
-
-
 # ------------------------------------------------------------------ set up
 @app.command(rich_help_panel=SETUP)
 def setup(
@@ -91,12 +68,10 @@ def setup(
         Optional[Path], typer.Argument(help="the course's bibliography")
     ] = None,
 ) -> None:
-    """The `cathedra` link to the engine (unless a submodule), the widgets'
-    packages (package.json), the bibliography."""
+    """The widgets' packages (package.json), the bibliography."""
     from .widgets import install_packages
 
     c = course()
-    link_engine(c)
     install_packages(c.root)
     if bib:
         sync(bib)
@@ -159,6 +134,25 @@ def fonts() -> None:
     from .paths import FONTS
 
     print(FONTS)
+
+
+@app.command("paths", rich_help_panel=SETUP)
+def paths_cmd(
+    what: Annotated[
+        str,
+        typer.Argument(help="makefile, packages (Typst's --package-path), or fonts"),
+    ],
+) -> None:
+    """Where the engine's files are: its make targets (`include $(shell
+    cathedra paths makefile)` in a course without cathedra as a submodule),
+    its Typst packages (`typst compile --package-path ...`), its fonts."""
+    from .paths import FONTS, PACKAGES, TYPST
+
+    found = {"makefile": TYPST / "makefile.mk", "packages": PACKAGES, "fonts": FONTS}
+    if what not in found:
+        print(f"{what}: one of {', '.join(found)}", file=sys.stderr)
+        raise typer.Exit(2)
+    print(found[what])
 
 
 # -------------------------------------------------------------- the decks

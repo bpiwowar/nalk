@@ -5,8 +5,10 @@
 # modules/, common/, widgets/) are there too, or in SRC:
 #
 #   BIB             := src/main.bib
-#   include cathedra/makefile.mk           (the link `cathedra setup` makes)
-#   include cathedra/typst/makefile.mk     (cathedra as a git submodule)
+#   include ../lib/cathedra/typst/makefile.mk   (cathedra as a git submodule,
+#                                               here in ../lib/cathedra)
+#   include $(shell uvx --from cathedra-slides cathedra paths makefile)
+#                                               (the released package)
 #
 # The targets run the `cathedra` command (CATHEDRA): the released
 # package (cathedra-slides) through uvx by default, or, when this file is in a checkout of
@@ -124,10 +126,11 @@ COURSE_PORT     ?= 9010
 COURSE_IDLE     ?= 300
 
 TS       := $(CATHEDRA)
-# the engine's directory in the course: cathedra (a submodule or a link), or
-# the former slide-app
-ENGINE_DIR := $(firstword $(wildcard cathedra slide-app) cathedra)
-GEN      := lib/refs-links.json $(ENGINE_DIR)
+GEN      := lib/refs-links.json
+# cathedra's Typst packages (`@local/cathedra:<version>`...), in the layout
+# of typst's `--package-path`: the engine serves them itself; plain typst
+# needs `typst compile --package-path $(TYPST_PACKAGES) ...`
+TYPST_PACKAGES := $(TYPST_APP)/packages
 
 .PHONY: migrate-bib ALWAYS help update-makefile check-makefile unused-media optimize-images compute-svg-bb install-vscode open-slide images check-images setup outline outline-slides duplicates timings timing-apply serve html build snapshots pdf handout check format convert space live-test clean migrate check-version
 
@@ -139,7 +142,7 @@ define HELP_TEXT
 Typst slides (cathedra) — decks: $(DECKS)
 
 Set up
-  setup           the engine link (cathedra), bibliography
+  setup           the widgets' packages, bibliography
   migrate-bib     slide-app `zotero` fields of the .bib -> lib/zotero.json
   install-vscode  VS Code task (show the slide under the cursor) and Tinymist settings
 
@@ -239,12 +242,6 @@ check-version:
 
 migrate:
 	@SLIDES_BIB=$(BIB) $(TS) migrate $(if $(DRY),--dry-run)
-
-# the engine, as the decks import it (/cathedra/lib/slides.typ: a link to
-# the package's Typst files); a course with cathedra as a submodule in its
-# directory imports /cathedra/typst/lib/slides.typ, and this rule does nothing
-$(ENGINE_DIR):
-	@$(TS) setup
 
 setup:
 	$(TS) setup $(BIB)

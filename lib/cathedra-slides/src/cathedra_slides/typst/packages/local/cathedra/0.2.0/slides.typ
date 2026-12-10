@@ -2,7 +2,7 @@
 // template. A course imports it through its own
 // common/course.typ, which also configures a template (templates/*.typ).
 //
-// Authoring model (see ../docs/authoring.md):
+// Authoring model (see cathedra-slides' docs/authoring.md):
 //   = Main section        lecture file only; new-section slide
 //   == Sub section        first line of a module; new-subsection slide
 //   === Slide title       one slide (`#pause`, `#only`… for steps)
@@ -16,11 +16,11 @@
 
 /// The engine's API version (VERSION, docs/upgrading.md): templates check it
 /// (`assert-api`).
-#let api-version = 4
+#let api-version = 5
 
 /// Fails, saying so, when the engine's API version is not in
 /// [`min`, `before`): a template (or a course) states the versions it works
-/// with, e.g. `#assert-api(3, 4, who: "cathedra-academic 1.0.0")`.
+/// with, e.g. `#assert-api(5, 6, who: "cathedra-academic 0.2.0")`.
 #let assert-api(min, before, who: "this template") = assert(
   api-version >= min and api-version < before,
   message: who + " needs the cathedra API >=" + str(min) + ", <" + str(before)
@@ -38,8 +38,9 @@
 /// - ref-links: bib key → {zotero, doi, url, ids}, the links of `#reference`
 ///   and the identifiers (DOI, arXiv, URL) it finds the entries by
 ///   (lib/refs-links.json, `cathedra sync`)
-/// - widget-shots: slot key → "/.cache/widgets/<hash>.png", the widgets'
-///   pictures for print (.cache/widgets/manifest.json, `cathedra snapshots`)
+/// - widget-shots: slot key → path("/.cache/widgets/<hash>.png"), the
+///   widgets' pictures for print (.cache/widgets/manifest.json, `cathedra
+///   snapshots`; paths: this package reads no file of the course by name)
 /// (`image-cache`, API 3, is accepted and ignored: fetched images are files of
 /// the course since API 4, docs/images.md)
 /// - zotero-sources: Zotero item key → {title, author, year, url}, the
@@ -83,7 +84,7 @@
 
 /// The engine's citation style (CSL, as bytes): `#bibliography("/main.bib",
 /// style: bib-style)`.
-#let bib-style = read("../csl/normal.csl", encoding: none)
+#let bib-style = read("csl/normal.csl", encoding: none)
 
 #let primary = rgb("#252955")
 #let accent = rgb("#2933aa")

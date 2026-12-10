@@ -1,6 +1,8 @@
 //! The Typst world of a deck: the course directory as the project root,
-//! packages as the typst CLI finds them (data and cache directories, Typst
-//! Universe), fonts shared by every world of the process.
+//! packages from a directory of the caller's first (cathedra's own Typst
+//! packages, `@local/cathedra:<version>`, in the layout `--package-path`
+//! reads), else as the typst CLI finds them (data and cache directories,
+//! Typst Universe), fonts shared by every world of the process.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -16,9 +18,9 @@ use typst::{Library, LibraryExt, World};
 use typst_kit::datetime::Time;
 use typst_kit::diagnostics::DiagnosticWorld;
 use typst_kit::downloader::SystemDownloader;
-use typst_kit::files::{FileStore, FsRoot, SystemFiles};
+use typst_kit::files::{FileLoader, FileStore, FsRoot, SystemFiles};
 use typst_kit::fonts::FontStore;
-use typst_kit::packages::SystemPackages;
+use typst_kit::packages::{FsPackages, SystemPackages};
 
 /// Font stores by font directories: scanning the system fonts takes a while,
 /// it is done once per process.
@@ -50,20 +52,53 @@ pub fn library(inputs: &HashMap<String, String>) -> LazyHash<Library> {
     LazyHash::new(Library::builder().with_inputs(dict).build())
 }
 
+/// The files of a world: a package of the caller's directory when it has
+/// it, else the system's (the project, the system's packages).
+pub struct Files {
+    own: Option<FsPackages>,
+    system: SystemFiles,
+}
+
+impl Files {
+    /// The root a file is in.
+    fn root(&self, id: FileId) -> FileResult<FsRoot> {
+        if let (VirtualRoot::Package(spec), Some(own)) = (id.root(), &self.own) {
+            if let Some(root) = own.obtain(spec) {
+                return Ok(root);
+            }
+        }
+        self.system.root(id)
+    }
+
+    /// A file's path on disk.
+    pub fn resolve(&self, id: FileId) -> FileResult<PathBuf> {
+        self.root(id)?.resolve(id.vpath())
+    }
+}
+
+impl FileLoader for Files {
+    fn load(&self, id: FileId) -> FileResult<Bytes> {
+        self.root(id)?.load(id.vpath())
+    }
+}
+
 pub struct SlidesWorld {
     root: PathBuf,
     workdir: PathBuf,
     main: FileId,
     library: LazyHash<Library>,
     fonts: Arc<FontStore>,
-    files: FileStore<SystemFiles>,
+    files: FileStore<Files>,
     now: Time,
 }
 
 impl SlidesWorld {
+    /// `packages`: a directory of packages (`<namespace>/<name>/<version>`)
+    /// served before any other.
     pub fn new(
         root: &Path,
         main: &Path,
+        packages: Option<&Path>,
         fonts: Arc<FontStore>,
         library: LazyHash<Library>,
     ) -> Result<Self, String> {
@@ -80,10 +115,13 @@ impl SlidesWorld {
         // https://github.com/typst/typst/issues/7434
         let main = RootedPath::new(VirtualRoot::Project, vpath).intern();
         let user_agent = concat!("cathedra/", env!("CARGO_PKG_VERSION"));
-        let packages = SystemPackages::new(SystemDownloader::new(user_agent));
+        let packages_system = SystemPackages::new(SystemDownloader::new(user_agent));
         Ok(Self {
             workdir: std::env::current_dir().unwrap_or_else(|_| root.clone()),
-            files: FileStore::new(SystemFiles::new(FsRoot::new(root.clone()), packages)),
+            files: FileStore::new(Files {
+                own: packages.map(FsPackages::new),
+                system: SystemFiles::new(FsRoot::new(root.clone()), packages_system),
+            }),
             root,
             main,
             library,

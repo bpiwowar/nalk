@@ -1,5 +1,6 @@
 """Fixtures: a small made-up course (tests/fixtures/course), copied into a
-temporary directory with its `cathedra` link to the engine."""
+temporary directory (it imports the engine's Typst packages,
+`@local/cathedra:<version>`)."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from cathedra_slides.paths import TYPST, Course
+from cathedra_slides.paths import Course
 
 FIXTURE = Path(__file__).parent / "fixtures" / "course"
 
@@ -17,7 +18,6 @@ FIXTURE = Path(__file__).parent / "fixtures" / "course"
 def course_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     d = tmp_path / "course"
     shutil.copytree(FIXTURE, d)
-    (d / "cathedra").symlink_to(TYPST)
     monkeypatch.chdir(d)
     monkeypatch.delenv("SLIDES_SRC", raising=False)
     monkeypatch.delenv("CATHEDRA_COURSE", raising=False)

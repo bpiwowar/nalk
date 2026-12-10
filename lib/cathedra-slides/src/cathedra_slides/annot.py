@@ -124,7 +124,7 @@ def _string_value(src: str, a: Arg) -> str | None:
 
 def find_annot_calls(src: str) -> list[Call]:
     """Every `annot(…)` call of `src` (`line` is 1-based; `key` = id or
-    target, as in lib/slides.typ)."""
+    target, as in slides.typ)."""
     calls = []
     for m in re.finditer(r"annot\s*\(", src):
         if m.start() > 0 and _IDENT.match(src[m.start() - 1]):

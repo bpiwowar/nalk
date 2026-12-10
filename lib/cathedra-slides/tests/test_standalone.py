@@ -12,6 +12,7 @@ import pytest
 from cathedra_slides import images, migrate
 from cathedra_typst import sync
 from cathedra_slides.engine import TYPST_VERSION, DeckCompiler
+from cathedra_slides.paths import FONTS, PACKAGES
 from cathedra_slides.standalone import plain_problems
 
 
@@ -34,7 +35,7 @@ def _git(d, *args):
 
 def test_check_flags_ignored_files(course, course_dir):
     _git(course_dir, "init", "-q")
-    (course_dir / ".gitignore").write_text("lib/\n.cache/\ncathedra\n")
+    (course_dir / ".gitignore").write_text("lib/\n.cache/\n")
     deck = course.deck_file("demo")
     assert plain_problems(course, deck) == []
     # a deck reading a generated file whatever the mode: a clone fails
@@ -55,6 +56,8 @@ def _typst_cli() -> bool:
 
 @pytest.mark.skipif(not _typst_cli(), reason=f"no typst {TYPST_VERSION} CLI")
 def test_typst_cli_compiles_a_clone(course_dir):
+    """The plain-typst invariant: `typst compile --package-path <cathedra's
+    packages>` compiles a deck of a clone (no generated data)."""
     shutil.rmtree(course_dir / "lib")
     r = subprocess.run(
         [
@@ -62,8 +65,10 @@ def test_typst_cli_compiles_a_clone(course_dir):
             "compile",
             "--root",
             ".",
+            "--package-path",
+            str(PACKAGES),
             "--font-path",
-            "cathedra/fonts",
+            str(FONTS),
             "lectures/demo/demo.typ",
             "demo.pdf",
         ],

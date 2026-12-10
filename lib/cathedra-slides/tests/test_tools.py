@@ -24,7 +24,9 @@ def test_annot_rewrite():
 def test_api_index():
     md = api_markdown()
     assert md.startswith("# API index")
-    assert "## lib/slides.typ" in md and "#### interactive" in md
+    assert (
+        "## packages/local/cathedra/0.2.0/slides.typ" in md and "#### interactive" in md
+    )
 
 
 def test_spacing_idempotent():
@@ -83,7 +85,9 @@ def test_wip(tmp_path, capsys):
     assert "ignoring" in capsys.readouterr().out
 
     engine, deck = (
-        REPO / "lib/cathedra-slides/src/cathedra_slides/typst/lib/slides.typ",
+        REPO
+        / "lib/cathedra-slides/src/cathedra_slides/typst/packages/local/cathedra"
+        / "0.2.0/slides.typ",
         tmp_path / "a.typ",
     )
     held: set = set()

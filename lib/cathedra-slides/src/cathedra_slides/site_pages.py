@@ -49,7 +49,7 @@ def join(decks: str, path: str) -> str:
 # ---------------------------------------------------------------- lectures
 def rich(text: str) -> Markup:
     """A synopsis as HTML: its "- " lines (list items, see `plain` in
-    lib/slides.typ) as a list, the rest as text."""
+    slides.typ) as a list, the rest as text."""
     lines = [x.strip() for x in str(text).split("\n") if x.strip()]
     prose = " ".join(x for x in lines if not x.startswith("- "))
     items = Markup("").join(

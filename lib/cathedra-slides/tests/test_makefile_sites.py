@@ -37,7 +37,6 @@ def course(tmp_path):
     (tmp_path / "main.bib").write_text("")
     (tmp_path / "lib").mkdir()
     (tmp_path / "lib" / "refs-links.json").write_text("{}")
-    (tmp_path / "cathedra").symlink_to(TYPST)
     return tmp_path
 
 

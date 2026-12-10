@@ -5,7 +5,7 @@
 1. A warm compiler renders the deck (Touying: one page per subslide); an
    edit recompiles incrementally.
 2. One query on the compiled document gives the metadata from
-   lib/slides.typ: <page-marker> (page -> logical slide), <interactive>
+   slides.typ: <page-marker> (page -> logical slide), <interactive>
    (widget slots), <morph>, <annot-box>, <details-ref>, <web-fonts>, the
    outline's labels.
 3. Pages of the same logical slide are stacked in one <section>; every page

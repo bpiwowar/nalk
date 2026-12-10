@@ -29,12 +29,15 @@ _LET = re.compile(r"^#let\s+([\w-]+)(\(|\s*=)")
 
 
 def api_files(engine: Path = TYPST) -> list[str]:
-    """The Typst files documented, relative to the engine."""
-    out = [f"lib/{f.name}" for f in sorted((engine / "lib").glob("*.typ"))]
-    # the templates: one directory (a package) each
-    for d in sorted(p for p in (engine / "templates").iterdir() if p.is_dir()):
-        out += [f"templates/{d.name}/{f.name}" for f in sorted(d.glob("*.typ"))]
-    return out
+    """The Typst files documented, relative to the engine: its packages'
+    (packages/<namespace>/<name>/<version>/*.typ), the library first."""
+    pkgs = sorted(
+        (d for d in (engine / "packages").glob("*/*/*") if d.is_dir()),
+        key=lambda d: (d.parent.name != "cathedra", d.parent.name),
+    )
+    return [
+        f.relative_to(engine).as_posix() for d in pkgs for f in sorted(d.glob("*.typ"))
+    ]
 
 
 def _closing(text: str, i: int) -> int:

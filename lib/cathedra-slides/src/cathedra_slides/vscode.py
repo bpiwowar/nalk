@@ -32,7 +32,7 @@ import re
 import sys
 from pathlib import Path
 
-from .paths import FONTS
+from .paths import FONTS, PACKAGES
 
 TASK_LABEL = "Show slide in Typst deck"
 DEFAULT_KEY = "cmd+alt+o" if sys.platform == "darwin" else "ctrl+alt+o"
@@ -124,21 +124,25 @@ def install_task(project_dir: Path, task: dict) -> str:
 
 
 def install_settings(project_dir: Path, wanted: dict) -> str:
-    """Set the Tinymist root and fonts in .vscode/settings.json."""
+    """Set the Tinymist root, fonts and package path in .vscode/settings.json."""
     settings_path = project_dir / ".vscode" / "settings.json"
     try:
         settings = read_jsonc(settings_path, {})
     except ValueError as e:
         return (
             f"✗ Could not parse {settings_path}: {e}\n"
-            "  Add tinymist.rootPath / tinymist.fontPaths by hand (docs/course.md)."
+            "  Add tinymist.rootPath / tinymist.fontPaths / tinymist.typstExtraArgs "
+            "by hand (docs/course.md)."
         )
     changed = any(settings.get(k) != v for k, v in wanted.items())
     settings.update(wanted)
     settings_path.parent.mkdir(parents=True, exist_ok=True)
     settings_path.write_text(dump(settings), encoding="utf-8")
     verb = "Updated" if changed else "Already up to date —"
-    return f"✓ {verb} .vscode/settings.json (tinymist.rootPath, tinymist.fontPaths)"
+    return (
+        f"✓ {verb} .vscode/settings.json (tinymist.rootPath, tinymist.fontPaths, "
+        "tinymist.typstExtraArgs)"
+    )
 
 
 # --- multi-root workspaces ------------------------------------------------------
@@ -346,6 +350,11 @@ def install(
             {
                 "tinymist.rootPath": in_workspace(project_dir, course_dir),
                 "tinymist.fontPaths": [in_workspace(project_dir, FONTS)],
+                # cathedra's Typst packages (`@local/cathedra:<version>`)
+                "tinymist.typstExtraArgs": [
+                    "--package-path",
+                    in_workspace(project_dir, PACKAGES),
+                ],
             },
         )
     )
@@ -354,6 +363,7 @@ def install(
         {
             "tinymist.rootPath": str(course_dir),
             "tinymist.fontPaths": [str(FONTS)],
+            "tinymist.typstExtraArgs": ["--package-path", str(PACKAGES)],
         },
     )
     if key:

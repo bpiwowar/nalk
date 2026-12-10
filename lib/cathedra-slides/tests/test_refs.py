@@ -9,6 +9,7 @@ from pathlib import Path
 
 from cathedra_typst import sync, zotero
 from cathedra_slides.engine import DeckCompiler
+from cathedra_slides.paths import package_import
 
 CASES = {
     "doi://10.1234/ABC.5": "doi:10.1234/abc.5",
@@ -68,10 +69,10 @@ def test_canonical():
 
 
 def test_canonical_typst_parity(course, course_dir):
-    """`_canonical` (lib/slides.typ) normalises as sync.canonical."""
+    """`_canonical` (the library's slides.typ) normalises as sync.canonical."""
     doc = course_dir / "parity.typ"
     doc.write_text(
-        '#import "/cathedra/lib/slides.typ": _canonical\n'
+        f'#import "{package_import()}": _canonical\n'
         f"#metadata({json.dumps(list(CASES))}.map(_canonical))<out>\n".replace(
             "[", "("
         ).replace("]", ",)")
@@ -337,7 +338,7 @@ def test_reference_by_identifier(course, course_dir):
     assert sync.main(str(bib)) == 0
     doc = course_dir / "refs.typ"
     doc.write_text(
-        '#import "/cathedra/lib/slides.typ": *\n'
+        f'#import "{package_import()}": *\n'
         '#course-setup(ref-links: json("/lib/refs-links.json"))\n'
         '#reference("https://doi.org/10.1234/abc.5 Doe 2024, A First Paper")\n'
         '#reference("arXiv:2401.00001v2", "isbn:0-12-345678-X")\n'
@@ -372,7 +373,7 @@ def test_parse_typst_parity(course, course_dir):
     ]
     doc = course_dir / "parity.typ"
     doc.write_text(
-        '#import "/cathedra/lib/slides.typ": _parse, _title-part, _norm-title\n'
+        f'#import "{package_import()}": _parse, _title-part, _norm-title\n'
         f"#let cases = ({', '.join(json.dumps(c) for c in cases)},)\n"
         "#metadata(cases.map(c => { let r = _parse(c); "
         "(r.key, r.ident, r.raw, r.text, _norm-title(_title-part(r.text))) }))<out>\n"

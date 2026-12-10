@@ -1,13 +1,14 @@
 """Whether plain `typst compile` compiles a deck from a clone of the course.
 
-The engine's Typst world is the typst CLI's (same packages, same fonts, plus
-the engine's fonts/): what cathedra adds is generated data (lib/,
-.cache/), read only when cathedra compiles (`generated` in
-lib/slides.typ). A deck must compile without it, from the files git keeps:
-`plain_problems` compiles it as the typst CLI would (no `cathedra`
-input) and lists what goes wrong, an error or a file read that git ignores
-(a clone would not have it). The engine itself (`cathedra`, a link or a
-submodule; a Typst Universe package one day) is not the course's.
+The engine's Typst world is the typst CLI's with `--package-path
+<cathedra's packages>` (paths.PACKAGES: `@local/cathedra:<version>`...;
+same fonts, plus the engine's fonts/): what cathedra adds is generated data
+(lib/, .cache/), read only when cathedra compiles (`generated` in the
+library's slides.typ). A deck must compile without it, from the files git
+keeps: `plain_problems` compiles it as `typst compile --package-path ...`
+would (no `cathedra` input) and lists what goes wrong, an error or a file
+read that git ignores (a clone would not have it). The engine's packages
+(a Typst Universe package one day) are not the course's.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import subprocess
 from pathlib import Path
 
 from .engine import DeckCompiler
-from .paths import Course, engine_dir
+from .paths import PACKAGES, Course
 
 
 def ignored(root: Path, files: list[Path]) -> list[Path]:
@@ -45,7 +46,7 @@ def plain_problems(course: Course, deck: Path) -> list[str]:
         first = next((d for d in comp.diagnostics if d.severity == "error"), None)
         msg = first.message if first else "error"
         return [f"{name}: plain `typst compile` fails: {msg}"]
-    engine = engine_dir(course.root)
+    engine = PACKAGES.resolve()
     mine = []
     for p in comp.dependencies:
         p = Path(p)

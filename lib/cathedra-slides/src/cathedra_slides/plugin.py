@@ -158,11 +158,6 @@ class SlidesPlugin:
         app.registered_commands.extend(cli.app.registered_commands)
         app.registered_groups.extend(cli.app.registered_groups)
 
-    def prepare(self, ctx: typer.Context) -> None:
-        from .cli import prepare
-
-        prepare()
-
     def version(self) -> str:
         from .engine import TYPST_VERSION
 

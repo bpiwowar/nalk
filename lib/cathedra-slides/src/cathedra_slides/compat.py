@@ -1,6 +1,6 @@
 """The engine API a template works with: its typst.toml's
 `[tool.cathedra] api` (e.g. ">=3, <4"), checked against the engine's
-API version (typst/VERSION; lib/slides.typ `api-version`)."""
+API version (typst/VERSION; the library's slides.typ `api-version`)."""
 
 from __future__ import annotations
 

@@ -3,7 +3,9 @@
 Everything typst-specific goes through here (the native module,
 cathedra_typst._native, built from rust/):
 
-- `Compiler(root, main, inputs, font_dirs).compile()` -> `Compilation`: its
+- `Compiler(root, main, inputs, font_dirs, packages).compile()` ->
+  `Compilation` (`packages`: a directory of packages served first, in the
+  layout of typst's `--package-path`, `<namespace>/<name>/<version>/`): its
   diagnostics (formatted as the typst CLI does), the files it read, and, when
   it succeeded, the document;
 - `Compilation.pages()` -> `Pages`: the web pages of the deck, following the
@@ -140,8 +142,9 @@ class Compilation:
 
 class Compiler:
     """A warm compiler for one document (`main`: its .typ file), with `root`
-    as Typst's root and the fonts of `font_dirs` (besides the system's and
-    Typst's embedded ones)."""
+    as Typst's root, the fonts of `font_dirs` (besides the system's and
+    Typst's embedded ones) and the packages of `packages` (a directory in the
+    layout of typst's `--package-path`, served before the system's)."""
 
     def __init__(
         self,
@@ -149,13 +152,19 @@ class Compiler:
         main: str | PathLike,
         inputs: dict[str, str] | None = None,
         font_dirs: Iterable[str | PathLike] = (),
+        packages: str | PathLike | None = None,
     ):
         self.root = Path(root)
         self.main = Path(main)
         self.inputs = dict(inputs or {})
         self.font_dirs = [str(d) for d in font_dirs]
+        self.packages = Path(packages) if packages else None
         self._compiler = _native.Compiler(
-            str(self.root), str(self.main), self.font_dirs, self.inputs
+            str(self.root),
+            str(self.main),
+            self.font_dirs,
+            self.inputs,
+            str(self.packages) if self.packages else None,
         )
 
     def compile(self) -> Compilation:
@@ -181,13 +190,16 @@ def query_file(
     selector: str,
     inputs: dict[str, str],
     font_dirs: Iterable[str | PathLike] = (),
+    packages: str | PathLike | None = None,
 ) -> list:
     """Compile a standalone Typst file (its directory as the root, packages
-    downloaded as needed) and return the values of `selector`'s metadata.
-    Raises RuntimeError with the errors if it does not compile."""
+    from `packages` first, else downloaded as needed) and return the values
+    of `selector`'s metadata. Raises RuntimeError with the errors if it does
+    not compile."""
     main = Path(main)
     dirs = [str(d) for d in font_dirs]
-    r = _native.Compiler(str(main.parent), str(main), dirs, inputs).compile()
+    pkgs = str(packages) if packages else None
+    r = _native.Compiler(str(main.parent), str(main), dirs, inputs, pkgs).compile()
     if r.document is None:
         raise RuntimeError(
             "\n".join(_clean(d.text) for d in r.diagnostics if d.severity == "error")

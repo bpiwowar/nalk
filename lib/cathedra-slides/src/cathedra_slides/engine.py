@@ -1,7 +1,8 @@
 """The Typst engine (cathedra_typst.engine) as the decks use it.
 
-The decks compile with the engine's fonts (paths.FONTS) and, unless `plain`,
-with the course's generated data (the `cathedra` input: lib/slides.typ
+The decks compile with the engine's fonts (paths.FONTS), its Typst packages
+(paths.PACKAGES: `@local/cathedra:<version>`...) and, unless `plain`,
+with the course's generated data (the `cathedra` input: slides.typ
 `generated`). The rest is cathedra_typst's, re-exported here.
 """
 
@@ -21,7 +22,7 @@ from cathedra_typst.engine import (  # noqa: F401 (re-exported)
     evict_cache,
 )
 
-from .paths import FONTS, Course
+from .paths import FONTS, PACKAGES, Course
 
 FONT_DIRS = (FONTS,)
 
@@ -37,19 +38,19 @@ class DeckCompiler(Compiler):
         plain: bool = False,
     ):
         """`plain`: as plain `typst compile` would, without the course's
-        generated files (no `cathedra` input: lib/slides.typ `generated`)."""
+        generated files (no `cathedra` input: slides.typ `generated`)."""
         self.course = course
         self.deck = Path(deck)
         inputs = dict(inputs or {})
         if not plain:
             inputs.setdefault("cathedra", "1")
             course.ensure_data()
-        super().__init__(course.root, self.deck, inputs, FONT_DIRS)
+        super().__init__(course.root, self.deck, inputs, FONT_DIRS, PACKAGES)
 
 
 def query_file(main: Path, selector: str, inputs: dict[str, str]) -> list:
     """cathedra_typst.engine.query_file, with the engine's fonts."""
-    return _engine.query_file(main, selector, inputs, FONT_DIRS)
+    return _engine.query_file(main, selector, inputs, FONT_DIRS, PACKAGES)
 
 
 def font_faces(family: str) -> list[FontFace]:

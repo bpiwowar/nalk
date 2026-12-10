@@ -280,19 +280,21 @@ struct Compiler {
 #[pymethods]
 impl Compiler {
     #[new]
-    #[pyo3(signature = (root, main, font_paths = Vec::new(), inputs = HashMap::new()))]
+    #[pyo3(signature = (root, main, font_paths = Vec::new(), inputs = HashMap::new(), packages = None))]
     fn new(
         py: Python<'_>,
         root: PathBuf,
         main: PathBuf,
         font_paths: Vec<PathBuf>,
         inputs: HashMap<String, String>,
+        packages: Option<PathBuf>,
     ) -> PyResult<Self> {
         let world = py
             .allow_threads(|| {
                 SlidesWorld::new(
                     &root,
                     &main,
+                    packages.as_deref(),
                     world::fonts(&font_paths),
                     world::library(&inputs),
                 )

@@ -9,7 +9,7 @@ schedule, with slide counts and times).
 Where things come from:
 - one query on the compiled document, in document order: <page-marker>
   (every page: logical slide, kind, headings in force), <synopsis>,
-  <module-meta>, <slide-type>, <timing> and <time-target> (lib/slides.typ),
+  <module-meta>, <slide-type>, <timing> and <time-target> (slides.typ),
   and Touying's speaker notes (<pdfpc> `Note`). The metadata are placed just
   before the page they belong to: a synopsis or a target goes with the next
   (sub)section or the title slide (the deck's), a module-meta with the next

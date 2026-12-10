@@ -16,21 +16,25 @@ import time
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
-# lib/, templates/, fonts/, csl/, makefile.mk, VERSION
+# packages/, fonts/, makefile.mk, VERSION (the API)
 TYPST = PACKAGE / "typst"
 FONTS = TYPST / "fonts"
-# the engine's directory in a course (its Typst files: a submodule, or a link
-# `setup` makes): `cathedra`, or the former `slide-app`
-ENGINE_DIRS = ("cathedra", "slide-app")
+# cathedra's Typst packages, in the layout of typst's `--package-path`
+# (<namespace>/<name>/<version>/): `@local/cathedra:<version>` (the library,
+# slides.typ), `@local/cathedra-academic:<version>` (the academic template).
+# The engine serves them from here; plain `typst compile --package-path
+# <PACKAGES>` too. (Universe, later: the namespace `preview`.)
+PACKAGES = TYPST / "packages"
+NAMESPACE = "local"
+#: their version (the workspace's)
+LIBRARY_VERSION = next((PACKAGES / NAMESPACE / "cathedra").iterdir()).name
+#: the library's directory (slides.typ, figures.typ, csl/, ...)
+LIBRARY = PACKAGES / NAMESPACE / "cathedra" / LIBRARY_VERSION
 
 
-def engine_dir(root: Path) -> Path:
-    """The course's engine directory: the one there, else `cathedra`."""
-    for name in ENGINE_DIRS:
-        d = root / name
-        if d.exists() or d.is_symlink():
-            return d
-    return root / ENGINE_DIRS[0]
+def package_import(name: str = "cathedra") -> str:
+    """How a course imports one of them: `@local/cathedra:0.2.0`."""
+    return f"@{NAMESPACE}/{name}:{LIBRARY_VERSION}"
 
 
 # the built browser viewer (main.js, main.css, img/…), committed
@@ -142,7 +146,7 @@ class Course:
         return "/" + Path(os.path.relpath(path, self.root)).as_posix()
 
     # the generated data the course's common/course.typ reads when
-    # cathedra compiles (`course-setup`, `generated` in lib/slides.typ):
+    # cathedra compiles (`course-setup`, `generated` in slides.typ):
     # written empty when missing, so that a deck compiles before the tools ran
     DATA_FILES = (
         "lib/refs-links.json",

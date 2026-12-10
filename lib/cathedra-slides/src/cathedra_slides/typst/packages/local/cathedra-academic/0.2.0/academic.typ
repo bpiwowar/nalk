@@ -3,7 +3,7 @@
 //
 // A course configures it once, in its common/course.typ:
 //
-//   #import "/cathedra/templates/academic.typ": academic
+//   #import "@local/cathedra-academic:0.2.0": academic
 //   #let (theme: course-theme, title-slide: title-slide) = academic(
 //     course: [Statistical Learning],
 //     background: read("/common/background.svg", encoding: none),
@@ -11,11 +11,11 @@
 //
 // and a deck then writes `#show: course-theme.with(config-info(…))` and
 // `#title-slide(url: …)`.
-#import "../../lib/slides.typ": *
+#import "@local/cathedra:0.2.0": *
 
 // The engine API this template is written for (typst.toml,
 // [tool.cathedra] api): checked when a deck compiles.
-#assert-api(3, 5, who: "cathedra-academic 1.0.0")
+#assert-api(5, 6, who: "cathedra-academic 0.2.0")
 
 // The slide title, as shown above a slide.
 #let title-block(t) = block(below: 0.8em, text(size: 1.25em, weight: "bold", fill: primary, t))
