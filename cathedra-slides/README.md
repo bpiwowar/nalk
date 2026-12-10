@@ -16,7 +16,7 @@ course's directory:
 
 ```bash
 uvx --from cathedra-slides cathedra --help   # or: pip install cathedra-slides
-uvx --from 'cathedra[browser]' cathedra snapshots   # widget pictures
+uvx --from 'cathedra-slides[browser]' cathedra snapshots   # widget pictures
 ```
 
 Extras: `browser` (Playwright: widget pictures for the PDFs, viewer tests;

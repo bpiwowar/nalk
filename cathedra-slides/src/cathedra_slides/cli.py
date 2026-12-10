@@ -510,7 +510,7 @@ def space(files: Annotated[list[Path], typer.Argument()]) -> None:
 
 @app.command(context_settings=PASS, rich_help_panel=MIGRATE)
 def convert(ctx: typer.Context) -> None:
-    """MDX -> Typst (pandoc; `cathedra[convert]`): see docs/conversion.md."""
+    """MDX -> Typst (pandoc; `cathedra-slides[convert]`): see docs/conversion.md."""
     from .convert.mdx2typ import main
 
     raise typer.Exit(main(ctx.args))

@@ -67,7 +67,7 @@ Directly, `cathedra convert [--src DIR] [--macros FILE] [--notation FILE]
 (`SLIDES_SRC`: the `SRC` of the Makefile).
 
 Needs [pandoc](https://pandoc.org/installing.html) and the `convert` extra
-(`cathedra[convert]`, for json5; a cathedra checkout installs it); the
+(`cathedra-slides[convert]`, for json5; a cathedra checkout installs it); the
 bibliography must be in sync (`make setup`).
 
 ## The MDX decks themselves

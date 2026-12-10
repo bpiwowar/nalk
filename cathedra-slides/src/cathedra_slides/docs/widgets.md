@@ -96,7 +96,7 @@ export function Embeddings({ url, onReady }: { url: string; onReady: () => void 
 ```
 
 - The pictures are taken by headless Chromium through Playwright
-  (`cathedra[browser]`, then `playwright install chromium`; a cathedra
+  (`cathedra-slides[browser]`, then `playwright install chromium`; a cathedra
   checkout has the extra), or by Chrome (`$CHROME`, then the usual install
   places) when Playwright has no browser of its own. Without either, the
   PDFs show the fallbacks (or the dashed frame).

@@ -20,7 +20,7 @@ section with an exported `HELP_PROJECT` define: a title line, then
 | `make migrate` | migrate the sources to the engine's API version (`DRY=1`: a diff only; see [upgrading](upgrading.md)) |
 | `make space` | canonical blank lines between slides |
 | `make format` | indent every `.typ` with [typstyle](https://typstyle-rs.github.io/typstyle/) (`brew install typstyle`); the converter runs it too |
-| `make live-test` | browser tests of the viewer, against `make serve` (a cathedra checkout, `cathedra[browser]`) |
+| `make live-test` | browser tests of the viewer, against `make serve` (a cathedra checkout, `cathedra-slides[browser]`) |
 | `make serve-course` | the production site, live, on http://localhost:9010: its pages and decks, no `dev: true` entry (see [the course site](#the-course-site)) |
 | `make serve-dev` | the same for the dev site: the `dev: true` entries too |
 | `make site` / `site-dev` | the course site: decks, pages, static files, in `DESTDIR` / `DESTDIR_DEV` |

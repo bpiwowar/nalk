@@ -7,7 +7,7 @@
 
 Each <path> is an .svg file or a directory, scanned recursively for .svg
 files. The SVG is rendered in headless Chromium (Playwright, the
-`cathedra[browser]` extra) and SVGGraphicsElement.getBBox() is read off
+`cathedra-slides[browser]` extra) and SVGGraphicsElement.getBBox() is read off
 the root <svg>: the tightest rectangle enclosing all rendered geometry, in the
 SVG's own (post-viewBox) coordinate system. That becomes the new viewBox;
 width and height (if present) are rescaled in lockstep, through the DOM's own
@@ -29,8 +29,8 @@ import sys
 from pathlib import Path
 
 BROWSER_HINT = (
-    "compute-svg-bb: needs cathedra[browser] "
-    "(pip install 'cathedra[browser]' && playwright install chromium)"
+    "compute-svg-bb: needs cathedra-slides[browser] "
+    "(pip install 'cathedra-slides[browser]' && playwright install chromium)"
 )
 
 # Runs in the page: the content bbox, and (if it changes) the width/height

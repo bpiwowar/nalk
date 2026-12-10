@@ -23,7 +23,7 @@ by hand, not regenerated.
 2. pandoc (markdown -> typst, LaTeX maths -> Typst maths, with the shared
    macros expanded) + mdx2typ.lua (next to this file).
 
-Needs pandoc, and json5 (`cathedra[convert]`).
+Needs pandoc, and json5 (`cathedra-slides[convert]`).
 """
 
 import argparse
@@ -1121,7 +1121,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         import json5  # noqa: F401
     except ImportError:
-        sys.exit("cathedra convert: needs json5 (pip install 'cathedra[convert]')")
+        sys.exit(
+            "cathedra convert: needs json5 (pip install 'cathedra-slides[convert]')"
+        )
     if not shutil.which("pandoc"):
         sys.exit("cathedra convert: needs pandoc (https://pandoc.org/installing.html)")
     ap = argparse.ArgumentParser(description="Port slide-app MDX modules to Typst.")

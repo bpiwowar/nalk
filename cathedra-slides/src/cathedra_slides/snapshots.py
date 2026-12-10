@@ -12,7 +12,7 @@ the slot (lib/slides.typ, `interactive`).
 One browser for all the decks, started only when a picture is missing:
 pictures are named by the hash of the slot (id, props, steps, size) and of
 the widgets' code, so an unchanged widget is not rendered again. The browser
-is Playwright's (`cathedra[browser]`, then `playwright install
+is Playwright's (`cathedra-slides[browser]`, then `playwright install
 chromium`) or Chrome ($CHROME, or the usual places). Without one, the
 manifests stay empty: the PDFs show the widgets' fallbacks.
 """
@@ -119,7 +119,7 @@ async def _render(page_dir: Path, missing: list[dict], file_of) -> set[str]:
         from playwright.async_api import async_playwright
     except ImportError:
         print(
-            "snapshots: needs Playwright (pip install 'cathedra[browser]'): the PDFs show the widgets' fallbacks"
+            "snapshots: needs Playwright (pip install 'cathedra-slides[browser]'): the PDFs show the widgets' fallbacks"
         )
         return {s["key"] for s in missing}
 
