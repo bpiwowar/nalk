@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+import sys
+from pathlib import Path
+from typing import Annotated, Optional
 
 import typer
 
@@ -41,6 +43,57 @@ def main_callback(
         raise typer.Exit()
     for p in plugins or []:
         _call(p, "prepare", ctx)
+
+
+@app.command("resources", rich_help_panel="Course")
+def resources(
+    kind: Annotated[
+        Optional[str], typer.Option("--kind", help="only this kind (slides, ...)")
+    ] = None,
+    dev: Annotated[
+        bool, typer.Option("--dev", help="the dev site's (`dev: true` ones too)")
+    ] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="as JSON")] = False,
+    course: Annotated[
+        Optional[Path],
+        typer.Option(
+            "--course",
+            help="the course file (default: $CATHEDRA_COURSE, $SLIDES_SCHEDULE, "
+            "else course.yaml here or above)",
+        ),
+    ] = None,
+) -> None:
+    """The course's resources, by kind (each plugin's), with their structure."""
+    import json
+
+    from .course import load_course
+    from .plugins import kinds
+    from .variants import Variant
+
+    c = load_course(course)
+    variant = Variant.site(dev)
+    found = [k for k in kinds() if kind in (None, k.name)]
+    if kind and not found:
+        names = ", ".join(k.name for k in kinds()) or "none"
+        print(f"no kind {kind} (installed: {names})", file=sys.stderr)
+        raise typer.Exit(2)
+    out = {k.name: k.resources(c, variant) for k in found}
+    if as_json:
+        print(
+            json.dumps(
+                {n: [r.to_json() for r in rs] for n, rs in out.items()},
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return
+    for name, rs in out.items():
+        print(f"{name} ({len(rs)})")
+        for r in rs:
+            flags = " [dev]" if r.dev else ""
+            print(f"  {r.id}: {r.title or ''}{flags}")
+            for sec in r.sections:
+                print(f"    {'  ' * (sec.level - 1)}- {sec.title}")
 
 
 def _call(plugin, method: str, *args):
