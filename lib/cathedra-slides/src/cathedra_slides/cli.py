@@ -516,7 +516,7 @@ def _passthrough(name: str, module: str, doc: str, panel: str) -> None:
         import importlib
 
         raise typer.Exit(
-            importlib.import_module(f"cathedra.{module}").main(ctx.args) or 0
+            importlib.import_module(f"cathedra_slides.{module}").main(ctx.args) or 0
         )
 
     command.__doc__ = doc

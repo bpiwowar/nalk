@@ -95,3 +95,14 @@ def test_wip(tmp_path, capsys):
     assert wip_gate(set(), held, active=True) == set()
     assert wip_gate({deck}, held, active=False) == {deck, engine}
     assert not held
+
+
+def test_passthrough_commands_run_their_module():
+    """`cathedra images`, `sync-makefile`...: each runs its module's main."""
+    from typer.testing import CliRunner
+
+    from cathedra_slides.cli import app
+
+    for name in ("sync-makefile", "unused-media", "install-vscode", "images"):
+        r = CliRunner().invoke(app, [name, "--help"])
+        assert r.exit_code == 0, (name, r.output, r.exception)
