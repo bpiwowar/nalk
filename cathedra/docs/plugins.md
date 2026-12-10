@@ -42,7 +42,7 @@ class ResourceKind(Protocol):
     name: str  # "slides", "practicals"
     variants: tuple[str, ...]  # what it builds: "student", "teacher", ...
 
-    def resources(self, course: Course, variant: Variant) -> list[Resource]: ...
+    def resources(self, course: Course, site: Site) -> list[Resource]: ...
     def site_entries(self, ctx: SiteContext) -> SiteEntries: ...
 
     # optional
@@ -53,8 +53,8 @@ class ResourceKind(Protocol):
     def outputs(self, course: Course, variant: str) -> list[Path]: ...
 ```
 
-- `resources`: the resources a variant includes, with their structure,
-  cheaply (no build):
+- `resources`: the resources a site includes (cathedra.sites.`Site`), with
+  their structure, cheaply (no build):
 
   ```python
   @dataclass
@@ -63,7 +63,7 @@ class ResourceKind(Protocol):
       id: str
       title: str | None = None
       summary: str | None = None
-      dev: bool = False  # in the dev site only
+      dev: bool = False  # tagged dev (not in main)
       sections: list[Section] = []  # Section(title, level, anchor, children)
       links: list[Link] = []  # Link(label, path, variant, url): path from the site's root
       variants: tuple[str, ...] = ()  # the variants it exists in
@@ -71,13 +71,15 @@ class ResourceKind(Protocol):
       extra: dict = {}  # anything else (templates, tools)
   ```
 
-  `cathedra resources [--kind K] [--dev] [--json]` lists them.
+  `cathedra resources [--kind K] [--site NAME | --dev] [--today D] [--json]`
+  lists them.
 
 - `site_entries(ctx)`: what the course's pages get from the kind,
   `SiteEntries(variables={...}, data={...})`: template variables (the
   slides: `lectures`) and `data.<name>` entries (the notebooks:
-  `data.practicals`). `ctx` (`SiteContext`): the `course`, the `variant`
-  (production or dev site), `decks` (the decks' sub-directory of the site),
+  `data.practicals`). `ctx` (`SiteContext`): the `course`, the `site` (a
+  `Site`: its name, rule, audience, solutions policy, options, date;
+  `ctx.variant` is its former name), `decks` (the decks' sub-directory of the site),
   `url` (the public URL), `live` (a page of the course server), `out` (the
   site's directory, where the kind finds what it built), `live_dir` and
   `fresh_after` (the course server's outputs, and how old they may be).
@@ -89,10 +91,21 @@ class ResourceKind(Protocol):
   the slides build the web decks in `out/`), and what that writes. The
   site and deployment still go through each side's make rules for now.
 
-The core decides what a variant includes: a kind asks the course
-(`course.practicals(variant)`, `course.lectures_in(variant)`,
-`course.released_solutions()`, `variant.includes(entry)`,
-`variant.keep(data)`), it does not read the flags itself.
+The core decides what a site includes and hands out: a kind asks the course
+and the site (`course.practicals(site)`, `course.lectures_in(site)`,
+`course.held_back(site)`, `course.released_solutions(site)`,
+`site.includes(entry)`, `site.keep(data)`, `site.keep_lecture(entry)`),
+it does not read the flags, tags or dates itself. For its own choices it
+asks the site's audience and kind (`site.teacher`: the teacher's versions;
+`site.notes`: the author's notes, a teacher's or development site;
+`site.dev`), and the site's keys over the course's (`site.setting(data,
+key)`, `site.options`). A command of a plugin takes the site with
+`cathedra.cli.SiteName`, `DevFlag`, `Today` and `select_site(course, site,
+dev, today)`, as the core's do.
+
+What the kinds do with the audience today: the slides build the decks with
+the notes for a teacher's (or a development) site; the notebooks list (and
+tp.mk builds and deploys) the teacher notebooks.
 
 Everything is synchronous; there are no incremental builds or dependency
 tracking in the core (each kind keeps its own: make for the notebooks, the

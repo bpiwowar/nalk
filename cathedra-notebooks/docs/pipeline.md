@@ -183,8 +183,10 @@ uses it instead of `baseUrl + path`.
 
 In a cathedra course, the course's page gets the same description from the
 notebooks plugin (`data.practicals`), with no file in between: `cathedra
-notebooks manifest` prints it (`--dev`: the dev site's), from `course.yaml`
-(the order, `dev`, the released solutions; `practical:` for the paths that
+notebooks manifest` prints it (`--site NAME`: that site's, `--dev` the dev
+site's; `--today`: the date released solutions are judged on), from
+`course.yaml` (the order, what the site includes, the released solutions, a
+teacher's site's teacher notebooks; `practical:` for the paths that
 differ from tp.mk's defaults: see
 [the course file](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md)).
 
@@ -199,6 +201,11 @@ make rsync                 # builds and uploads the solutions and their zip
 
 Then redeploy whatever reads the manifest (in a cathedra course, the
 course's page: `make deploy` in the slides), so the new links appear.
+
+In a cathedra course, a practical's `solution:` in `course.yaml` may be a
+date (`solution: 2027-01-15`): it is released by the first build on or after
+that day (`CATHEDRA_TODAY=YYYY-MM-DD`, or `--today`, to build as of another
+day). The build still has to run that day: nothing is deployed by itself.
 
 Nothing is listed or uploaded when a course still on the package's former
 name, `jupytext-notebook-helper`, has a version older than 1.2.0, the first

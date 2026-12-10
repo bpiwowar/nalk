@@ -263,6 +263,41 @@ development in `$(DESTDIR_TP)`. The manifest is not affected: it still lists
 the practicals in `DEV`, and the slides linking to them decide what is in
 development.
 
+### Any site of the course: `SITE`
+
+The dev targets are one case of `SITE`: a course with a course file
+(`COURSE_YAML`, read by `python -m cathedra_notebooks.schedule`) has sites
+(its `sites:` block, see [the course file](../../cathedra/docs/course.md#sites);
+by default `main` and `dev`), and `SITE=<site>` builds, stages and deploys
+any of them:
+
+```bash
+make rsync SITE=ta                  # the site ta, to its `deploy` destination
+make stage SITE=ta STAGE_DIR=look   # its tree, copied locally
+make shared-env SITE=ta             # its room environment: .../current-ta
+make manifest SITE=ta MANIFEST=x.json
+```
+
+- its student tree is `$(DESTDIR_TP)-<site>` (`main`: `$(DESTDIR_TP)`, `dev`:
+  `$(DEV_DESTDIR_TP)`, i.e. `student/` and `student-dev/` as before), with
+  its own `$(DEPDIR)-<site>`, student environment and bundle staging;
+- with `COURSE_YAML` set, its selection comes from the course file: the
+  practicals it holds back (`DEV`), the solutions it hands out (`SOLUTIONS`,
+  dates included), its audience, and where it goes (the site's `deploy`, with
+  the practicals' `url`, `practical/` by default, under it: this wins over
+  `SSH_HOST` / `SSH_PATH`; `main` asks only when the file has a `sites:`
+  block). Without `COURSE_YAML`, `dev` hands every practical out (as before)
+  and another site keeps main's selection (with a warning);
+- a site with no destination is not deployed (`dev`: `SSH_PATH_DEV`);
+- a teacher's site (`audience: teacher`) builds the teacher notebooks in its
+  tree, `$(DESTDIR_TP)/$(TEACHER_SUBDIR)` (`teacher/`), deploys them, and
+  `make manifest` lists them (`"teacher": true`);
+- its room environment's link is `current-<site>` (`current` for main,
+  `current-dev` for dev), and its `release.json` names it.
+
+`rsync-dev`, `stage-dev`, `shared-env-dev`, `shared-env-log-dev` are the same
+targets with `SITE=dev`.
+
 ### A teaching room's environment: `make shared-env`
 
 Where every machine of a room shares a home directory (NFS), the course can
@@ -286,8 +321,9 @@ release's `pyproject.toml`, `uv.lock` and `resources.py` there and runs
 - downloads the resources into `SHARED_ENV_CACHE`, which the environment's
   Python then uses by default (`CS_LAB_CACHE_PATH`), a failed download being a
   warning;
-- switches `$(SHARED_ENV_ROOT)/current` (`current-dev`) to it, and removes the
-  environments beyond `SHARED_ENV_KEEP` (3) that neither link uses.
+- switches `$(SHARED_ENV_ROOT)/current` (`current-dev`, `current-<site>`)
+  to it, and removes the environments beyond `SHARED_ENV_KEEP` (3) that no
+  site's link uses.
 
 The build runs detached on the room's machine: a dropped connection does not
 stop it, a second `make shared-env` meanwhile waits for it and then builds its

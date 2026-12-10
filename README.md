@@ -14,7 +14,7 @@ them.
 
 | Package | Directory | Role |
 |---|---|---|
-| `cathedra` | [`cathedra/`](cathedra/README.md) | **core**: the `cathedra` command, the course model (`course.yaml`), variants (production / dev site, released solutions), the course's pages, the plugin interface |
+| `cathedra` | [`cathedra/`](cathedra/README.md) | **core**: the `cathedra` command, the course model (`course.yaml`), its sites (what each includes, for whom, released solutions), the course's pages, the plugin interface |
 | `cathedra-typst` | [`cathedra-typst/`](cathedra-typst/README.md) | the Typst layer: a Typst compiler in Rust (maturin), web fonts, citations by identifier, Zotero |
 | `cathedra-slides` | [`cathedra-slides/`](cathedra-slides/README.md) | plugin, kind `slides`: Typst (Touying) decks, the web viewer, PDFs, the site's build / dev server / deploy commands |
 | `cathedra-notebooks` | [`cathedra-notebooks/`](cathedra-notebooks/README.md) | plugin, kind `practicals`: percent-format Python sources → student / teacher / solution / Colab notebooks (make rules `tp.mk`), the students' bundle and `release.json` |
@@ -41,7 +41,7 @@ A course using everything looks like this (the llm@mind layout):
 
 ```
 course/
-├── course.yaml          THE schedule: lectures, their practicals, flags, site
+├── course.yaml          THE schedule: lectures, their practicals, tags, sites, pages
 ├── deploy.mk            server and paths (included by both Makefiles)
 ├── slides/
 │   ├── Makefile         options + `include cathedra/typst/makefile.mk`
@@ -61,18 +61,19 @@ Each fact lives in one place; the table says who reads it.
 | Where | What it says | Read by |
 |---|---|---|
 | `course.yaml` → `lectures:` | the lectures in order; `id` = a deck (`slides/src/lectures/<id>/<id>.typ`), else `externalPdf`; `title`, `pdf`, `summary`, `target`, `timePerSlide` | core (`cathedra.course.Course`) → slides kind, pages |
-| `course.yaml` → `lectures[].practicals:` | the practicals each lecture introduces, in order: a source name (`pratical/sources/<id>.py`) or `{id, optional, dev, solution}` | core → notebooks kind, pages; the practicals' Makefile (ORDER, DEV, SOLUTIONS via `python -m cathedra_notebooks.schedule`) |
-| `course.yaml` → `dev: true` | on a lecture (with its practicals) or a practical: dev site only | core (`cathedra.variants`): every kind and the pages ask it |
+| `course.yaml` → `lectures[].practicals:` | the practicals each lecture introduces, in order: a source name (`pratical/sources/<id>.py`) or `{id, optional, tags, dev, solution}` (`solution`: a boolean or a release date) | core → notebooks kind, pages; the practicals' Makefile (ORDER, DEV, SOLUTIONS via `python -m cathedra_notebooks.schedule`) |
+| `course.yaml` → `tags:`, `dev: true` | on a lecture (with its practicals), a practical, any list entry: what the sites' rules select; `dev: true` = the tag `dev` (not in `main`) | core (`cathedra.sites`): every kind and the pages ask it |
+| `course.yaml` → `sites:` | the sites (default `main` without the dev entries, `dev` with all): each a rule (`include`), `url`, `deploy`, `audience`, `solutions`, keys for the templates (over the course's top-level ones) | core (`Course.sites()`, `cathedra sites`) → kinds, pages, both Makefiles (`SITE=`; `cathedra sites --get`, `schedule --site`) |
 | `course.yaml` → `practical:` | `solution` (default for all), where the practicals are and how they are published (`root`, `url`, `bundle`, `solutionDir`, …) | core (`solution`), notebooks kind ([`practicals.py`](cathedra-notebooks/src/cathedra_notebooks/practicals.py)) |
 | `course.yaml` → `site:` | page templates, data files (`data.<name>`), pages to render | core (`cathedra.site`) |
-| `course.yaml` → anything else (`lang`, `index`, custom keys) | wording, template data | core → templates as is |
+| `course.yaml` → anything else (`lang`, `index`, custom keys) | wording, template data (a site's key of the same name wins) | core → templates as is |
 | a source's header (`sources/<id>.py`) | title, `publish:`, `solution:` (wins over `course.yaml`) | notebooks (make build and kind) |
 | `pratical/pyproject.toml` `[tool.cathedra-notebooks]` | the student environment: `pip-exclude`, `student-base-deps`, `student-requires-python`, … | notebooks (`config.py`) |
-| `pratical/Makefile` | build options of tp.mk (ZIP, SOLUTION_DIR, …): must agree with `practical:` in `course.yaml` | make |
-| `slides/Makefile` | engine options (BIB, SLIDES_SCHEDULE → `course.yaml`, DESTDIR, SITE_URL, …; `make update-makefile` lists them) | make → `cathedra` commands |
+| `pratical/Makefile` | build options of tp.mk (ZIP, SOLUTION_DIR, COURSE_YAML, …): must agree with `practical:` in `course.yaml` | make |
+| `slides/Makefile` | engine options (BIB, SLIDES_SCHEDULE → `course.yaml`, DESTDIR, SITE_URL, SITE, …; `make update-makefile` lists them) | make → `cathedra` commands |
 | `slides/src/**/*.typ` | the decks: content, outline, timings, references by identifier | slides (compiler, outline) |
 | `slides/src/main.bib` | the bibliography (Zotero export, completed by `cathedra sync`) | cathedra-typst (citations) |
-| `deploy.mk` | the server and its paths | both Makefiles (rsync) |
+| `deploy.mk` | the server and its paths (a site's `deploy` / `url` in `course.yaml` win) | both Makefiles (rsync) |
 
 `course.yaml` is found by every command in this order: `--course FILE`,
 `$CATHEDRA_COURSE`, `$SLIDES_SCHEDULE` (exported by the slides' make
@@ -82,9 +83,9 @@ rules), then `course.yaml` in the working directory or above.
 
 ```mermaid
 graph TD
-  Y[course.yaml] --> C[core: Course + variants]
-  C -->|lectures of a variant| SK[slides kind]
-  C -->|practicals of a variant, released solutions| NK[notebooks kind]
+  Y[course.yaml] --> C[core: Course + sites]
+  C -->|lectures of a site| SK[slides kind]
+  C -->|practicals of a site, released solutions| NK[notebooks kind]
   TYP[slides/src/*.typ] --> SK
   SRC[pratical/sources/*.py + headers] --> NK
   SK -->|lectures: url, pdf, outline| P[core: pages, Jinja2]
@@ -92,17 +93,18 @@ graph TD
   T[site.templates + site.data] --> P
   P --> IDX[index.html]
   SK --> DECKS[web decks + PDFs]
-  C -->|ORDER, DEV, SOLUTIONS| MK[pratical/Makefile + tp.mk]
+  C -->|ORDER, DEV, SOLUTIONS of a site| MK[pratical/Makefile + tp.mk]
   SRC --> MK
   MK --> NB[student / teacher / solution / Colab notebooks]
   MK --> REL[student/release.json + bundle zip]
   REL -->|release format v1| CS[cs-lab: course update]
 ```
 
-- The **core** reads `course.yaml` once and decides what a variant includes
-  (production or dev site, released solutions). Plugins ask it; they do not
-  read the flags themselves.
-- Each **kind** describes its resources (`cathedra resources [--kind] [--dev]`
+- The **core** reads `course.yaml` once and decides what a site includes
+  (`main`, `dev`, any other: its rule, audience, released solutions, as of
+  a date). Plugins ask it; they do not read the tags, flags or dates
+  themselves.
+- Each **kind** describes its resources (`cathedra resources [--kind] [--site NAME]`
   lists them) and gives its entries for the pages: the slides `lectures`, the
   notebooks `data.practicals` (`cathedra notebooks manifest` prints them).
 - The **pages** are rendered by the core from the course's templates; the
@@ -111,22 +113,27 @@ graph TD
   writing `practicals.json`).
 - The **notebook build** stays make-driven (`tp.mk`); it reads the same
   schedule through `python -m cathedra_notebooks.schedule`.
-- **Deployment** is still each side's make rules (`make deploy` in
-  `slides/`, `make rsync` in the practicals), both using `deploy.mk`.
+- **Deployment** is still each side's make rules (`make deploy SITE=…` in
+  `slides/`, `make rsync SITE=…` in the practicals), to the site's `deploy`
+  in `course.yaml`, else `deploy.mk`'s paths.
 
-## Variants
+## Sites
 
-A variant is an **audience** (student, teacher) and a **state** (published,
-dev): the production site is (student, published), the dev site (student,
-dev). Each kind builds its own variants: the slides the audience view and
-the teacher notes; the notebooks student / teacher / solution / Colab.
-Details: [the course file](cathedra/docs/course.md#variants).
+A course is published to **sites**: by default `main` (what students see:
+no `dev` entry) and `dev` (everything); `sites:` in `course.yaml` changes
+them or adds others, each with a rule (`all`, or `tags` / `exclude-tags` /
+`lectures`), an audience (`student`, `teacher`), a solutions policy
+(`course`, `all`, `none`), its `url` and `deploy`, and keys for the
+templates. Each kind builds what a site asks: the slides the decks with or
+without the teacher's notes, the notebooks the student / teacher / solution
+versions. `cathedra sites` lists them; `--site NAME` (`--dev`) on the
+commands, `SITE=NAME` in make. Details: [the course file](cathedra/docs/course.md#sites).
 
 ## Documentation map
 
 | Topic | Page |
 |---|---|
-| `course.yaml`, variants, pages, migrating from `practicals.json` | [cathedra/docs/course.md](cathedra/docs/course.md) |
+| `course.yaml`, sites, pages, migrating from `practicals.json` | [cathedra/docs/course.md](cathedra/docs/course.md) |
 | writing a plugin, the `ResourceKind` protocol | [cathedra/docs/plugins.md](cathedra/docs/plugins.md) |
 | slides: setting up a course, authoring, components, viewer, citations, timing… | [cathedra-slides' README](cathedra-slides/README.md), [`docs/`](docs/README.md) (also **H** in a deck) |
 | notebooks: setting up, authoring, exercises, pipeline, testing | [cathedra-notebooks/docs/](cathedra-notebooks/docs/) |

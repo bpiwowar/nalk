@@ -210,16 +210,18 @@ entries take, besides `id`, `title` and `target`:
 ```yaml
 lang: en                   # the index page's wording (en, fr)
 timePerSlide: 2            # minutes per slide, for the outline's times
-timing: dev                # outline times: true, false, dev (default: dev site only)
+timing: dev                # outline times: true, false, dev (default: development sites only)
 lectures:
   - id: lecture-1
     title: "Lecture 1: Foundations"
     pdf: true              # make site-pdf compiles it, the index links it
-    dev: true              # only in the dev site (site-dev, deploy-dev)
+    dev: true              # = tags: [dev]: not in main (site-dev, deploy-dev have it)
     summary: "…"           # the deck's synopsis, if it has no #synopsis
     practicals: [intro, {id: extra, optional: true}]  # not cathedra's: for the templates
   - title: "Lecture 2: Guest talk"
     externalPdf: pdf/lecture-2.pdf   # a file of the site (STATIC): a link only
 site:                      # the pages: templates, data files (building.md)
   templates: templates
+sites:                     # optional: the sites (default main and dev; cathedra/docs/course.md)
+  ta: {include: all, audience: teacher, solutions: all}   # make site SITE=ta
 ```

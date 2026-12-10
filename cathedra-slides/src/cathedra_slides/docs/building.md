@@ -21,11 +21,11 @@ section with an exported `HELP_PROJECT` define: a title line, then
 | `make space` | canonical blank lines between slides |
 | `make format` | indent every `.typ` with [typstyle](https://typstyle-rs.github.io/typstyle/) (`brew install typstyle`); the converter runs it too |
 | `make live-test` | browser tests of the viewer, against `make serve` (a cathedra checkout, `cathedra-slides[browser]`) |
-| `make serve-course` | the production site, live, on http://localhost:9010: its pages and decks, no `dev: true` entry (see [the course site](#the-course-site)) |
-| `make serve-dev` | the same for the dev site: the `dev: true` entries too |
-| `make site` / `site-dev` | the course site: decks, pages, static files, in `DESTDIR` / `DESTDIR_DEV` |
+| `make serve-course` | the site `SITE` (default `main`: no `dev: true` entry), live, on http://localhost:9010: its pages and decks (see [the course site](#the-course-site)) |
+| `make serve-dev` | the same for the dev site (`SITE=dev`): the `dev: true` entries too |
+| `make site` / `site-dev` | the course site: decks, pages, static files, in `SITE_DIR` (`DESTDIR` / `DESTDIR_DEV`) |
 | `make site-pdf` / `site-pdf-dev` | the PDFs of the `pdf: true` decks, `<site>/pdf/<id>.pdf` (MD5-cached) |
-| `make deploy` / `deploy-dev` | site + PDFs, rsync to `DEPLOY_DEST` / `DEPLOY_DEST_DEV` |
+| `make deploy` / `deploy-dev` | site + PDFs, rsync to the site's `deploy` (else `DEPLOY_DEST` / `DEPLOY_DEST_DEV`) |
 | `make zip` | the site as `ZIP_OUT`, PDFs left out |
 | `make update-makefile` / `check-makefile` | refresh / verify the generated option list in the course Makefile |
 | `make unused-media` | media files no `.typ` references (`CLEAN=1` deletes them) |
@@ -92,23 +92,29 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 | `MDX_SRC` | `../src/modules` | cathedra MDX modules, for `make convert` |
 | `MDX_MACROS` | `../src/lectures/common/macros.tex` | their MathJax macros |
 | `MDX_BACKUP` | none | where `make convert` moves each MDX file it converted |
-| `DESTDIR` / `DESTDIR_DEV` | `out/site` / `out/site-dev` | the course site (production / dev) |
+| `SITE` | `main` | the site the site targets build, serve and deploy (`sites:` in the schedule, `cathedra sites` lists them); the `-dev` targets are `SITE=dev` |
+| `DESTDIR` / `DESTDIR_DEV` | `out/site` / `out/site-dev` | the course site (main / dev) |
+| `SITE_DIR` | `DESTDIR`, `DESTDIR_DEV`, else `<DESTDIR's directory>/<site>` | the directory of the site `SITE` |
 | `STATIC` | none | a directory copied as is into the site (e.g. an `externalPdf`) |
 | `SITE_DECKS` | none (the site's root) | the decks' sub-directory of the site (with `STATIC`, the PDFs): the pages stay above it |
-| `SITE_URL` / `SITE_URL_DEV` | none | the site's public URL, `site.url` in the templates |
-| `DEPLOY_DEST` / `DEPLOY_DEST_DEV` | none | where `deploy` / `deploy-dev` rsync the site (`host:/path/`) |
+| `SITE_URL` / `SITE_URL_DEV` | none | the site's public URL, `site.url` in the templates (the site's `url` in the schedule wins) |
+| `DEPLOY_DEST` / `DEPLOY_DEST_DEV` | none | where `deploy` / `deploy-dev` rsync the site (`host:/path/`; the site's `deploy` in the schedule wins) |
 | `DEPLOY_PDF` | `yes` | `no`: deploy without (re)compiling the PDFs |
-| `ZIP_OUT` | `$(DESTDIR).zip` | the archive of `make zip` |
+| `ZIP_OUT` | `$(SITE_DIR).zip` | the archive of `make zip` |
 | `COURSE_PORT` | 9010 | port of `make serve-course` |
 
 ## The course site
 
 `cathedra site` makes what a course publishes, from the schedule
-(`SLIDES_SCHEDULE`, see [course](course.md#the-schedule)):
+(`SLIDES_SCHEDULE`, see [course](course.md#the-schedule)), for one of its
+sites ([sites](https://github.com/bpiwowar/cathedra/blob/main/cathedra/docs/course.md#sites):
+`main` and `dev` by default, any other the schedule's `sites:` names; the
+make variable `SITE`, the commands' `--site`, `--dev` being `--site dev`):
 
-- `make site` builds every deck of the schedule into `DESTDIR/<id>/`
-  (`DESTDIR/SITE_DECKS/<id>/` when set; a `dev: true` deck only in `make
-  site-dev`, into `DESTDIR_DEV`), copies `STATIC` there, and writes the
+- `make site` builds every deck the site lists into `SITE_DIR/<id>/`
+  (`SITE_DIR/SITE_DECKS/<id>/` when set; `SITE_DIR` is `DESTDIR` for main,
+  `DESTDIR_DEV` for dev — `make site-dev` —, `dist/<site>` next to a
+  `dist/production` for another: `make site SITE=ta`), copies `STATIC` there, and writes the
   pages (below; by default `index.html`). A deck directory no longer in the
   site is removed. The build fails if a text file of the site holds a local
   absolute path (the course directory, `$HOME`).
@@ -122,7 +128,10 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
   terminal whether to create it (`mkdir -p`, over ssh for `host:dir`), and
   stops on anything but yes; never created silently, nor with `DRY=1`. Then
   the `pre-deploy` hook, the site and its PDFs (not with `DEPLOY_PDF=no`),
-  then rsync to `DEPLOY_DEST` / `DEPLOY_DEST_DEV` (an error if unset):
+  then rsync to the site's `deploy` in the schedule, else `DEPLOY_DEST` /
+  `DEPLOY_DEST_DEV` (main / dev; an error if none); the URL likewise, the
+  site's `url`, else `SITE_URL` / `SITE_URL_DEV` (make asks the schedule with
+  `cathedra sites --get SITE KEY`, only when it has a `sites:` block):
   `--delete` for the whole site, or, with `SITE_DECKS`, for the decks'
   directory only — the pages are copied next to what else is there (say a
   `practical/` the course deploys itself), which is left alone. `DRY=1`
@@ -139,8 +148,9 @@ nothing configured, the site has one, `index.html` (cathedra's): the decks in
 order, with their PDF link (`pdf: true`), `[dev]` badge, synopsis
 (`#synopsis` before the title slide, else the schedule's `summary`) and a
 foldable outline (sections, sub-sections, their `#synopsis` and time at
-`timePerSlide` minutes per slide, 2 by default; the times only in the dev
-site, unless the schedule's `timing` is `true` or `false`). A lecture with
+`timePerSlide` minutes per slide, 2 by default; the times only in the
+development sites — those including the `dev` entries, or saying `dev:
+true` —, unless the schedule's `timing` (or the site's) is `true` or `false`). A lecture with
 `externalPdf` (a path in the decks' directory, e.g. from `STATIC`) is only a
 link. With `SITE_DECKS`, `<decks>/index.html` redirects to it.
 
@@ -157,14 +167,15 @@ site:
 ```
 
 cathedra knows its own keys only; any other key of the schedule (on a
-lecture or at the top) goes to the templates as is. In the production site,
-every list entry with `dev: true` is dropped, at any depth, in the schedule
-and in the data. A template sees:
+lecture or at the top) goes to the templates as is. Each site sees the
+schedule and the data through its rule: in `main`, every list entry with
+`dev: true` (or the tag `dev`) is dropped, at any depth. A template sees:
 
 - `lectures`: the listed ones, each its schedule entry plus `deck`, `url`,
   `pdf_url`, `synopsis` (HTML), `outline` (`total`, `sections`: `kind`,
   `title`, `href`, `time`, `synopsis`, `children`);
-- `schedule`, `data`, `site` (`dev`, `url`, `decks`, `live`), `t` (the
+- `schedule`, `data`, `site` (`name`, `dev`, `url`, `decks`, `live`,
+  `audience`, `teacher`, `solutions`, and the site's other keys), `t` (the
   wording), `lang`, `page` (its entry in `pages`, e.g. `page.to`);
 - `url(path)`: a path from the site's root (or a URL) as a link from the
   page; the filter `index_by(key)`: a list of mappings by that key.
@@ -206,16 +217,16 @@ and `index: {lectures: Cours}` overrides a string (`title`, `lectures`,
 `practicals`, `optional`, `outline`, `expandAll`, `collapseAll`).
 
 `make serve-course` is the dev server of the whole course (port
-`COURSE_PORT`, 9010) as the production site lists it, `make serve-dev` as the
-dev site does (with the `dev: true` entries): the pages (the index on `/`;
+`COURSE_PORT`, 9010) as the site `SITE` lists it (main by default), `make
+serve-dev` as the dev site does (with the `dev: true` entries): the pages (the index on `/`;
 rendered again when a source, a template or a data file changes, the page
 reloading), and under `/[SITE_DECKS/]<id>/` the
 deck's own dev server
 (live reload, E, H…), started on its first request on the socket
 `out/<id>.sock` and stopped with this server; a deck server already on that
 socket (`make serve DECK=<id> SOCKET=out/<id>.sock`) is used as is. Other
-paths are files of `STATIC`, then (`serve-dev` only) of the dev site, then of
-the site (their `pdf/`).
+paths are files of `STATIC`, then of the site (another than main: then of
+main's) (their `pdf/`).
 
 ## Overflow
 
@@ -242,8 +253,11 @@ typst compile --root . --font-path cathedra/fonts lectures/lecture-1.typ out.pdf
 ## What the students get
 
 One rule: what is the author's — work marks, `dev: true` entries, outline
-times, author tools — stays out of the **production site** (`make site`,
-`deploy`, `site-pdf`) and its PDFs; every other build keeps it.
+times, author tools — stays out of the **students' sites** (`main`: `make
+site`, `deploy`, `site-pdf`) and their PDFs; every other build keeps it. A
+site's notes (work marks, speaker notes) are on when it is a teacher's
+(`audience: teacher`) or a development site (it includes the `dev` entries,
+or says `dev: true`); what it lists is its rule's.
 
 | | dev server, `make html` | `make pdf` / `handout` | dev site (`site-dev`, `deploy-dev`, `site-pdf-dev`) | production site (`site`, `deploy`, `site-pdf`) |
 |---|---|---|---|---|

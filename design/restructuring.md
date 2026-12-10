@@ -1,6 +1,6 @@
 # Restructuring cathedra: a core and resource plugins
 
-Status: **in progress** (2026-12-10). Steps 1 and 2 of the
+Status: **in progress** (2026-12-10). Steps 1 to 3 of the
 [order of work](#order-of-work) are done (what was decided: [done so
 far](#done-so-far)); the rest is still the place to revise the design.
 
@@ -33,7 +33,7 @@ redistributed freely.
 
 | Package | Role | Takes over |
 |---|---|---|
-| `cathedra` | the core: course model, variants, plugin interface, site, sync and deploy, assets, provenance | course-level parts of today's `cathedra` |
+| `cathedra` | the core: course model, sites, plugin interface, site pages, sync and deploy, assets, provenance | course-level parts of today's `cathedra` |
 | `cathedra-typst` | the Typst layer shared by slides and documents: the Rust engine (`world.rs`, `pages.rs`), fonts, CSL, citations by identifier, Zotero, common Typst library and theme | `engine.py`, `rust/`, `webfonts.py`, `zotero.py`, `csl/`, `fonts/` |
 | `cathedra-slides` | decks: Touying templates, the Reveal.js viewer, widgets and snapshots, overflow, timing, outline, MDX conversion | most of today's `cathedra` |
 | `cathedra-notebooks` | Python notebooks: percent-format sources, student / teacher / solution versions, execution checks, Colab / local layouts | jupytext-notebook-helper |
@@ -78,6 +78,10 @@ The core owns a single model:
 
 A plugin only says how to build variant *X* of resource *Y*; which variants
 go to which site, when, is decided once, by the core, from `course.yaml`.
+
+Done (step 3) as **sites**: any number of named sites, each an inclusion
+rule over tagged entries, an audience, a solutions policy, overrides
+(`cathedra.sites`, [the course file](../cathedra/docs/course.md#sites)).
 
 ### Plugins with structured access
 
@@ -187,8 +191,10 @@ change cannot silently break student updates.
 2. ~~Port jupytext-notebook-helper as `cathedra-notebooks`: the second plugin,
    and the real test of the interface (notebooks differ most from slides).
    Move the variant flags of `course.yaml` to the core's model.~~ Done.
-3. `cathedra-documents`, once the interface has survived two plugins.
-4. Assets, then browse / import / origins.
+3. ~~Any number of named sites, each saying what it includes, replacing the
+   production / dev pair.~~ Done.
+4. `cathedra-documents`, once the interface has survived two plugins.
+5. Assets, then browse / import / origins.
 
 ## Done so far
 
@@ -239,6 +245,50 @@ include `cathedra/typst/makefile.mk`.
   (version 1: release.json, bundle layout, cell ids, URL layout), checked by
   `cathedra_notebooks.contract` and its tests on a bundle tp.mk builds.
 
+**Step 3** (sites):
+
+- *The model* (`cathedra.sites`): a `Site` is a name, a `Rule`, an audience
+  (student / teacher), a solutions policy (`course` / `all` / `none`),
+  options (`url`, `deploy`, template keys) and the build's date.
+  `cathedra.variants` stays as an alias (`Variant.site(dev)`, `PRODUCTION`,
+  `DEV`, `strip_dev`). `Course.sites()` / `site(name)` read `sites:`; without
+  it, `main` (`exclude-tags: [dev]`) and `dev` (`all`): the former
+  production and dev sites, byte for byte (the llm@mind pages and manifests
+  compared).
+- *Tags* on any entry; `dev: true` is the tag `dev`. *Rules*: `all`, or
+  `tags` / `lectures` / `exclude-tags` combined (exclusion wins; a practical
+  follows its lecture unless its own tags decide; other list entries go
+  only by their tags, untagged ones stay). No expression language.
+- *Defaults and precedence*: `main` and `dev` always exist (a block changes
+  them); a site without `include` leaves the dev entries out; a site's key
+  replaces the course's top-level key of the same name (`lang`, `timing`,
+  `timePerSlide`; `index` merged); a command's `--url` wins over the site's
+  `url`, which wins over make's SITE_URL(_DEV); the site's `deploy` wins
+  over DEPLOY_DEST(_DEV) / SSH_PATH(_DEV).
+- *Release dates*: `solution:` (a practical's or the course's) may be a date;
+  judged on `--today`, else `$CATHEDRA_TODAY`, else today.
+- *A development site* (`site.dev`): its `dev:` key, else whether its rule
+  includes the `dev` entries; it shows the outline's times (`timing: dev`)
+  and, with a teacher's site (`site.notes`), the decks' work and speaker
+  notes. *Audience teacher*: the slides have a notes build (`DeckBuild(notes=)`,
+  Typst input `todo`), used for such a site; the notebooks list the teacher
+  notebooks (`"teacher": true` in the manifest, `teacherDir`), and tp.mk
+  builds and deploys them in the site's tree.
+- *Commands*: `--site NAME` (`--dev` = `--site dev`, `--today`) on `cathedra
+  site build / index / pdf / serve / decks`, `cathedra resources`, `cathedra
+  notebooks manifest / schedule`, `python -m cathedra_notebooks.schedule`
+  (where `--dev` stays the mode printing what a site holds back; new modes
+  `--audience`, `--deploy`); `cathedra sites` lists them, `--get SITE KEY`
+  for make.
+- *Make*: `SITE` (default `main`) in makefile.mk (`site`, `site-pdf`,
+  `deploy`, `serve-course`, `zip`; the -dev targets are `SITE=dev`;
+  directories `DESTDIR`, `DESTDIR_DEV`, else `<DESTDIR's directory>/<site>`
+  or `SITE_DIR`; url / deploy through `cathedra sites --get`, asked only when
+  the course file has a `sites:` block) and in tp.mk (a site's own tree
+  `$(DESTDIR_TP)-<site>`, `student/` and `student-dev/` unchanged, its
+  selection from `COURSE_YAML`, room environment link `current-<site>`).
+  The release format is unchanged (`shared_env` names the site's link).
+
 ## Open questions
 
 - Plugin interface: incremental builds; `build` / `outputs` are thin (make,
@@ -259,3 +309,12 @@ include `cathedra/typst/makefile.mk`.
   tectonic?).
 - Migration of existing courses (llm@mind, CDiscount): a `cathedra migrate`
   step, or by hand.
+- Sites (after step 3): the course server and `cathedra site` keep a site
+  chosen at start (a `sites:` change needs a restart); tp.mk asks the
+  schedule per site at parse time (four short Python runs for a site other
+  than main); a site's `deploy` is one destination for the slides' pages
+  and (under the practicals' `url`) the practicals — two hosts need two
+  sites; a teacher's site has no student-facing marker in the decks beyond
+  the notes (no "teacher" slide content of its own); dates are only judged
+  when a build runs (no scheduled deploy); `make check-makefile` reports
+  the new option list (SITE, SITE_DIR) until `make update-makefile`.
