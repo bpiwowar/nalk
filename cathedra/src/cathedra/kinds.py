@@ -5,7 +5,7 @@ documents. A kind is an object with (see `ResourceKind`):
 
 - `name`: a short name (`slides`, `practicals`);
 - `variants`: the variant names it can build (`student`, `teacher`, ...);
-- `resources(course, variant)`: its resources in the course, with their
+- `resources(course, site)`: its resources in a site of the course, with their
   structure (`Resource`): id, title, summary, sections, `dev`, links, extra
   fields; cheap (no build), what the core lists, indexes and shows;
 - `site_entries(ctx)`: what the course's pages get from it (`SiteEntries`):
@@ -17,8 +17,10 @@ documents. A kind is an object with (see `ResourceKind`):
   or `ids`); may delegate to the kind's own tools (make) for now;
 - `outputs(course, variant)` (optional): what `build` writes.
 
-The course decides which resources a variant includes (`Course`,
-`Variant`): a kind asks it, e.g. `course.practicals(variant)`.
+The course decides which resources a site includes, and what it hands out
+(`Course`, cathedra.sites.`Site`): a kind asks it, e.g.
+`course.practicals(site)`, `course.released_solutions(site)`,
+`site.includes(entry)`, `site.keep(data)`, `site.teacher`.
 
 Everything here is synchronous; a kind computes what it is asked for (no
 incremental rebuilds or dependency tracking in the core yet).
@@ -30,7 +32,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from .variants import Variant
+from .sites import Site
 
 if TYPE_CHECKING:
     from .course import Course
@@ -83,13 +85,14 @@ class SiteContext:
     """A rendering of the course's pages.
 
     `out`: the site's directory (where the kinds find what they built);
+    `site`: which site (cathedra.sites: what it includes, its audience...);
     `live_dir`: where the live servers keep their outputs (the course
     server), searched instead; outputs there older than `fresh_after` are
     stale. `decks`: the sub-directory of the site holding the decks (the
     pages above it)."""
 
     course: "Course"
-    variant: Variant
+    site: Site
     decks: str = ""
     url: str = ""
     live: bool = False
@@ -99,7 +102,12 @@ class SiteContext:
 
     @property
     def dev(self) -> bool:
-        return self.variant.dev
+        return self.site.dev
+
+    @property
+    def variant(self) -> Site:
+        """The site, by its former name."""
+        return self.site
 
 
 @dataclass
@@ -118,7 +126,7 @@ class ResourceKind(Protocol):
     name: str
     variants: tuple[str, ...]
 
-    def resources(self, course: "Course", variant: Variant) -> list[Resource]: ...
+    def resources(self, course: "Course", site: Site) -> list[Resource]: ...
 
     def site_entries(self, ctx: SiteContext) -> SiteEntries: ...
 

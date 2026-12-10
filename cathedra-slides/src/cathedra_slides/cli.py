@@ -568,8 +568,21 @@ _passthrough(
 
 # ------------------------------------------------------------------- site
 SiteOut = Annotated[Optional[Path], typer.Option("--out", help="the site's directory")]
+SiteName = Annotated[
+    Optional[str],
+    typer.Option("--site", help="the site (course.yaml's `sites:`; default: main)"),
+]
 Dev = Annotated[
-    bool, typer.Option("--dev", help="the dev site (with the dev: true decks)")
+    bool,
+    typer.Option("--dev", help="the dev site (= --site dev: with the dev decks)"),
+]
+Today = Annotated[
+    Optional[str],
+    typer.Option(
+        "--today",
+        help="the build's date, YYYY-MM-DD (solutions released from a date; "
+        "default: $CATHEDRA_TODAY, else today)",
+    ),
 ]
 Static = Annotated[
     Optional[list[Path]], typer.Option("--static", help="directories copied as is")
@@ -581,7 +594,12 @@ SiteDecks = Annotated[
     ),
 ]
 SiteUrl = Annotated[
-    str, typer.Option("--url", help="the site's public URL (site.url in templates)")
+    str,
+    typer.Option(
+        "--url",
+        help="the site's public URL (site.url in templates; default: the "
+        "site's `url` in course.yaml)",
+    ),
 ]
 
 
@@ -592,21 +610,37 @@ def _need(out: Path | None) -> Path:
     return out.resolve()
 
 
+def _site(sched: dict, site: str | None, dev: bool, today: str | None):
+    """The site a command builds (`--site`, `--dev`, `--today`), from the
+    schedule ($SLIDES_SCHEDULE)."""
+    from cathedra.cli import select_site
+
+    from .site_pages import course_model
+
+    return select_site(course_model(sched), site, dev, today)
+
+
 @site_app.command("decks")
 def site_decks(
-    dev: Dev = False, pdf_: Annotated[bool, typer.Option("--pdf")] = False
+    site: SiteName = None,
+    dev: Dev = False,
+    today: Today = None,
+    pdf_: Annotated[bool, typer.Option("--pdf")] = False,
 ) -> None:
     """Ids of the decks to build."""
     from .site import deck_ids, schedule
 
     c = course()
-    print(" ".join(deck_ids(c, schedule(c), dev, pdf_)))
+    sched = schedule(c)
+    print(" ".join(deck_ids(c, sched, _site(sched, site, dev, today), pdf_)))
 
 
 @site_app.command("build")
 def site_build(
     out: SiteOut = None,
+    site: SiteName = None,
     dev: Dev = False,
+    today: Today = None,
     static: Static = None,
     decks: SiteDecks = "",
     url: SiteUrl = "",
@@ -615,11 +649,12 @@ def site_build(
     from .site import build_site, schedule
 
     c = course()
+    sched = schedule(c)
     ok = build_site(
         c,
-        schedule(c),
+        sched,
         _need(out),
-        dev,
+        _site(sched, site, dev, today),
         [s.resolve() for s in static or []],
         decks=decks,
         site_url=url,
@@ -629,33 +664,41 @@ def site_build(
 
 @site_app.command("index")
 def site_index(
-    out: SiteOut = None, dev: Dev = False, decks: SiteDecks = "", url: SiteUrl = ""
+    out: SiteOut = None,
+    site: SiteName = None,
+    dev: Dev = False,
+    today: Today = None,
+    decks: SiteDecks = "",
+    url: SiteUrl = "",
 ) -> None:
     """The pages alone (DIR/index.html by default)."""
     from .site import schedule, write_index
 
     c = course()
-    write_index(c, schedule(c), _need(out), dev, decks, url)
+    sched = schedule(c)
+    write_index(c, sched, _need(out), _site(sched, site, dev, today), decks, url)
 
 
 @site_app.command("pdf")
 def site_pdf(
     out: SiteOut = None,
+    site: SiteName = None,
     dev: Dev = False,
+    today: Today = None,
     force: Annotated[bool, typer.Option("--force")] = False,
 ) -> None:
     """`DIR/<id>.pdf` of the `pdf: true` decks (MD5-cached)."""
     from .site import build_pdfs, deck_ids, schedule
 
     c = course()
-    ids = deck_ids(c, schedule(c), dev, pdf=True)
+    sched = schedule(c)
+    s = _site(sched, site, dev, today)
+    ids = deck_ids(c, sched, s, pdf=True)
     if not ids:
-        extra = (
-            "" if dev else " (dev: true decks are only in the dev site: site-pdf-dev)"
-        )
-        print(f"no deck with pdf: true in the {'dev ' if dev else ''}site{extra}")
-    # the production site's PDFs are the students': no #todo / #to-check notes
-    raise typer.Exit(0 if build_pdfs(c, ids, _need(out), force, notes=dev) else 1)
+        extra = "" if s.dev else " (the dev decks are in the dev site: site-pdf-dev)"
+        print(f"no deck with pdf: true in the site {s.name}{extra}")
+    # a students' site's PDFs: no #todo / #to-check notes
+    raise typer.Exit(0 if build_pdfs(c, ids, _need(out), force, notes=s.notes) else 1)
 
 
 @site_app.command("check")
@@ -679,9 +722,9 @@ def site_serve(
     sockets: Annotated[
         Path, typer.Option(help="where the decks' dev servers listen")
     ] = Path("out"),
-    dev: Annotated[
-        bool, typer.Option(help="the dev site (with the `dev: true` decks)")
-    ] = False,
+    site: SiteName = None,
+    dev: Dev = False,
+    today: Today = None,
     idle: Annotated[
         float,
         typer.Option(
@@ -690,15 +733,17 @@ def site_serve(
         ),
     ] = 300,
 ) -> None:
-    """Dev server of the whole course: index + its decks (production or dev)."""
+    """Dev server of the whole course: index + the decks of a site."""
     from .course_server import serve_course
+    from .site import schedule
 
+    c = course()
     serve_course(
-        course(),
+        c,
         port,
         [s.resolve() for s in static or []],
         sockets,
-        dev,
+        _site(schedule(c), site, dev, today),
         decks,
         url,
         idle,

@@ -10,7 +10,8 @@ from typer.testing import CliRunner
 
 from cathedra.course import Course
 from cathedra.kinds import ResourceKind, SiteContext
-from cathedra.variants import DEV, PRODUCTION
+from cathedra.sites import DEV_SITE as DEV
+from cathedra.sites import MAIN_SITE as PRODUCTION
 from cathedra_notebooks import practicals as pr
 from cathedra_notebooks import schedule
 from cathedra_notebooks.plugin import PracticalsKind, app, plugin
@@ -178,3 +179,93 @@ def test_schedule_for_make(course, capsys):
         "title": "Lecture two",
         "names": [{"id": "later", "optional": True, "solution": True}],
     }
+
+
+SITES = """
+sites:
+  ta: {include: all, audience: teacher, solutions: all}
+  one: {include: {lectures: [one]}, solutions: none}
+"""
+
+
+def test_schedule_per_site(course, capsys, tmp_path):
+    f = tmp_path / "course.yaml"
+    f.write_text(COURSE + SITES)
+    for args, expected in [
+        (["--dev", "--site", "ta"], ""),
+        (["--dev", "--site", "main"], "draft later"),
+        # `lectures:` alone: draft follows lecture one (no exclude-tags)
+        (["--dev", "--site", "one"], "later"),
+        (["--solutions", "--site", "ta"], "intro loops draft later"),
+        (["--solutions", "--site", "one"], ""),
+        (["--audience", "--site", "ta"], "teacher"),
+        (["--audience"], "student"),
+    ]:
+        schedule.main([*args, str(f)])
+        assert capsys.readouterr().out == expected + "\n", args
+    with pytest.raises(SystemExit):
+        schedule.main(["--site", "nope", str(f)])
+
+
+def test_solution_dates(course, tmp_path, monkeypatch):
+    f = tmp_path / "course.yaml"
+    f.write_text(
+        COURSE.replace(
+            "{id: loops, solution: true}", "{id: loops, solution: 2027-01-15}"
+        )
+    )
+    c = Course.load(f)
+
+    def solutions(today):
+        m = pr.manifest(c, c.site(today=today))
+        return [
+            p["id"]
+            for p in m["practicals"]
+            if any(x.get("solution") for x in p["files"])
+        ]
+
+    assert solutions("2027-01-14") == [] and solutions("2027-01-15") == ["loops"]
+    monkeypatch.setenv("CATHEDRA_TODAY", "2027-01-15")
+    r = CliRunner().invoke(app, ["manifest", "--course", str(f)])
+    assert r.exit_code == 0, r.output
+    assert "solution/local/loops.ipynb" in r.output
+    r = CliRunner().invoke(
+        app, ["manifest", "--course", str(f), "--today", "2027-01-01"]
+    )
+    assert "solution/local/loops.ipynb" not in r.output
+
+
+def test_teacher_site_lists_the_teacher_notebooks(course, tmp_path):
+    f = tmp_path / "course.yaml"
+    f.write_text(COURSE + SITES)
+    c = Course.load(f)
+    ta = c.site("ta")
+    m = pr.manifest(c, ta)
+    assert ids(m) == ["intro", "loops", "draft", "later"]
+    intro = {x["path"]: x for x in m["practicals"][0]["files"]}
+    # every solution (solutions: all), then the teacher notebooks
+    assert list(intro) == [
+        "local/intro.ipynb",
+        "colab/intro.ipynb",
+        "solution/local/intro.ipynb",
+        "solution/colab/intro.ipynb",
+        "teacher/local/intro.ipynb",
+        "teacher/colab/intro.ipynb",
+    ]
+    assert intro["teacher/local/intro.ipynb"]["teacher"] is True
+    [kind] = plugin.kinds
+    links = kind.resources(c, ta)[0].links
+    assert [x.variant for x in links][-2:] == ["teacher", "teacher"]
+    # a students' site: no teacher notebook
+    main = pr.manifest(c, c.site("main"))
+    assert not any(x.get("teacher") for p in main["practicals"] for x in p["files"])
+    # the same through the command, and its --dev alias of --site dev
+    r = CliRunner().invoke(app, ["manifest", "--course", str(f), "--site", "ta"])
+    assert r.exit_code == 0 and json.loads(r.output) == pr.manifest(c, ta, base_url="")
+    dev = CliRunner().invoke(app, ["manifest", "--course", str(f), "--dev"])
+    assert (
+        dev.output
+        == CliRunner()
+        .invoke(app, ["manifest", "--course", str(f), "--site", "dev"])
+        .output
+    )

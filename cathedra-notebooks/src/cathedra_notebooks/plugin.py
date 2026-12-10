@@ -28,7 +28,7 @@ class PracticalsKind:
     name = "practicals"
     variants = ("student", "teacher", "solution")
 
-    def resources(self, course, variant):
+    def resources(self, course, site):
         from cathedra.kinds import Link, Resource, Section
 
         from . import practicals as pr
@@ -38,7 +38,7 @@ class PracticalsKind:
         lay = pr.layout(course)
         if lay is None:
             return []
-        manifest = pr.manifest(course, variant, lay=lay) or {}
+        manifest = pr.manifest(course, site, lay=lay) or {}
         refs = {p.id: p for p in course.practicals()}
         out = []
         for entry in manifest.get("practicals", []):
@@ -48,7 +48,11 @@ class PracticalsKind:
                 Link(
                     f["label"],
                     manifest["baseUrl"] + f["path"],
-                    "solution" if f.get("solution") else "student",
+                    "teacher"
+                    if f.get("teacher")
+                    else "solution"
+                    if f.get("solution")
+                    else "student",
                     f.get("url"),
                 )
                 for f in entry["files"]
@@ -84,7 +88,7 @@ class PracticalsKind:
 
         from . import practicals as pr
 
-        manifest = pr.manifest(ctx.course, ctx.variant)
+        manifest = pr.manifest(ctx.course, ctx.site)
         return SiteEntries(data={"practicals": manifest} if manifest else {})
 
     def site_files(self, course) -> list[Path]:
@@ -106,8 +110,6 @@ class PracticalsKind:
         """The notebooks `make <variant>` writes (student/teacher/solution
         trees of the default layout: tp.mk's DESTDIR_TP, TEACHER_DIR...
         may differ)."""
-        from cathedra.variants import Variant
-
         from . import practicals as pr
 
         lay = pr.layout(course)
@@ -116,7 +118,7 @@ class PracticalsKind:
         base = {"student": "student", "teacher": "teacher"}.get(
             variant, f"student/{lay.solution_dir or 'solution'}"
         )
-        manifest = pr.manifest(course, Variant.site(dev=True), lay=lay) or {}
+        manifest = pr.manifest(course, course.site("dev"), lay=lay) or {}
         return [
             lay.root / base / sub / f"{p['id']}.ipynb"
             for p in manifest.get("practicals", [])
@@ -153,9 +155,23 @@ def _course(path: Path | None):
 @app.command("manifest")
 def manifest_cmd(
     course: CourseOpt = None,
+    site: Annotated[
+        Optional[str],
+        typer.Option(
+            "--site", help="the site's (course.yaml's `sites:`; default: main)"
+        ),
+    ] = None,
     dev: Annotated[
-        bool, typer.Option("--dev", help="the dev site's (`dev: true` ones too)")
+        bool, typer.Option("--dev", help="the dev site's (= --site dev)")
     ] = False,
+    today: Annotated[
+        Optional[str],
+        typer.Option(
+            "--today",
+            help="the build's date, YYYY-MM-DD (solutions released from a date; "
+            "default: $CATHEDRA_TODAY, else today)",
+        ),
+    ] = None,
     base_url: Annotated[
         str,
         typer.Option(
@@ -171,13 +187,13 @@ def manifest_cmd(
     """The practicals' manifest (JSON): what `make manifest` writes."""
     import json
 
-    from cathedra.variants import Variant
+    from cathedra.cli import select_site
 
     from . import manifest as mf
     from . import practicals as pr
 
     c = _course(course)
-    m = pr.manifest(c, Variant.site(dev), base_url=base_url)
+    m = pr.manifest(c, select_site(c, site, dev, today), base_url=base_url)
     if m is None:
         print("no practicals in this course", file=sys.stderr)
         raise typer.Exit(1)
@@ -194,16 +210,26 @@ def schedule_cmd(
     course: CourseOpt = None,
     mode: Annotated[
         str,
-        typer.Argument(help="order, dev, solutions or groups"),
+        typer.Argument(help="order, dev (held back), solutions, groups or audience"),
     ] = "order",
+    site: Annotated[
+        Optional[str],
+        typer.Option("--site", help="the site (default: main)"),
+    ] = None,
+    today: Annotated[
+        Optional[str], typer.Option("--today", help="the build's date, YYYY-MM-DD")
+    ] = None,
 ) -> None:
     """The practicals of the schedule, for make (ORDER, DEV, SOLUTIONS)."""
+    from cathedra.cli import select_site
+
     from .schedule import MODES, text
 
     if mode not in MODES:
         print(f"{mode}: one of {', '.join(MODES)}", file=sys.stderr)
         raise typer.Exit(2)
-    print(text(_course(course), mode))
+    c = _course(course)
+    print(text(c, mode, select_site(c, site, False, today)))
 
 
 class NotebooksPlugin:

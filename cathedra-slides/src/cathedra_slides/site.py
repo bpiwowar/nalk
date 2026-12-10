@@ -5,18 +5,22 @@ plugin's kind; by default one index page). Run
 from the course directory (makefile.mk does: `make site`, `site-pdf`,
 `serve-course`, `deploy`…).
 
-    cathedra site decks [--dev] [--pdf]       ids of the decks to build
-    cathedra site build --out=DIR [--dev] [--static=DIR] [--decks=PATH] [--url=URL]
+    cathedra site decks [--site=NAME] [--pdf]       ids of the decks to build
+    cathedra site build --out=DIR [--site=NAME] [--static=DIR] [--decks=PATH] [--url=URL]
          the decks (DIR/[PATH/]<id>/) with the static files, then the pages
-    cathedra site index --out=DIR [--dev] [--decks=PATH] [--url=URL]
+    cathedra site index --out=DIR [--site=NAME] [--decks=PATH] [--url=URL]
          the pages alone (the decks' outlines from DIR/[PATH/]<id>/outline.json)
-    cathedra site pdf --out=DIR [--dev] [--force]
+    cathedra site pdf --out=DIR [--site=NAME] [--force]
          DIR/<id>.pdf of the decks with `pdf: true`, compiled again only when
          the MD5 of what they read changed (.cache/pdf/)
     cathedra site check --out=DIR    no local absolute path in DIR
-    cathedra site serve [--port=9010] [--static=DIR …] [--decks=PATH] [--url=URL]
+    cathedra site serve [--site=NAME] [--port=9010] [--static=DIR …] [--decks=PATH] [--url=URL]
          dev server of the whole course: the pages, each deck on /[PATH/]<id>/
          (its own dev server, started on the first request), DIR files else
+
+`--site`: a site of the course (cathedra.sites: `main` by default, `--dev`
+is `--site dev`), what it includes, for whom (a teacher's or a development
+site: the decks with the teacher's notes), its URL (`--url` wins).
 
 The schedule is $SLIDES_SCHEDULE (YAML): `lectures: [{id, title, dev, pdf,
 externalPdf, summary, target, timePerSlide, …}]`, plus optional top-level
@@ -44,6 +48,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cathedra.sites import Site, as_site
+
 from .outline import OUTLINE_VERSION, compile_outlines
 from .paths import TYPST, Course, schedule as load_schedule
 
@@ -65,16 +71,17 @@ def is_deck(course: Course, lec: dict) -> bool:
     )
 
 
-def entries(sched: dict, dev: bool = False) -> list[dict]:
-    """The lectures the site lists (dev ones only in the dev site)."""
-    return [lec for lec in sched["lectures"] if dev or not lec.get("dev")]
+def entries(sched: dict, site: "Site | bool" = False) -> list[dict]:
+    """The lectures a site lists (`site`: or the former `dev` flag)."""
+    site = as_site(site)
+    return [lec for lec in sched["lectures"] if site.includes_lecture(lec)]
 
 
 def deck_ids(
-    course: Course, sched: dict, dev: bool = False, pdf: bool = False
+    course: Course, sched: dict, site: "Site | bool" = False, pdf: bool = False
 ) -> list[str]:
     out = []
-    for lec in entries(sched, dev):
+    for lec in entries(sched, site):
         if lec.get("id") and not lec.get("externalPdf") and not is_deck(course, lec):
             print(
                 f"[site] {lec['id']}: no lectures/{lec['id']}.typ, left out",
@@ -122,7 +129,7 @@ def outlines(
 # ------------------------------------------------------------------- pages
 def site_context(
     sched: dict,
-    dev: bool,
+    site: "Site | bool",
     decks: str = "",
     site_url: str = "",
     out: Path | None = None,
@@ -131,14 +138,14 @@ def site_context(
     """The core's context for the pages of this schedule."""
     from .site_pages import site_context as ctx
 
-    return ctx(sched, dev, decks, site_url, out=out, **kw)
+    return ctx(sched, site, decks, site_url, out=out, **kw)
 
 
 def write_index(
     course: Course,
     sched: dict,
     out: Path,
-    dev: bool,
+    site: "Site | bool",
     decks: str = "",
     site_url: str = "",
 ) -> None:
@@ -146,7 +153,7 @@ def write_index(
     the built decks (SlidesKind), the other kinds' entries."""
     from cathedra.site import write_pages
 
-    ctx = site_context(sched, dev, decks, site_url, out=out)
+    ctx = site_context(sched, site, decks, site_url, out=out)
     write_pages(ctx, out, rel=course.rel)
 
 
@@ -174,7 +181,7 @@ def build_site(
     course: Course,
     sched: dict,
     out: Path,
-    dev: bool,
+    site: "Site | bool",
     statics: list[Path],
     jobs: int = 0,
     decks: str = "",
@@ -183,7 +190,8 @@ def build_site(
     """The decks in out/<decks>/<id>/ with the static files, then the pages."""
     from .build import DeckBuild
 
-    ids = deck_ids(course, sched, dev)
+    site = as_site(site)
+    ids = deck_ids(course, sched, site)
     decks = decks.strip("/")
     decks_out = out / decks if decks else out
     decks_out.mkdir(parents=True, exist_ok=True)
@@ -194,22 +202,25 @@ def build_site(
             if e.is_dir() and (e / "slides.html").exists():
                 print(f"[site] removing {e.name}/ (the decks are in {decks}/)")
                 shutil.rmtree(e)
-    # a deck that left the site (removed, or now `dev: true`) goes too
+    # a deck that left the site (removed, or no longer in its rule) goes too
     for e in decks_out.iterdir():
         if e.is_dir() and e.name not in ids and (e / "slides.html").exists():
             print(f"[site] removing {e.name}/ (no longer in the site)")
             shutil.rmtree(e)
 
     def one(i: str) -> bool:
-        # the production site is the students': no #todo / #to-check notes
-        return DeckBuild(course, course.deck_file(i), decks_out, notes=dev).build_all()
+        # a students' site (not a development one): no #todo / #to-check
+        # notes, no speaker notes
+        return DeckBuild(
+            course, course.deck_file(i), decks_out, notes=site.notes
+        ).build_all()
 
     with ThreadPoolExecutor(jobs or min(8, os.cpu_count() or 4)) as ex:
         ok = all(list(ex.map(one, ids)))
     for d in statics:
         if d.exists():
             copy_static(d, decks_out)
-    write_index(course, sched, out, dev, decks, site_url)
+    write_index(course, sched, out, site, decks, site_url)
     check_paths(course, out)
     return ok
 

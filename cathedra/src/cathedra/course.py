@@ -11,19 +11,24 @@
         practicals:             # the practicals it introduces, in order
           - tokens              # a name, or a mapping:
           - {id: attention, optional: true, dev: true, solution: true}
+    sites: {...}                # the course's sites (cathedra.sites)
 
 Any other key, on a lecture or at the top, belongs to a plugin or to the
 course's templates, and is kept as is (`Course.data`, `Lecture.data`).
 
 Paths in the file are relative to its directory, `Course.root`.
 
-The variant flags, as the core reads them (the plugins ask, not read):
+What a site includes, as the core decides it (the plugins ask, not read;
+see cathedra.sites):
 
-- a lecture with `dev: true` is in the dev site only, and so are the
-  practicals it introduces; a practical `{id, dev: true}` alone too;
-- a practical's solution is handed out when it says `solution: true`, or,
-  saying nothing, when the course says so (`practical: {solution: true}`):
-  the practical's own setting wins.
+- entries have tags (`tags: [...]`; `dev: true` is the tag `dev`); a site's
+  rule includes lectures and practicals by their tags and ids (`main`,
+  without a `sites:` block: all but the `dev` ones, and the practicals of a
+  `dev` lecture; `dev`: all);
+- a practical's solution is handed out when it says `solution: true` (or a
+  date that has come), or, saying nothing, when the course says so
+  (`practical: {solution: ...}`): the practical's own setting wins; a site
+  may hand them all out or none (`solutions: all | none`).
 """
 
 from __future__ import annotations
@@ -36,7 +41,7 @@ from typing import Any
 
 import yaml
 
-from .variants import Variant
+from .sites import MAIN, Site, SiteError, parse_sites, tags_of
 
 #: the name of the course file, looked for by `find_course_file`
 COURSE_FILE = "course.yaml"
@@ -56,11 +61,18 @@ class PracticalRef:
     dev_flag: Any = None
     solution_flag: Any = None
     data: Any = None  # the entry as written: a name or a mapping
+    #: its own tags (`tags`, and `dev` for `dev: true`)
+    own_tags: frozenset[str] = frozenset()
+
+    @property
+    def tags(self) -> frozenset[str]:
+        """Its tags and its lecture's."""
+        return self.own_tags | (self.lecture.tags if self.lecture else frozenset())
 
     @property
     def dev(self) -> bool:
-        """In the dev site only: marked so, or introduced by a dev lecture."""
-        return bool(self.dev_flag) or bool(self.lecture and self.lecture.dev)
+        """Tagged `dev` (`dev: true`), or introduced by a dev lecture."""
+        return "dev" in self.tags
 
 
 @dataclass
@@ -72,6 +84,8 @@ class Lecture:
     dev: bool
     practicals: list[PracticalRef]
     data: dict
+    #: its tags (`tags`, and `dev` for `dev: true`)
+    tags: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -94,12 +108,14 @@ class Course:
         for raw in data.get("lectures") or []:
             if not isinstance(raw, dict):
                 continue
+            tags = tags_of(raw)
             lec = Lecture(
                 id=raw.get("id"),
                 title=raw.get("title"),
-                dev=bool(raw.get("dev")),
+                dev="dev" in tags,
                 practicals=[],
                 data=raw,
+                tags=tags,
             )
             for p in raw.get("practicals") or []:
                 if isinstance(p, dict):
@@ -110,6 +126,7 @@ class Course:
                         dev_flag=p.get("dev"),
                         solution_flag=p.get("solution"),
                         data=p,
+                        own_tags=tags_of(p),
                     )
                 else:
                     ref = PracticalRef(id=str(p), lecture=lec, data=p)
@@ -129,8 +146,9 @@ class Course:
         return str(self.data.get("lang") or "en").lower().split("-")[0]
 
     @property
-    def site(self) -> dict:
-        """The `site:` block (the course's pages)."""
+    def pages(self) -> dict:
+        """The `site:` block (the course's pages: templates, data, pages);
+        the sites themselves: `sites()`, `site(name)`."""
         return self.data.get("site") or {}
 
     def settings(self, section: str) -> dict:
@@ -142,19 +160,35 @@ class Course:
         """A path of the file (relative to its directory)."""
         return (self.root / rel).resolve()
 
-    # --------------------------------------------------------- variants
-    def lectures_in(self, variant: Variant) -> list[Lecture]:
-        """The lectures a variant lists (`dev` ones in the dev state only)."""
-        return [lec for lec in self.lectures if variant.includes(lec.dev)]
+    # ------------------------------------------------------------ sites
+    def sites(self, today=None) -> dict[str, Site]:
+        """The course's sites, by name: `main` and `dev` (the defaults, unless
+        `sites:` gives them), then those of `sites:`. `today`: the build's
+        date (default: $CATHEDRA_TODAY, else today)."""
+        return {n: s.on(today) for n, s in parse_sites(self.data.get("sites")).items()}
 
-    def practicals(self, variant: Variant | None = None) -> list[PracticalRef]:
+    def site(self, name: str | None = None, today=None) -> Site:
+        """A site of the course (`main` by default); SiteError if unknown."""
+        name = name or MAIN
+        sites = self.sites(today)
+        if name not in sites:
+            raise SiteError(
+                f"no site {name!r} in the course (sites: {', '.join(sites)})"
+            )
+        return sites[name]
+
+    def lectures_in(self, site: Site) -> list[Lecture]:
+        """The lectures a site lists."""
+        return [lec for lec in self.lectures if site.includes_lecture(lec)]
+
+    def practicals(self, site: Site | None = None) -> list[PracticalRef]:
         """The practicals of the schedule, in its order (all of them, or those
-        in `variant`)."""
+        in `site`)."""
         return [
             p
             for lec in self.lectures
             for p in lec.practicals
-            if variant is None or variant.includes(p.dev)
+            if site is None or site.includes_practical(p)
         ]
 
     def practical_order(self) -> list[str]:
@@ -162,24 +196,34 @@ class Course:
         return [p.id for p in self.practicals()]
 
     def dev_practicals(self) -> list[str]:
-        """The practicals in the dev site only."""
+        """The practicals tagged `dev` (or introduced by a dev lecture)."""
         return [p.id for p in self.practicals() if p.dev]
 
+    def held_back(self, site: Site | None = None) -> list[str]:
+        """The practicals a site leaves out (main: the dev ones)."""
+        site = site or self.site()
+        return [p.id for p in self.practicals() if not site.includes_practical(p)]
+
     @property
-    def solution_default(self) -> bool:
-        """Whether a practical saying nothing hands its solution out."""
-        return bool(self.settings("practical").get("solution", False))
+    def solution_default(self) -> Any:
+        """What a practical saying nothing says of its solution (the course's
+        `practical: {solution: ...}`: a boolean or a date)."""
+        return self.settings("practical").get("solution", False)
 
-    def solution_released(self, ref: PracticalRef) -> bool:
-        """Whether a practical's solution is handed out: its own `solution:`,
-        else the course's (`practical: {solution: ...}`)."""
+    def solution_released(self, ref: PracticalRef, site: Site | None = None) -> bool:
+        """Whether a practical's solution is handed out in a site (main by
+        default): its own `solution:`, else the course's; a date once it has
+        come; the site's `solutions:` policy first."""
+        site = site or self.site()
         if isinstance(ref.data, dict) and "solution" in ref.data:
-            return bool(ref.data["solution"])
-        return self.solution_default
+            return site.releases(ref.data["solution"])
+        return site.releases(self.solution_default)
 
-    def released_solutions(self) -> list[str]:
-        """The practicals whose solution is handed out."""
-        return [p.id for p in self.practicals() if self.solution_released(p)]
+    def released_solutions(self, site: Site | None = None) -> list[str]:
+        """The practicals whose solution a site (main by default) hands out
+        (whether the site includes them or not: see `held_back`)."""
+        site = site or self.site()
+        return [p.id for p in self.practicals() if self.solution_released(p, site)]
 
     def practical_groups(self) -> list[dict]:
         """The practicals by lecture: `[{title, names}]`, `names` as written

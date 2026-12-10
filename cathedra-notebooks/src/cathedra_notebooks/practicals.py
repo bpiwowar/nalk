@@ -11,6 +11,7 @@ Where they are, and how they are published, from the course file's
       bundle: tp-uv.zip       # the students' archive, in the student tree (ZIP)
       solutionBundle: null    # the solutions' archive, likewise (SOLUTION_ZIP)
       solutionDir: solution   # the solutions, in the student tree; "" for none
+      teacherDir: teacher     # a teacher's site: the teacher notebooks, in it
       exercises: exercises    # the Typst exercise sheets, in root (EXERCISES_DIR)
       colabGit: {url: ..., branch: main}   # GIT_PUBLISH_URL / _BRANCH
 
@@ -28,11 +29,16 @@ with a `[tool.cathedra-notebooks]` (or the former
 `[tool.jupytext-notebook-helper]`) table, else a `sources/` directory of
 `.py` files. No such directory: the course has no practicals.
 
-What the core decides (cathedra.course, cathedra.variants), and the make
-build reads too (ORDER, DEV, SOLUTIONS: see `cathedra_notebooks.schedule`):
-the order, the `dev` practicals (in the dev site only), the released
-solutions. What the sources' headers say (`publish:`, `solution:`) still
-wins, as in the make build (cathedra_notebooks.selection).
+What the core decides for each site (cathedra.course, cathedra.sites), and
+the make build reads too (ORDER, DEV, SOLUTIONS: see
+`cathedra_notebooks.schedule`): the order, the practicals a site holds back
+(main: the `dev` ones), the solutions it hands out (by the course, a date, the
+site's `solutions:`). What the sources' headers say (`publish:`,
+`solution:`) still wins, as in the make build (cathedra_notebooks.selection).
+
+A teacher's site (`audience: teacher`) lists the teacher notebooks too
+(`teacherDir`, under the site's student tree: tp.mk builds them there for
+such a site), each marked `"teacher": true` in the manifest.
 """
 
 from __future__ import annotations
@@ -43,7 +49,7 @@ from pathlib import Path
 from typing import Any
 
 from cathedra.course import Course
-from cathedra.variants import Variant
+from cathedra.sites import Site, as_site
 
 #: where the practicals are looked for, from the course file's directory
 CANDIDATES = ("practical", "pratical", "practicals", "notebooks", ".")
@@ -61,6 +67,7 @@ class Layout:
     bundle: str | None = "tp-uv.zip"
     solution_bundle: str | None = None
     solution_dir: str | None = "solution"
+    teacher_dir: str = "teacher"
     exercises: Path | None = None
     local: str = "local"
     colab: str = "colab"
@@ -112,22 +119,25 @@ def layout(course: Course) -> Layout | None:
         bundle=conf.get("bundle", "tp-uv.zip") or None,
         solution_bundle=conf.get("solutionBundle") or None,
         solution_dir=(conf.get("solutionDir", "solution") or "").strip("/") or None,
+        teacher_dir=(conf.get("teacherDir") or "teacher").strip("/"),
         exercises=exercises if any(exercises.glob("*.typ")) else None,
         colab_git_url=git.get("url") or None,
         colab_git_branch=git.get("branch") or "main",
     )
 
 
-def selection(course: Course, lay: Layout, variant: Variant) -> dict[str, Any]:
-    """What a variant hands out, as tp.mk computes it: `order`, `exclude`
-    (the `dev` practicals, out of the production site), `released` (the
-    solutions the course releases), and `solution_names` (the published
-    sources whose solution is out, after the headers)."""
+def selection(course: Course, lay: Layout, site: "Site | bool") -> dict[str, Any]:
+    """What a site hands out, as tp.mk computes it: `order`, `exclude` (the
+    practicals it holds back: main, the `dev` ones), `released` (the
+    solutions it hands out), and `solution_names` (the published sources
+    whose solution is out, after the headers). `site`: or the former `dev`
+    flag."""
     from cathedra_notebooks import selection as sel
 
+    site = as_site(site)
     order = course.practical_order()
-    released = course.released_solutions()
-    exclude = [] if variant.dev else course.dev_practicals()
+    released = course.released_solutions(site)
+    exclude = course.held_back(site)
     _, solutions = sel.select(
         lay.sources, solutions_default=False, order=order, released=released
     )
@@ -142,19 +152,21 @@ def selection(course: Course, lay: Layout, variant: Variant) -> dict[str, Any]:
 
 def manifest(
     course: Course,
-    variant: Variant,
+    site: "Site | bool",
     base_url: str | None = None,
     lay: Layout | None = None,
 ) -> dict[str, Any] | None:
-    """The manifest of the practicals (cathedra_notebooks.manifest) a variant
+    """The manifest of the practicals (cathedra_notebooks.manifest) a site
     hands out: what `make manifest` writes (`make manifest-dev` for the dev
-    state). `base_url`: the manifest's, default the layout's `url`."""
+    site); a teacher's site lists the teacher notebooks too. `base_url`: the
+    manifest's, default the layout's `url`."""
     from cathedra_notebooks import manifest as mf
 
     lay = lay or layout(course)
     if lay is None:
         return None
-    s = selection(course, lay, variant)
+    site = as_site(site)
+    s = selection(course, lay, site)
     bundles = []
     if lay.bundle:
         bundles.append({"id": "student", "path": lay.bundle})
@@ -179,6 +191,7 @@ def manifest(
         solutions=s["released"],
         colab_url_prefix=prefix,
         exercises_dir=lay.exercises,
+        teacher_subdir=lay.teacher_dir if site.teacher else None,
         url=lay.url if base_url is None else base_url,
     )
 

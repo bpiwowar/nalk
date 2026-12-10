@@ -175,3 +175,50 @@ def test_pause_in_a_frame_in_a_frag(course, course_dir):
     comp = _steps_deck(course, course_dir, "#frag(2)[#definition[a #pause b]]\n")
     assert not comp.ok
     assert any("#pause in a frame" in e.message for e in comp.errors)
+
+
+def test_index_outline_times_per_site(course, course_dir):
+    """A site's own `timing` wins; a teacher's site shows the times as a
+    development one does (it includes the dev entries)."""
+    from cathedra.sites import Site
+
+    from cathedra_slides.outline import compile_outlines
+
+    [(_, outline)] = compile_outlines(
+        course, [{"id": "demo", "file": course.deck_file("demo")}]
+    )
+    sched = {"lectures": [{"id": "demo", "title": "The demo"}]}
+
+    def page(site):
+        return render_pages(course, sched, {"demo": outline}, dev=site)["index.html"]
+
+    ta = Site.parse("ta", {"include": "all", "audience": "teacher"})
+    assert ta.notes and 'class="outline-time"' in page(ta)
+    shown = Site.parse("x", {"timing": True})
+    assert not shown.notes and 'class="outline-time"' in page(shown)
+    hidden = Site.parse("dev", {"timing": False})
+    assert 'class="outline-time"' not in page(hidden)
+
+
+def test_cli_site_decks_by_site(course_dir, monkeypatch):
+    """`cathedra site decks --site NAME`: the decks of a site of the course
+    file; `--dev` is `--site dev`."""
+    (course_dir / "course.yaml").write_text(
+        "lectures:\n"
+        "  - {id: demo, title: Demo, tags: [dev], pdf: true}\n"
+        "sites:\n"
+        "  ta: {include: all, audience: teacher}\n"
+        "  fc: {include: {tags: [fc]}}\n"
+    )
+    monkeypatch.setenv("SLIDES_SCHEDULE", str(course_dir / "course.yaml"))
+    runner = CliRunner()
+
+    def decks(*args):
+        r = runner.invoke(app, ["site", "decks", *args])
+        assert r.exit_code == 0, r.output
+        return r.output.strip()
+
+    assert decks() == "" and decks("--site", "fc") == ""
+    assert decks("--dev") == decks("--site", "dev") == decks("--site", "ta") == "demo"
+    r = runner.invoke(app, ["site", "decks", "--site", "nope"])
+    assert r.exit_code == 2 and "no site 'nope'" in r.output

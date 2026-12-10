@@ -14,9 +14,11 @@ says what to render:
         - {template: index.html, out: index.html}   # redirect in <decks>/
         - {template: cathedra/redirect.html, out: slides/index.html, to: ./}
 
-Paths are relative to the course file. In the production site, every entry
-of a list (lecture, practical, anything) with `dev: true` is dropped, in the
-course file and in the data alike (cathedra.variants).
+Paths are relative to the course file. Each site (cathedra.sites) sees the
+course file and the data through its rule: the lectures and practicals it
+includes, and no list entry its tags leave out (in `main`: every entry with
+`dev: true` or the tag `dev`), at any depth, in the course file and in the
+data alike.
 
 `data.<name>`: a kind's entry of that name (the notebooks plugin's
 `practicals`, the manifest of the practicals), unless `site.data` names a
@@ -25,8 +27,10 @@ manifest`, keeps it).
 
 A template sees `lectures` (from the slides: the listed ones, each with
 `url`, `pdf_url`, `deck`, `synopsis`, `outline`), any other variable a kind
-gives, `schedule` (the course file), `data`, `site` (`dev`, `url`,
-`decks`, `live`), `t` (the wording), `lang`, `page` (its `out`, and its
+gives, `schedule` (the course file, as the site sees it), `data`, `site`
+(`name`, `dev`, `url`, `decks`, `live`, `audience`, `teacher`, `solutions`,
+and the site's other keys in `sites:`), `t` (the wording: the course's
+`index`, then the site's), `lang` (the site's, else the course's), `page` (its `out`, and its
 other keys) and `url(path)`: a path from the site's root (or an absolute
 URL), as a link from the page. Data files in `.md` / `.html` / `.txt` are
 text, as is (filter `markdown(shift=0)`: Markdown as HTML, its headings
@@ -53,7 +57,7 @@ from markupsafe import Markup
 
 from .course import Course
 from .kinds import SiteContext, SiteEntries
-from .variants import strip_dev
+from .sites import Site, as_site
 
 BUILTIN = Path(__file__).resolve().parent / "site_templates"
 
@@ -80,10 +84,12 @@ STRINGS = {
 
 
 # ------------------------------------------------------------------- data
-def load_data(course: Course, dev: bool) -> dict:
-    """The `site.data` files, by name (None when missing, with a warning)."""
+def load_data(course: Course, site: "Site | bool") -> dict:
+    """The `site.data` files, by name (None when missing, with a warning), as
+    the site sees them (`site`: or the former `dev` flag)."""
+    site = as_site(site)
     out = {}
-    for name, rel in (course.site.get("data") or {}).items():
+    for name, rel in (course.pages.get("data") or {}).items():
         f = course.root / rel
         if not f.exists():
             print(f"[site] no data file {rel} (data.{name})", file=sys.stderr)
@@ -94,14 +100,14 @@ def load_data(course: Course, dev: bool) -> dict:
             out[name] = text  # as is: `{{ data.x | markdown }}` for Markdown
             continue
         value = json.loads(text) if f.suffix == ".json" else yaml.safe_load(text)
-        out[name] = value if dev else strip_dev(value)
+        out[name] = site.keep(value)
     return out
 
 
 def data_files(course: Course) -> list[Path]:
     """The files the pages are made from, besides what the kinds use (for a
     server to know when they changed)."""
-    conf = course.site
+    conf = course.pages
     files = [course.root / rel for rel in (conf.get("data") or {}).values()]
     if conf.get("templates"):
         d = course.root / conf["templates"]
@@ -111,7 +117,7 @@ def data_files(course: Course) -> list[Path]:
 
 
 def pages(course: Course, decks: str) -> list[dict]:
-    conf = course.site
+    conf = course.pages
     if conf.get("pages"):
         return conf["pages"]
     out = [{"template": "index.html", "out": "index.html"}]
@@ -167,7 +173,7 @@ def markdown(text: str | None, shift: int = 0) -> Markup:
 
 def environment(course: Course) -> Environment:
     loaders = []
-    conf = course.site
+    conf = course.pages
     if conf.get("templates"):
         loaders.append(FileSystemLoader(str(course.root / conf["templates"])))
     builtin = FileSystemLoader(str(BUILTIN))
@@ -213,34 +219,40 @@ def render_pages(
     """`out` path (from the site's root) -> HTML, for every page. `entries`:
     the kinds' (default: every installed kind's, `collect`)."""
     course = ctx.course
-    dev = ctx.dev
+    site = ctx.site
     decks = ctx.decks.strip("/")
     entries = collect(ctx) if entries is None else entries
-    lang = course.lang
+    lang = str(site.setting(course.data, "lang") or "en").lower().split("-")[0]
     strings = {
         **STRINGS["en"],
         **STRINGS.get(lang, {}),
         **(course.data.get("index") or {}),
+        **(site.options.get("index") or {}),
     }
     env = environment(course)
     variables: dict = {"lectures": []}
     data: dict = {}
     for e in entries:
         variables.update(e.variables)
-        data.update({k: ctx.variant.keep(v) for k, v in e.data.items()})
-    data.update(load_data(course, dev))  # a site.data file wins
+        data.update({k: site.keep(v) for k, v in e.data.items()})
+    data.update(load_data(course, site))  # a site.data file wins
     site_url = ctx.url
     base = {
         **variables,
-        "schedule": ctx.variant.keep(course.data),
+        "schedule": site.keep_course(course.data),
         "data": data,
         "site": {
-            "dev": dev,
+            **site.options,
+            "name": site.name,
+            "dev": site.dev,
             "url": site_url
             if not site_url or site_url.endswith("/")
             else site_url + "/",
             "decks": decks,
             "live": ctx.live,
+            "audience": site.audience.value,
+            "teacher": site.teacher,
+            "solutions": site.solutions.value,
         },
         "t": strings,
         "lang": lang,

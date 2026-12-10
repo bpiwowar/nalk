@@ -18,8 +18,8 @@ class SlidesKind:
     """The decks: one resource per lecture of the schedule with a deck."""
 
     name = "slides"
-    # student: the production decks (no #todo / #to-check notes); teacher:
-    # with them
+    # student: the students' decks (no #todo / #to-check notes, no speaker
+    # notes); teacher: with them (a teacher's or a development site's)
     variants = ("student", "teacher")
 
     def _schedule(self, model, slides) -> dict:
@@ -29,8 +29,9 @@ class SlidesKind:
             return schedule(slides)
         return {**model.data, "lectures": model.data.get("lectures") or []}
 
-    def resources(self, course, variant):
+    def resources(self, course, site):
         from cathedra.kinds import Link, Resource, Section
+        from cathedra.sites import tags_of
 
         from .paths import Course
         from .site import deck_ids
@@ -39,10 +40,10 @@ class SlidesKind:
         if not slides.lectures.is_dir():  # not run from the slides' directory
             return []
         sched = self._schedule(course, slides)
-        ids = set(deck_ids(slides, sched, variant.dev))
+        ids = set(deck_ids(slides, sched, site))
         out = []
         for lec in sched["lectures"]:
-            if not variant.includes(lec) or lec.get("id") not in ids:
+            if not site.includes(lec) or lec.get("id") not in ids:
                 continue
             i = lec["id"]
             links = [Link("Slides", f"{i}/")]
@@ -60,10 +61,11 @@ class SlidesKind:
                     id=i,
                     title=lec.get("title"),
                     summary=(outline or {}).get("synopsis") or lec.get("summary"),
-                    dev=bool(lec.get("dev")),
+                    dev="dev" in tags_of(lec),
                     sections=sections,
                     links=links,
                     variants=self.variants,
+                    # (which of them a site shows: site.notes)
                     source=slides.deck_path(i),
                     extra={
                         k: v
@@ -81,7 +83,7 @@ class SlidesKind:
 
         slides = Course()
         sched = self._schedule(ctx.course, slides)
-        ids = deck_ids(slides, sched, ctx.dev)
+        ids = deck_ids(slides, sched, ctx.site)
         decks = ctx.decks.strip("/")
         if ctx.live_dir is not None:
             directory = ctx.live_dir
@@ -100,7 +102,7 @@ class SlidesKind:
         from .site import deck_ids
 
         slides = Course()
-        ids = ids or deck_ids(slides, self._schedule(course, slides), dev=True)
+        ids = ids or deck_ids(slides, self._schedule(course, slides), site=True)
         out = slides.root / "out"
         notes = variant != "student"
         return all(
@@ -113,7 +115,7 @@ class SlidesKind:
         from .site import deck_ids
 
         slides = Course()
-        ids = deck_ids(slides, self._schedule(course, slides), dev=True)
+        ids = deck_ids(slides, self._schedule(course, slides), site=True)
         return [slides.root / "out" / i for i in ids]
 
 

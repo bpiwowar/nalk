@@ -1,4 +1,5 @@
-"""The core's course model (cathedra.course) and variants (cathedra.variants)."""
+"""The core's course model (cathedra.course), and the former variants
+(cathedra.variants, now cathedra.sites: see test_sites.py)."""
 
 from __future__ import annotations
 
@@ -99,8 +100,10 @@ def test_find_course_file(tmp_path, monkeypatch):
     assert load_course(search=False).lectures == []
 
 
-def test_variants():
-    assert PRODUCTION == Variant(Audience.STUDENT, State.PUBLISHED)
+def test_variants_are_the_default_sites():
+    assert PRODUCTION == Variant.site(False) and PRODUCTION.name == "main"
+    assert DEV == Variant.site(True) and DEV.name == "dev"
+    assert PRODUCTION.audience is Audience.STUDENT and State.DEV.value == "dev"
     assert DEV.dev and not PRODUCTION.dev
     assert PRODUCTION.includes({"id": "x"}) and not PRODUCTION.includes({"dev": True})
     assert DEV.includes({"dev": True}) and not PRODUCTION.includes(True)

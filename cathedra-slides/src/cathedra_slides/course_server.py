@@ -1,7 +1,7 @@
 """The dev server of the whole course (`make serve-course` / `make serve-dev`).
 
-`dev=False` shows what the production site lists (no `dev: true` entries),
-`dev=True` the dev site.
+`site`: the site it shows (cathedra.sites: what it lists, for whom; or the
+former `dev` flag: `False` the main site, `True` the dev one).
 
 The site's pages (cathedra.site, the core's; the index on /), rendered again
 when a source, a template, a data file or a file a kind's entries come from
@@ -100,7 +100,7 @@ class CourseServer:
         course: Course,
         statics: list[Path],
         sockets: Path,
-        dev: bool = False,
+        site=False,
         decks: str = "",
         site_url: str = "",
         idle: float = 300,
@@ -110,7 +110,8 @@ class CourseServer:
         self.active: dict[str, int] = {}
         self.idlers: dict[str, asyncio.TimerHandle] = {}
         self.course = course
-        self.dev = dev
+        # a cathedra.sites.Site, or the former `dev` flag
+        self.site = site
         self.statics = [s.resolve() for s in statics]
         self.decks = decks.strip("/")
         self.site_url = site_url
@@ -125,7 +126,8 @@ class CourseServer:
         self.boot = f"{os.getpid()}-{time.time()}"
 
     def ids(self) -> list[str]:
-        return deck_ids(self.course, schedule(self.course), dev=self.dev)
+        sched = schedule(self.course)
+        return deck_ids(self.course, sched, site_context(sched, self.site).site)
 
     def socket_of(self, deck: str) -> Path:
         return self.sockets / f"{deck}.sock"
@@ -221,7 +223,7 @@ class CourseServer:
                 for f in files:
                     if f.endswith(".typ"):
                         t = max(t, os.stat(os.path.join(root, f)).st_mtime)
-        model = site_context(schedule(self.course), self.dev).course
+        model = site_context(schedule(self.course), self.site).course
         files = [os.environ.get("SLIDES_SCHEDULE")]
         files += data_files(model) + kind_files(model)
         for f in files:
@@ -241,7 +243,7 @@ class CourseServer:
             # directory), when not older than the sources
             ctx = site_context(
                 schedule(self.course),
-                self.dev,
+                self.site,
                 self.decks,
                 self.site_url,
                 live=True,
@@ -457,12 +459,13 @@ def serve_course(
     port: int,
     statics: list[Path],
     sockets: Path,
-    dev: bool = False,
+    site=False,
     decks: str = "",
     site_url: str = "",
     idle: float = 300,
 ) -> None:
-    server = CourseServer(course, statics, sockets, dev, decks, site_url, idle)
+    """`site`: a cathedra.sites.Site, or the former `dev` flag."""
+    server = CourseServer(course, statics, sockets, site, decks, site_url, idle)
     try:
         asyncio.run(_run(server, port))
     finally:

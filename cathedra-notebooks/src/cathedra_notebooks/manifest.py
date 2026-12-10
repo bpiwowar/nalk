@@ -68,6 +68,10 @@ next to it::
 The name falls back to the file name, title-cased; a source without a
 description simply has no ``description`` key.
 
+For a teacher's site (``teacher_subdir``), each practical lists its teacher
+notebooks too, solutions in place (``"teacher": true``), from that
+sub-directory of ``baseUrl``.
+
 A practical may come with a paper exercise sheet (a TD), written in Typst
 next to the sources: ``<exercises-dir>/<name>.typ`` (``--exercises-dir``).
 When it exists, its PDF is listed among the practical's files (``"exercises":
@@ -219,6 +223,9 @@ def build(
     exercises_subdir: str = "exercises",
     exercises_label: str = "Exercises (PDF)",
     exercises_solution_label: str = "Exercises — solution (PDF)",
+    teacher_subdir: str | None = None,
+    teacher_label: str = "Teacher",
+    teacher_colab_label: str = "Teacher (Colab)",
 ) -> dict[str, Any]:
     # Each source's own header says whether it is handed out, and whether its
     # corrigé goes with it (see :mod:`cathedra_notebooks.selection`). A
@@ -283,6 +290,23 @@ def build(
             s for s in sheets if not s.get("solution")
         ]
         files.extend(s for s in sheets if s.get("solution"))
+        # A teacher's site: the teacher notebooks (solutions in place) last.
+        if teacher_subdir:
+            files.append(
+                {
+                    "label": teacher_label,
+                    "path": f"{teacher_subdir}/{local_subdir}/{stem}.ipynb",
+                    "teacher": True,
+                }
+            )
+            if colab_subdir:
+                teacher_colab = colab_entry(
+                    teacher_colab_label,
+                    f"{teacher_subdir}/{colab_subdir}/{stem}.ipynb",
+                    None,
+                )
+                teacher_colab["teacher"] = True
+                files.append(teacher_colab)
         entry: dict[str, Any] = {
             "id": stem,
             "name": display_name(source, name_key),

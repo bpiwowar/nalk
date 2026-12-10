@@ -8,8 +8,8 @@ lectures that have a deck (or an `externalPdf`), each a copy of its entry
 other key, as is) plus `deck`, `url`, `pdf_url`, `synopsis`, `outline`
 (paths from the site's root) and, on a live page, `recorded`. The schedule's
 `timePerSlide` (minutes, 2 by default) and `timing` (the outline's times:
-true, false, or `dev`, the default: in the dev site only) shape the
-outlines.
+true, false, or `dev`, the default: in the development sites only) shape
+the outlines; a site's own `timing` / `timePerSlide` (cathedra.sites) win.
 
 `render_pages`, `environment`, `edit_url` here are the former entry points
 (the schedule as a mapping, paths relative to $SLIDES_SCHEDULE's
@@ -24,8 +24,8 @@ from pathlib import Path
 from cathedra import site as core_site
 from cathedra.course import Course as CourseModel
 from cathedra.kinds import SiteContext, SiteEntries
-from cathedra.site import relurl, strip_dev  # noqa: F401  (former API)
-from cathedra.variants import Variant
+from cathedra.site import relurl  # noqa: F401  (former API)
+from cathedra.sites import Site, as_site, strip_dev  # noqa: F401  (former API)
 from markupsafe import Markup, escape
 
 from .outline import fmt_minutes, plan
@@ -67,7 +67,12 @@ def _number(v) -> bool:
 
 
 def lecture_views(
-    course, sched: dict, outline_of: dict, dev: bool, decks: str, live: bool = False
+    course,
+    sched: dict,
+    outline_of: dict,
+    site: "Site | bool",
+    decks: str,
+    live: bool = False,
 ) -> list[dict]:
     """The lectures the site lists, each a copy of its schedule entry plus
     `deck`, `url`, `pdf_url`, `synopsis`, `outline` (paths from the root);
@@ -76,13 +81,13 @@ def lecture_views(
     from .site import entries, is_deck
     from .timing import fmt_duration, log_path, read_log, recorded_days, written_days
 
+    site = as_site(site)
     records = read_log(log_path(course)) if live else []
 
-    default_rate = (
-        sched.get("timePerSlide") if _number(sched.get("timePerSlide")) else 2
-    )
-    timing = sched.get("timing", "dev")
-    show_time = dev if timing == "dev" else bool(timing)
+    rate = site.setting(sched, "timePerSlide")
+    default_rate = rate if _number(rate) else 2
+    timing = site.setting(sched, "timing", "dev")
+    show_time = site.dev if timing == "dev" else bool(timing)
 
     def items(node: dict, rate: float, href: str | None) -> list[dict]:
         out = []
@@ -103,10 +108,10 @@ def lecture_views(
         return out
 
     views = []
-    for lec in entries(sched, dev):
+    for lec in entries(sched, site):
         if not (lec.get("externalPdf") or is_deck(course, lec)):
             continue
-        v = dict(lec if dev else strip_dev(lec))
+        v = dict(site.keep_lecture(lec))
         v["deck"] = not lec.get("externalPdf")
         v["url"] = join(decks, lec["externalPdf"] if not v["deck"] else f"{lec['id']}/")
         v["pdf_url"] = (
@@ -147,7 +152,7 @@ def lecture_entries(
     return SiteEntries(
         variables={
             "lectures": lecture_views(
-                course, sched, outline_of, ctx.dev, ctx.decks.strip("/"), ctx.live
+                course, sched, outline_of, ctx.site, ctx.decks.strip("/"), ctx.live
             )
         }
     )
@@ -164,13 +169,23 @@ def edit_url(rel: str, line: int = 1) -> str:
 
 
 def site_context(
-    sched: dict, dev: bool = False, decks: str = "", site_url: str = "", **kw
+    sched: dict,
+    site: "Site | bool" = False,
+    decks: str = "",
+    site_url: str = "",
+    **kw,
 ) -> SiteContext:
+    """The core's context for a site's pages (`site`: a Site, or the former
+    `dev` flag: the course's `dev` or `main` site); `site_url` default: the
+    site's `url`."""
+    model = course_model(sched)
+    if not isinstance(site, Site):
+        site = model.site("dev" if site else "main")
     return SiteContext(
-        course=course_model(sched),
-        variant=Variant.site(dev),
+        course=model,
+        site=site,
         decks=decks.strip("/"),
-        url=site_url,
+        url=site_url or site.url,
         **kw,
     )
 
@@ -179,14 +194,14 @@ def render_pages(
     course,
     sched: dict,
     outline_of: dict,
-    dev: bool = False,
+    dev: "Site | bool" = False,
     decks: str = "",
     site_url: str = "",
     live: bool = False,
 ) -> dict[str, str]:
     """`out` path (from the site's root) -> HTML, for every page: the
     lectures from `outline_of`, the other kinds' entries from the installed
-    plugins."""
+    plugins. `dev`: the site (or the former flag)."""
     ctx = site_context(sched, dev, decks, site_url, live=live)
     entries = [lecture_entries(course, sched, outline_of, ctx)]
     entries += core_site.collect(ctx, skip=("slides",))

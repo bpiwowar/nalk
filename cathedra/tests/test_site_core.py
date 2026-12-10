@@ -10,7 +10,7 @@ from cathedra import plugins
 from cathedra import site as core_site
 from cathedra.course import Course
 from cathedra.kinds import Resource, ResourceKind, SiteContext, SiteEntries
-from cathedra.variants import Variant
+from cathedra.sites import DEV_SITE, MAIN_SITE
 
 
 class LecturesKind:
@@ -19,10 +19,10 @@ class LecturesKind:
     name = "lectures"
     variants = ("student",)
 
-    def resources(self, course, variant):
+    def resources(self, course, site):
         return [
             Resource(self.name, lec.id, lec.title, dev=lec.dev)
-            for lec in course.lectures_in(variant)
+            for lec in course.lectures_in(site)
         ]
 
     def site_entries(self, ctx):
@@ -30,7 +30,7 @@ class LecturesKind:
             variables={
                 "lectures": [
                     {"id": lec.id, "title": lec.title, "url": f"{lec.id}/", **lec.data}
-                    for lec in ctx.course.lectures_in(ctx.variant)
+                    for lec in ctx.course.lectures_in(ctx.site)
                 ]
             }
         )
@@ -45,7 +45,7 @@ class ThingsKind:
     def __init__(self, files=()):
         self.files = list(files)
 
-    def resources(self, course, variant):
+    def resources(self, course, site):
         return []
 
     def site_entries(self, ctx):
@@ -100,11 +100,11 @@ def test_kinds_conform(kinds):
 
 
 def test_pages_from_kinds_production_and_dev(course, kinds):
-    prod = core_site.render_pages(SiteContext(course, Variant.site(False)))
+    prod = core_site.render_pages(SiteContext(course, MAIN_SITE))
     page = prod["index.html"]
     assert '<a href="one/">One</a>' in page and "Two" not in page
     assert "<p>[t1]</p>" in page  # dev entries of a kind's data dropped
-    dev = core_site.render_pages(SiteContext(course, Variant.site(True)))["index.html"]
+    dev = core_site.render_pages(SiteContext(course, DEV_SITE))["index.html"]
     assert '<a href="two/">Two</a>' in dev and "[dev]" in dev
     assert "<p>[t1][t2]</p>" in dev
 
@@ -117,12 +117,12 @@ def test_a_site_data_file_wins_over_a_kind(course, kinds, tmp_path):
         "site": {"templates": "templates", "data": {"things": "things.json"}}
     }
     c = Course.from_dict(data, path=f)
-    page = core_site.render_pages(SiteContext(c, Variant.site(False)))["index.html"]
+    page = core_site.render_pages(SiteContext(c, MAIN_SITE))["index.html"]
     assert "<p>[file]</p>" in page
 
 
 def test_decks_redirect_and_url(course, kinds):
-    ctx = SiteContext(course, Variant.site(False), decks="slides", url="https://x.org")
+    ctx = SiteContext(course, MAIN_SITE, decks="slides", url="https://x.org")
     pages = core_site.render_pages(ctx)
     assert set(pages) == {"index.html", "slides/index.html"}
     assert 'url=../"' in pages["slides/index.html"]
@@ -137,16 +137,16 @@ def test_edit_url_only_live(course, kinds, tmp_path):
     (tmp_path / "templates" / "index.html").write_text(
         TEMPLATE.replace("</p>", "{{ edit_url('a.py', 3) }}</p>")
     )
-    live = SiteContext(course, Variant.site(False), live=True)
+    live = SiteContext(course, MAIN_SITE, live=True)
     page = core_site.render_pages(live)["index.html"]
     assert f"vscode://file{(tmp_path / 'a.py').as_posix()}:3" in page
-    page = core_site.render_pages(SiteContext(course, Variant.site(False)))
+    page = core_site.render_pages(SiteContext(course, MAIN_SITE))
     assert "vscode://" not in page["index.html"]
 
 
 def test_wording_and_lang(tmp_path, kinds):
     (tmp_path / "course.yaml").write_text("lang: fr-FR\nindex: {lectures: Séances}\n")
     c = Course.load(tmp_path / "course.yaml")
-    page = core_site.render_pages(SiteContext(c, Variant.site(False)))["index.html"]
+    page = core_site.render_pages(SiteContext(c, MAIN_SITE))["index.html"]
     assert '<html lang="fr">' in page and "<h1>Séances</h1>" in page
     assert "<title>Cours et travaux pratiques</title>" in page
