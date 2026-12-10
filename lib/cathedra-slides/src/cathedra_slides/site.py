@@ -22,12 +22,12 @@ from the course directory (makefile.mk does: `make site`, `site-pdf`,
 is `--site dev`), what it includes, for whom (a teacher's or a development
 site: the decks with the teacher's notes), its URL (`--url` wins).
 
-The schedule is $SLIDES_SCHEDULE (YAML): `lectures: [{id, title, dev, pdf,
+The schedule is the course file (course.yaml, found as cathedra.course does): `lectures: [{id, title, dev, pdf,
 externalPdf, summary, target, timePerSlide, …}]`, plus optional top-level
 `lang` (en, fr), `index` (wording overrides), `timePerSlide` (minutes, 2 by
 default), `timing` (the outline's times: true, false, or `dev`, the default:
-in the dev site only) and `site` (templates, data files, pages: see
-cathedra.site, the core's); any other key is the templates'. A lecture is a deck when
+in the dev site only) and `pages` (templates, data files, what to render:
+see cathedra.site, the core's); any other key is the templates'. A lecture is a deck when
 lectures/<id>.typ exists; `externalPdf` (a path under the decks' directory)
 is only linked; `dev: true` entries are in the dev site only. Without a
 schedule, every lectures/*.typ is a deck.
@@ -51,14 +51,14 @@ from pathlib import Path
 from cathedra.sites import Site, as_site
 
 from .outline import OUTLINE_VERSION, compile_outlines
-from .paths import TYPST, Course, schedule as load_schedule
+from .paths import TYPST, Course, course_file, schedule as load_schedule
 
 # ---------------------------------------------------------------- schedule
 
 
 def schedule(course: Course) -> dict:
     sched = load_schedule()
-    if not os.environ.get("SLIDES_SCHEDULE"):
+    if course_file() is None:
         return {"lectures": [{"id": i, "title": i} for i in course.deck_ids()]}
     return {**sched, "lectures": sched.get("lectures") or []}
 

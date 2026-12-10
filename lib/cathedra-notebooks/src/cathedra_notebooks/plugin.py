@@ -4,10 +4,9 @@ notebooks): the kind `practicals` (`PracticalsKind`), and the commands
 `cathedra notebooks ...`.
 
 The course's pages get `data.practicals` from it: the manifest of the
-practicals the site hands out (cathedra_notebooks.manifest), which a course
-used to write with `make manifest` and name in `site.data` (a `site.data`
-file of that name still wins: cathedra.site). Where the practicals are:
-cathedra_notebooks.practicals.
+practicals the site hands out (cathedra_notebooks.manifest). Where the
+practicals are: cathedra_notebooks.practicals (the course file's
+`practicals:` block).
 
 The notebooks themselves are still built by make (tp.mk): `build` runs it.
 
@@ -136,7 +135,7 @@ CourseOpt = Annotated[
     Optional[Path],
     typer.Option(
         "--course",
-        help="the course file (default: $CATHEDRA_COURSE, $SLIDES_SCHEDULE, "
+        help="the course file (default: $CATHEDRA_COURSE, "
         "else course.yaml here or above)",
     ),
 ]

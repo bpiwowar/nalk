@@ -18,11 +18,11 @@ saying what it includes and how it differs from the others::
         include: {lectures: [lecture-1], tags: [fc]}
 
 Without a `sites:` block (or for the names it leaves out) there are two:
-`main` (`include: {exclude-tags: [dev]}`) and `dev` (`include: all`): the
-production and the dev site of before.
+`main` (`include: {exclude-tags: [dev]}`) and `dev` (`include: all`):
+the production and the development site.
 
 **Tags**: any entry of the course file (a lecture, a practical, any list
-entry the templates see, in `site.data` files too) may have `tags: [...]`
+entry the templates see, in `pages.data` files too) may have `tags: [...]`
 (or a single tag as a string); `dev: true` is short for the tag `dev`.
 
 **The rule** (`include`): `all`, or a mapping combining
@@ -34,7 +34,7 @@ entry the templates see, in `site.data` files too) may have `tags: [...]`
 Without `tags` nor `lectures`, everything not excluded is in. A practical
 follows its lecture, unless its own tags decide (one of `exclude-tags`: out;
 one of `tags`: in). Other list entries (in the course file's other keys, in
-`site.data`) are left out only by their tags: one in `exclude-tags`, or tags
+`pages.data`) are left out only by their tags: one in `exclude-tags`, or tags
 none of which a `tags` selection names; an entry without tags stays. A site
 without `include` leaves the `dev` entries out (the `dev` site: includes
 everything).
@@ -49,7 +49,7 @@ entries); any other key is for the templates (`site.<key>`) and replaces the
 course's top-level key of the same name where one is read (`lang`, `index`
 — merged, the site's words winning —, `timing`, `timePerSlide`).
 
-**Dates**: a practical's `solution:` (or the course's `practical: {solution:
+**Dates**: a practical's `solution:` (or the course's `practicals: {solution:
 ...}`) may be a date (`2027-01-15`): released when the build's date is that
 day or later. The build's date is today, or `$CATHEDRA_TODAY` (YYYY-MM-DD),
 or the `--today` of a command (`Site.today`).

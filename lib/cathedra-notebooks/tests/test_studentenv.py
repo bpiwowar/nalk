@@ -47,21 +47,11 @@ def test_config_defaults_without_a_table(tmp_path):
     assert config.student_env_name == course_config.DEFAULT_STUDENT_ENV_NAME
 
 
-def test_config_reads_the_former_table_name_with_a_warning(tmp_path, caplog):
+def test_config_ignores_the_former_table_name(tmp_path):
     (tmp_path / "pyproject.toml").write_text(
         "[tool.jupytext-notebook-helper]\npip-exclude = ['x']\n"
     )
-    assert course_config.load(tmp_path).pip_exclude == ["x"]
-    assert "deprecated" in caplog.text
-
-
-def test_config_new_table_name_wins_over_the_former_one(tmp_path, caplog):
-    (tmp_path / "pyproject.toml").write_text(
-        "[tool.cathedra-notebooks]\npip-exclude = ['new']\n"
-        "[tool.jupytext-notebook-helper]\npip-exclude = ['old']\n"
-    )
-    assert course_config.load(tmp_path).pip_exclude == ["new"]
-    assert "deprecated" not in caplog.text
+    assert course_config.load(tmp_path).pip_exclude == []
 
 
 def test_config_warns_on_an_unknown_key(tmp_path, caplog):

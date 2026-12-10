@@ -3,9 +3,9 @@ its commands at the top level of `cathedra` (cathedra build, serve, site, ...)
 and its kind of resources, `slides` (`SlidesKind`): the decks of the
 schedule, and the `lectures` of the course's pages.
 
-The decks are the slides' course (paths.Course): the working directory,
-Typst's root, as for every slides command (elsewhere, `resources` lists
-none)."""
+The decks are the slides' (paths.Course.of): the directory the course file's
+`slides:` block names (`root`, `src`), else the working directory, Typst's
+root, as for every slides command."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class SlidesKind:
         from .paths import Course
         from .site import deck_ids
 
-        slides = Course()
+        slides = Course.of(course)
         if not slides.lectures.is_dir():  # not run from the slides' directory
             return []
         sched = self._schedule(course, slides)
@@ -81,7 +81,7 @@ class SlidesKind:
         from .site import deck_ids, outlines
         from .site_pages import lecture_entries
 
-        slides = Course()
+        slides = Course.of(ctx.course)
         sched = self._schedule(ctx.course, slides)
         ids = deck_ids(slides, sched, ctx.site)
         decks = ctx.decks.strip("/")
@@ -101,7 +101,7 @@ class SlidesKind:
         from .paths import Course
         from .site import deck_ids
 
-        slides = Course()
+        slides = Course.of(course)
         ids = ids or deck_ids(slides, self._schedule(course, slides), site=True)
         out = slides.root / "out"
         notes = variant != "student"
@@ -114,7 +114,7 @@ class SlidesKind:
         from .paths import Course
         from .site import deck_ids
 
-        slides = Course()
+        slides = Course.of(course)
         ids = deck_ids(slides, self._schedule(course, slides), site=True)
         return [slides.root / "out" / i for i in ids]
 

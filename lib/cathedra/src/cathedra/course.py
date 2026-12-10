@@ -1,8 +1,10 @@
 """The course: its schedule (`course.yaml`), read once for every plugin.
 
     lang: en                    # the pages' language (en, fr)
-    site: {...}                 # the course's pages (cathedra.site)
-    practical:                  # the practicals' settings (cathedra-notebooks)
+    sites: {...}                # where it is published, for whom (cathedra.sites)
+    pages: {...}                # the course's pages (cathedra.site)
+    slides: {...}               # the slides' settings (cathedra-slides)
+    practicals:                 # the practicals' settings (cathedra-notebooks)
       solution: false           # their solutions handed out, by default
     lectures:
       - id: lecture-1           # a deck (cathedra-slides), or only a PDF
@@ -11,10 +13,10 @@
         practicals:             # the practicals it introduces, in order
           - tokens              # a name, or a mapping:
           - {id: attention, optional: true, dev: true, solution: true}
-    sites: {...}                # the course's sites (cathedra.sites)
 
-Any other key, on a lecture or at the top, belongs to a plugin or to the
-course's templates, and is kept as is (`Course.data`, `Lecture.data`).
+A plugin's block is named after its kind (`slides:`, `practicals:`):
+`Course.settings(kind)`. Any other key, on a lecture or at the top, belongs
+to a plugin or to the course's templates, and is kept as is (`Course.data`, `Lecture.data`).
 
 Paths in the file are relative to its directory, `Course.root`.
 
@@ -27,7 +29,7 @@ see cathedra.sites):
   `dev` lecture; `dev`: all);
 - a practical's solution is handed out when it says `solution: true` (or a
   date that has come), or, saying nothing, when the course says so
-  (`practical: {solution: ...}`): the practical's own setting wins; a site
+  (`practicals: {solution: ...}`): the practical's own setting wins; a site
   may hand them all out or none (`solutions: all | none`).
 """
 
@@ -45,9 +47,9 @@ from .sites import MAIN, Site, SiteError, parse_sites, tags_of
 
 #: the name of the course file, looked for by `find_course_file`
 COURSE_FILE = "course.yaml"
-#: environment variables naming it, in order: cathedra's, then the slides'
-#: (makefile.mk exports SLIDES_SCHEDULE)
-COURSE_ENV = ("CATHEDRA_COURSE", "SLIDES_SCHEDULE")
+#: the environment variable naming it (makefile.mk and tp.mk export
+#: COURSE_YAML as it, when set)
+COURSE_ENV = "CATHEDRA_COURSE"
 
 
 @dataclass
@@ -147,12 +149,13 @@ class Course:
 
     @property
     def pages(self) -> dict:
-        """The `site:` block (the course's pages: templates, data, pages);
+        """The `pages:` block (the course's pages: templates, data, render);
         the sites themselves: `sites()`, `site(name)`."""
-        return self.data.get("site") or {}
+        return self.settings("pages")
 
     def settings(self, section: str) -> dict:
-        """A plugin's block, e.g. `practical:` (empty when absent)."""
+        """A block of the file, e.g. a plugin's (`slides:`, `practicals:`):
+        empty when absent."""
         value = self.data.get(section)
         return value if isinstance(value, dict) else {}
 
@@ -207,8 +210,8 @@ class Course:
     @property
     def solution_default(self) -> Any:
         """What a practical saying nothing says of its solution (the course's
-        `practical: {solution: ...}`: a boolean or a date)."""
-        return self.settings("practical").get("solution", False)
+        `practicals: {solution: ...}`: a boolean or a date)."""
+        return self.settings("practicals").get("solution", False)
 
     def solution_released(self, ref: PracticalRef, site: Site | None = None) -> bool:
         """Whether a practical's solution is handed out in a site (main by
@@ -242,11 +245,9 @@ def _read_yaml(path: str, mtime: float) -> dict:
 
 
 def course_file_from_env() -> Path | None:
-    """The course file the environment names ($CATHEDRA_COURSE, else
-    $SLIDES_SCHEDULE), if any."""
-    for name in COURSE_ENV:
-        if os.environ.get(name):
-            return Path(os.environ[name]).resolve()
+    """The course file the environment names ($CATHEDRA_COURSE), if any."""
+    if os.environ.get(COURSE_ENV):
+        return Path(os.environ[COURSE_ENV]).resolve()
     return None
 
 

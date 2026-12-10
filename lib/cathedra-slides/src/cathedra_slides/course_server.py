@@ -38,7 +38,7 @@ from aiohttp import web
 
 from cathedra.site import data_files, kind_files, render_pages
 
-from .paths import Course, wip_active
+from .paths import Course, course_file, wip_active
 from .site import deck_ids, schedule, site_context
 from .timing import log_path as timing_log
 
@@ -224,7 +224,7 @@ class CourseServer:
                     if f.endswith(".typ"):
                         t = max(t, os.stat(os.path.join(root, f)).st_mtime)
         model = site_context(schedule(self.course), self.site).course
-        files = [os.environ.get("SLIDES_SCHEDULE")]
+        files = [course_file()]
         files += data_files(model) + kind_files(model)
         for f in files:
             if f and Path(f).exists():

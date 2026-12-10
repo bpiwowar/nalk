@@ -4,8 +4,7 @@
 # directory is Typst's root (lib/, .cache/, out/); the sources (lectures/,
 # modules/, common/, widgets/) are there too, or in SRC:
 #
-#   SLIDES_SCHEDULE := ../../course.yaml
-#   BIB             := ../src/main.bib
+#   BIB             := src/main.bib
 #   include cathedra/makefile.mk           (the link `cathedra setup` makes)
 #   include cathedra/typst/makefile.mk     (cathedra as a git submodule)
 #
@@ -17,8 +16,7 @@
 #
 # Options (set before the include):
 #   BIB              the Zotero / Better BibTeX bibliography (required)
-#   SLIDES_SCHEDULE  YAML with `lectures: [{id, title, target}]`: deck titles,
-#                    order and target times for `make outline` (optional)
+#   COURSE_YAML      the course file (default: course.yaml here or above)
 #   DECK             the deck `make serve` shows (default: the first one)
 #   PORT             dev server port (default 8000)
 #   SOCKET           serve on this Unix socket instead of PORT
@@ -82,12 +80,14 @@ MDX_MACROS      ?= ../src/lectures/common/macros.tex
 MDX_LECTURES    ?= ../src/lectures
 #@option MDX_BACKUP where `make convert` moves each MDX file it converted {none: left in place}
 MDX_BACKUP      ?=
-#@option SLIDES_SCHEDULE YAML listing the decks (`lectures:` with id, title, target): titles, order and target times for `make outline` {none}
-SLIDES_SCHEDULE ?=
-export SLIDES_SCHEDULE
+#@option COURSE_YAML the course file: lectures (titles, order, target times), sites, pages {course.yaml here or above}
+COURSE_YAML     ?=
+ifneq ($(strip $(COURSE_YAML)),)
+export CATHEDRA_COURSE := $(abspath $(COURSE_YAML))
+endif
 
 # The course site (`cathedra site`): the decks of the schedule, the pages
-# (Jinja2 templates, the schedule's `site:` block: by default an index), the
+# (Jinja2 templates, the course file's `pages:` block: by default an index), the
 # PDFs, deployed by rsync. A course has sites (`sites:` in the schedule,
 # `cathedra sites` lists them; by default `main`, without the `dev` entries,
 # and `dev`, with everything): SITE picks the one the site targets build,
@@ -357,7 +357,7 @@ open-slide:
 	@$(TS) open-slide $(FILE) $(LINE) --dir .
 
 # ------------------------------------------------------------ the course site
-# `cathedra site`: deck list, flags and pages from $(SLIDES_SCHEDULE), the
+# `cathedra site`: deck list, flags and pages from the course file, the
 # outlines the builds write; the site SITE (its rule, audience, URL, where it
 # is deployed: `cathedra sites`).
 .PHONY: site-data pre-deploy site site-dev site-force site-dev-force site-pdf site-pdf-dev deploy deploy-dev zip serve-course serve-dev
@@ -368,17 +368,16 @@ SITE_FLAGS  = $(if $(STATIC),--static=$(STATIC)) $(if $(SITE_DECKS),--decks=$(SI
 site-dir = $(if $(filter main,$(1)),$(DESTDIR),$(if $(filter dev,$(1)),$(DESTDIR_DEV),$(patsubst %/,%,$(dir $(DESTDIR)))/$(1)))
 # where the decks, STATIC and the PDFs go
 DECKS_DIR   = $(SITE_DIR)$(if $(SITE_DECKS),/$(SITE_DECKS))
-# A key of the site $(1) in the schedule (`cathedra sites --get`), empty when
-# it has none; not asked when the schedule has no `sites:` block (nothing to
-# find, one command less).
-site-get = $(if $(and $(SLIDES_SCHEDULE),$(shell grep -qs '^sites:' $(SLIDES_SCHEDULE) || echo no)),,$(shell $(TS) sites --get $(1) $(2) 2>/dev/null))
+# A key of the site $(1) in the course file (`cathedra sites --get`), empty
+# when it has none.
+site-get = $(shell $(TS) sites --get $(1) $(2) 2>/dev/null)
 # The site's URL and deploy destination: the schedule's, else (main, dev)
 # SITE_URL(_DEV), DEPLOY_DEST(_DEV); computed once, when a recipe asks.
 SITE_URL_OF = $(eval SITE_URL_OF := $(or $(call site-get,$(SITE),url),$(if $(filter main,$(SITE)),$(SITE_URL),$(if $(filter dev,$(SITE)),$(SITE_URL_DEV)))))$(SITE_URL_OF)
 SITE_DEPLOY = $(eval SITE_DEPLOY := $(or $(call site-get,$(SITE),deploy),$(if $(filter main,$(SITE)),$(DEPLOY_DEST),$(if $(filter dev,$(SITE)),$(DEPLOY_DEST_DEV)))))$(SITE_DEPLOY)
 
 # The course's hooks: it adds its rule with `::`. site-data refreshes the
-# files the pages read (the schedule's `site.data`): cheap, it runs before
+# files the pages read (the course file's `pages.data`): cheap, it runs before
 # every site build (the practicals need none: the notebooks plugin gives the
 # pages `data.practicals`); pre-deploy runs before `deploy` / `deploy-dev` only.
 site-data::

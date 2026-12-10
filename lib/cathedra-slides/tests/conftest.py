@@ -20,7 +20,7 @@ def course_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (d / "cathedra").symlink_to(TYPST)
     monkeypatch.chdir(d)
     monkeypatch.delenv("SLIDES_SRC", raising=False)
-    monkeypatch.delenv("SLIDES_SCHEDULE", raising=False)
+    monkeypatch.delenv("CATHEDRA_COURSE", raising=False)
     return d
 
 

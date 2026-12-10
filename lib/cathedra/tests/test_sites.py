@@ -25,7 +25,7 @@ from cathedra.sites import (
 )
 
 COURSE = """
-practical:
+practicals:
   solution: false
 lectures:
   - id: one
@@ -207,7 +207,7 @@ def test_setting_site_over_course():
 
 # ------------------------------------------------------------------ dates
 DATED = """
-practical:
+practicals:
   solution: 2027-02-01
 lectures:
   - id: one
@@ -296,7 +296,7 @@ def test_pages_of_a_site(tmp_path, kinds):
     )
     (tmp_path / "course.yaml").write_text(
         COURSE
-        + "lang: en\nindex: {lectures: Sessions}\nsite: {templates: templates}\n"
+        + "lang: en\nindex: {lectures: Sessions}\npages: {templates: templates}\n"
         + "sites:\n"
         + "  fc: {include: {tags: [fc]}, lang: fr, colour: blue,"
         + " index: {practicals: TP}}\n"
@@ -311,7 +311,7 @@ def test_pages_of_a_site(tmp_path, kinds):
 # ------------------------------------------------------------------- CLI
 @pytest.fixture
 def runner(tmp_path, monkeypatch, kinds):
-    for v in ("CATHEDRA_COURSE", "SLIDES_SCHEDULE", "CATHEDRA_TODAY"):
+    for v in ("CATHEDRA_COURSE", "CATHEDRA_TODAY"):
         monkeypatch.delenv(v, raising=False)
     (tmp_path / "course.yaml").write_text(
         COURSE

@@ -70,7 +70,7 @@ def course(tmp_path):
     (tmp_path / "templates").mkdir()
     (tmp_path / "templates" / "index.html").write_text(TEMPLATE)
     (tmp_path / "course.yaml").write_text(
-        "site: {templates: templates}\n"
+        "pages: {templates: templates}\n"
         "lectures:\n"
         "  - {id: one, title: One}\n"
         "  - {id: two, title: Two, dev: true}\n"
@@ -109,16 +109,16 @@ def test_pages_from_kinds_production_and_dev(course, kinds):
     assert "<p>[t1][t2]</p>" in dev
 
 
-def test_a_site_data_file_wins_over_a_kind(course, kinds, tmp_path):
+def test_a_data_file_named_like_a_kind_entry_fails(course, kinds, tmp_path):
     (tmp_path / "things.json").write_text(json.dumps({"all": [{"id": "file"}]}))
     f = tmp_path / "course.yaml"
     f.write_text(f.read_text() + "  \n")
     data = course.data | {
-        "site": {"templates": "templates", "data": {"things": "things.json"}}
+        "pages": {"templates": "templates", "data": {"things": "things.json"}}
     }
     c = Course.from_dict(data, path=f)
-    page = core_site.render_pages(SiteContext(c, MAIN_SITE))["index.html"]
-    assert "<p>[file]</p>" in page
+    with pytest.raises(ValueError, match="things"):
+        core_site.render_pages(SiteContext(c, MAIN_SITE))
 
 
 def test_decks_redirect_and_url(course, kinds):

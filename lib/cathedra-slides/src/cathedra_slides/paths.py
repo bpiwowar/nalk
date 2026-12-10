@@ -1,8 +1,11 @@
 """Where things are: the engine's files (package data) and the course's.
 
-The commands run from the course directory, Typst's root (lib/, .cache/,
+The commands run from the slides' directory, Typst's root (lib/, .cache/,
 out/). Its sources (lectures/, modules/, common/, widgets/) are there or in
-$SLIDES_SRC (relative to the root). A deck <id> is lectures/<id>.typ or
+$SLIDES_SRC (relative to the root). The course file's `slides:` block says
+where that directory is (`root`, from the course file's directory) and its
+sources (`src`): what the slides' kind reads from anywhere in the course
+(`Course.of`). A deck <id> is lectures/<id>.typ or
 lectures/<id>/<id>.typ (a folder of its own, with what only it uses).
 """
 
@@ -89,12 +92,22 @@ def wip_gate(paths: set[Path], held: set[Path], active: bool) -> set[Path]:
 
 
 class Course:
-    """The course: its root (the working directory) and sources."""
+    """The slides of the course: their root (Typst's: the working directory
+    by default) and sources."""
 
     def __init__(self, root: Path | None = None, src: str | None = None):
         self.root = (root or Path.cwd()).resolve()
         self.src = (self.root / (src or os.environ.get("SLIDES_SRC") or ".")).resolve()
         self.lectures = self.src / "lectures"
+
+    @classmethod
+    def of(cls, model) -> "Course":
+        """The slides of a course file (cathedra.course.Course): its `slides:`
+        block (`root`, `src`), else the working directory."""
+        conf = model.settings("slides") if model is not None else {}
+        if conf.get("root"):
+            return cls(model.resolve(conf["root"]), conf.get("src"))
+        return cls(None, conf.get("src"))
 
     def deck_path(self, deck_id: str) -> Path | None:
         """The deck's file (absolute), or None."""
@@ -154,12 +167,20 @@ class Course:
         return self.deck_file(arg)
 
 
-def schedule(path: str | None = None) -> dict:
-    """The course schedule ($SLIDES_SCHEDULE): {lectures: [{id, title, …}]},
-    as the core reads it (cathedra.course)."""
+def course_file() -> Path | None:
+    """The course file: $CATHEDRA_COURSE, else course.yaml in the working
+    directory or above (cathedra.course)."""
+    from cathedra.course import find_course_file
+
+    return find_course_file()
+
+
+def schedule(path: str | Path | None = None) -> dict:
+    """The course file (`course_file`): {lectures: [{id, title, …}]}, as the
+    core reads it (cathedra.course); empty without one."""
     from cathedra.course import Course as CourseModel
 
-    path = path or os.environ.get("SLIDES_SCHEDULE")
+    path = path or course_file()
     if not path:
         return {}
     try:

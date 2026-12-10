@@ -116,8 +116,8 @@ class SiteEntries:
 
     #: template variables, e.g. {"lectures": [...]}
     variables: dict[str, Any] = field(default_factory=dict)
-    #: `data.<name>` entries, e.g. {"practicals": {...}}; a `site.data` file
-    #: of the same name wins (cathedra.site)
+    #: `data.<name>` entries, e.g. {"practicals": {...}}; a `pages.data` file
+    #: of the same name is an error (cathedra.site)
     data: dict[str, Any] = field(default_factory=dict)
 
 

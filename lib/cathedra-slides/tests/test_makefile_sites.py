@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(shutil.which("make") is None, reason="no make")
 CATHEDRA = Path(sys.executable).parent / "cathedra"
 
 MAKEFILE = f"""
-SLIDES_SCHEDULE := course.yaml
+COURSE_YAML := course.yaml
 BIB := main.bib
 DESTDIR := dist/production
 DESTDIR_DEV := dist/dev

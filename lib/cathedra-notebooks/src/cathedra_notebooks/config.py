@@ -19,10 +19,6 @@ option still wins, so a Makefile that sets nothing behaves exactly as before.
 ``pip-exclude``, ``pip-force-include``, ``pip-relax`` and
 ``student-base-deps`` *add* to what the command line passes rather than
 replacing it.
-
-The table used to be ``[tool.jupytext-notebook-helper]`` (the package's former
-name): it is still read when ``[tool.cathedra-notebooks]`` is absent, with a
-warning to rename it.
 """
 
 from __future__ import annotations
@@ -36,9 +32,6 @@ import tomllib
 
 #: Table read from the course's ``pyproject.toml``.
 TOOL_TABLE = "cathedra-notebooks"
-
-#: Former name of the table, read when :data:`TOOL_TABLE` is absent (deprecated).
-LEGACY_TOOL_TABLE = "jupytext-notebook-helper"
 
 #: Packages the student environment gets whatever the notebooks import.
 DEFAULT_STUDENT_BASE_DEPS = ("jupyter", "jupyterlab", "ipywidgets")
@@ -80,14 +73,6 @@ def load(root: Path | str = ".") -> CourseConfig:
     with open(path, "rb") as handle:
         tools = tomllib.load(handle).get("tool", {})
     table_name = TOOL_TABLE
-    if TOOL_TABLE not in tools and LEGACY_TOOL_TABLE in tools:
-        table_name = LEGACY_TOOL_TABLE
-        logging.warning(
-            "%s: [tool.%s] is deprecated, rename it to [tool.%s]",
-            path,
-            LEGACY_TOOL_TABLE,
-            TOOL_TABLE,
-        )
     table = tools.get(table_name, {})
     if not table:
         return CourseConfig()

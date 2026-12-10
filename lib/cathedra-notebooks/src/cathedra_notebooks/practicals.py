@@ -1,9 +1,9 @@
 """The practicals of a course, as the core sees them (cathedra.course).
 
 Where they are, and how they are published, from the course file's
-`practical:` block (every key optional)::
+`practicals:` block (every key optional)::
 
-    practical:
+    practicals:
       solution: false         # solutions handed out by default (the core's)
       root: pratical          # the practicals' directory (Makefile, pyproject)
       sources: sources        # their sources, in it (tp.mk's SOURCES_DIR)
@@ -25,8 +25,7 @@ docs/release-format.md).
 
 Without `root`, the first of `practical/`, `pratical/`, `practicals/`,
 `notebooks/` and the course file's own directory that has a pyproject.toml
-with a `[tool.cathedra-notebooks]` (or the former
-`[tool.jupytext-notebook-helper]`) table, else a `sources/` directory of
+with a `[tool.cathedra-notebooks]` table, else a `sources/` directory of
 `.py` files. No such directory: the course has no practicals.
 
 What the core decides for each site (cathedra.course, cathedra.sites), and
@@ -53,8 +52,8 @@ from cathedra.sites import Site, as_site
 
 #: where the practicals are looked for, from the course file's directory
 CANDIDATES = ("practical", "pratical", "practicals", "notebooks", ".")
-#: the tables of the practicals' pyproject.toml that mark them
-TABLES = ("cathedra-notebooks", "jupytext-notebook-helper")
+#: the table of the practicals' pyproject.toml that marks them
+TABLE = "cathedra-notebooks"
 
 
 @dataclass
@@ -83,12 +82,12 @@ def _has_table(d: Path) -> bool:
         tools = tomllib.loads(f.read_text(encoding="utf-8")).get("tool", {})
     except (OSError, ValueError):
         return False
-    return any(t in tools for t in TABLES)
+    return TABLE in tools
 
 
 def find_root(course: Course) -> Path | None:
-    """The practicals' directory: `practical.root`, else discovered."""
-    conf = course.settings("practical")
+    """The practicals' directory: `practicals.root`, else discovered."""
+    conf = course.settings("practicals")
     if conf.get("root"):
         d = course.resolve(conf["root"])
         return d if d.is_dir() else None
@@ -108,7 +107,7 @@ def layout(course: Course) -> Layout | None:
     root = find_root(course)
     if root is None:
         return None
-    conf = course.settings("practical")
+    conf = course.settings("practicals")
     url = conf.get("url", "practical/") or ""
     git = conf.get("colabGit") or {}
     exercises = root / (conf.get("exercises") or "exercises")

@@ -612,7 +612,7 @@ def _need(out: Path | None) -> Path:
 
 def _site(sched: dict, site: str | None, dev: bool, today: str | None):
     """The site a command builds (`--site`, `--dev`, `--today`), from the
-    schedule ($SLIDES_SCHEDULE)."""
+    course file."""
     from cathedra.cli import select_site
 
     from .site_pages import course_model

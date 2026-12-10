@@ -1,16 +1,15 @@
-"""The core's course model (cathedra.course), and the former variants
-(cathedra.variants, now cathedra.sites: see test_sites.py)."""
+"""The core's course model (cathedra.course); its sites: test_sites.py."""
 
 from __future__ import annotations
 
 import pytest
 
 from cathedra.course import Course, find_course_file, load_course
-from cathedra.variants import DEV, PRODUCTION, Audience, State, Variant, strip_dev
+from cathedra.sites import DEV_SITE as DEV, MAIN_SITE as PRODUCTION
 
 COURSE = """
 lang: fr
-practical:
+practicals:
   solution: false
 lectures:
   - id: one
@@ -83,8 +82,7 @@ def test_reload_on_change(tmp_path):
 
 
 def test_find_course_file(tmp_path, monkeypatch):
-    for v in ("CATHEDRA_COURSE", "SLIDES_SCHEDULE"):
-        monkeypatch.delenv(v, raising=False)
+    monkeypatch.delenv("CATHEDRA_COURSE", raising=False)
     (tmp_path / "course.yaml").write_text("lectures: []\n")
     sub = tmp_path / "slides" / "src"
     sub.mkdir(parents=True)
@@ -92,21 +90,9 @@ def test_find_course_file(tmp_path, monkeypatch):
     assert find_course_file() == (tmp_path / "course.yaml").resolve()
     other = tmp_path / "other.yaml"
     other.write_text("lang: fr\n")
-    monkeypatch.setenv("SLIDES_SCHEDULE", str(other))
+    monkeypatch.setenv("CATHEDRA_COURSE", str(other))
     assert find_course_file() == other.resolve()
     assert load_course().lang == "fr"
     # without a file: an empty course in the working directory
-    monkeypatch.delenv("SLIDES_SCHEDULE")
+    monkeypatch.delenv("CATHEDRA_COURSE")
     assert load_course(search=False).lectures == []
-
-
-def test_variants_are_the_default_sites():
-    assert PRODUCTION == Variant.site(False) and PRODUCTION.name == "main"
-    assert DEV == Variant.site(True) and DEV.name == "dev"
-    assert PRODUCTION.audience is Audience.STUDENT and State.DEV.value == "dev"
-    assert DEV.dev and not PRODUCTION.dev
-    assert PRODUCTION.includes({"id": "x"}) and not PRODUCTION.includes({"dev": True})
-    assert DEV.includes({"dev": True}) and not PRODUCTION.includes(True)
-    data = {"a": [{"dev": True}, {"x": [1, {"dev": 1}]}]}
-    assert PRODUCTION.keep(data) == strip_dev(data) == {"a": [{"x": [1]}]}
-    assert DEV.keep(data) is data

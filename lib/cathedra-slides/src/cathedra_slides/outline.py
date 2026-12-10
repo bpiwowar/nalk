@@ -735,7 +735,7 @@ def compile_outlines(course: Course, decks: list[dict], jobs: int = 0) -> list[t
 
 
 def schedule_decks(course: Course, args: list[str]) -> list[dict]:
-    """The decks of the schedule ($SLIDES_SCHEDULE) that have a file, or every
+    """The decks of the course file that have a file, or every
     deck; `args` (ids or .typ files) select some."""
     from .paths import schedule
 

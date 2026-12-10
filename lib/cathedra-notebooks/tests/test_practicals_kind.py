@@ -17,7 +17,7 @@ from cathedra_notebooks import schedule
 from cathedra_notebooks.plugin import PracticalsKind, app, plugin
 
 COURSE = """
-practical:
+practicals:
   solution: false
   bundle: tp-demo-uv.zip
 lectures:
@@ -49,7 +49,7 @@ def course(tmp_path):
     root = tmp_path / "pratical"
     (root / "sources").mkdir(parents=True)
     (root / "pyproject.toml").write_text(
-        "[project]\nname = 'x'\n[tool.jupytext-notebook-helper]\npip-exclude = []\n"
+        "[project]\nname = 'x'\n[tool.cathedra-notebooks]\npip-exclude = []\n"
     )
     for name, title, extra in [
         ("intro", "Introduction", "#     practical_description: First steps\n"),
@@ -75,7 +75,7 @@ def test_layout_root_key_and_no_practicals(tmp_path):
     (tmp_path / "tp" / "src").mkdir(parents=True)
     (tmp_path / "tp" / "src" / "a.py").write_text(source("a", "A"))
     (tmp_path / "course.yaml").write_text(
-        "practical: {root: tp, sources: src, url: labs}\n"
+        "practicals: {root: tp, sources: src, url: labs}\n"
     )
     lay = pr.layout(Course.load(tmp_path / "course.yaml"))
     assert lay.sources == (tmp_path / "tp" / "src").resolve() and lay.url == "labs/"
@@ -151,7 +151,6 @@ def test_site_entries_without_practicals(tmp_path):
 
 def test_manifest_command(course, tmp_path, monkeypatch):
     monkeypatch.delenv("CATHEDRA_COURSE", raising=False)
-    monkeypatch.delenv("SLIDES_SCHEDULE", raising=False)
     monkeypatch.chdir(tmp_path / "pratical")  # course.yaml found above
     r = CliRunner().invoke(app, ["manifest"])
     assert r.exit_code == 0, r.output

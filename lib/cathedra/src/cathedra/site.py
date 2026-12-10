@@ -3,14 +3,14 @@
 resource kind gives them (cathedra.kinds: `site_entries`).
 
 The core knows the course file and nothing of the resources: the slides give
-`lectures`, the notebooks `data.practicals`. The course file's `site:` block
+`lectures`, the notebooks `data.practicals`. The course file's `pages:` block
 says what to render:
 
-    site:
+    pages:
       templates: slides/templates   # the course's templates (searched first)
       data:                         # files loaded as data.<name> (JSON / YAML)
         readme: pratical/sources/STUDENT_README.md
-      pages:                        # default: index.html, and with --decks a
+      render:                       # default: index.html, and with --decks a
         - {template: index.html, out: index.html}   # redirect in <decks>/
         - {template: cathedra/redirect.html, out: slides/index.html, to: ./}
 
@@ -21,9 +21,8 @@ includes, and no list entry its tags leave out (in `main`: every entry with
 data alike.
 
 `data.<name>`: a kind's entry of that name (the notebooks plugin's
-`practicals`, the manifest of the practicals), unless `site.data` names a
-file for it: the file wins (a course that still writes it, say with `make
-manifest`, keeps it).
+`practicals`, the manifest of the practicals), or a file of `pages.data`;
+a file named like a kind's entry is an error.
 
 A template sees `lectures` (from the slides: the listed ones, each with
 `url`, `pdf_url`, `deck`, `synopsis`, `outline`), any other variable a kind
@@ -85,7 +84,7 @@ STRINGS = {
 
 # ------------------------------------------------------------------- data
 def load_data(course: Course, site: "Site | bool") -> dict:
-    """The `site.data` files, by name (None when missing, with a warning), as
+    """The `pages.data` files, by name (None when missing, with a warning), as
     the site sees them (`site`: or the former `dev` flag)."""
     site = as_site(site)
     out = {}
@@ -118,8 +117,8 @@ def data_files(course: Course) -> list[Path]:
 
 def pages(course: Course, decks: str) -> list[dict]:
     conf = course.pages
-    if conf.get("pages"):
-        return conf["pages"]
+    if conf.get("render"):
+        return conf["render"]
     out = [{"template": "index.html", "out": "index.html"}]
     if decks:
         out.append(
@@ -235,7 +234,13 @@ def render_pages(
     for e in entries:
         variables.update(e.variables)
         data.update({k: site.keep(v) for k, v in e.data.items()})
-    data.update(load_data(course, site))  # a site.data file wins
+    files = load_data(course, site)
+    if clash := sorted(set(files) & set(data)):
+        raise ValueError(
+            f"pages.data: {', '.join(clash)} is given by a plugin already "
+            "(data.<name>): rename the file's entry"
+        )
+    data.update(files)
     site_url = ctx.url
     base = {
         **variables,

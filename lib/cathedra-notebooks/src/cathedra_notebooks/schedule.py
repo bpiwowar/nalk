@@ -44,12 +44,12 @@ MODES = ("order", "dev", "solutions", "groups", "audience", "deploy")
 
 def deploy(course: Course, site: Site) -> str:
     """Where the site's practicals are deployed: its `deploy` (host:path),
-    with the practicals' `url` (`practical:`, default `practical/`) under
+    with the practicals' `url` (`practicals:`, default `practical/`) under
     it; empty when the site says nothing."""
     root = site.deploy.rstrip("/")
     if not root:
         return ""
-    url = str(course.settings("practical").get("url", "practical/") or "")
+    url = str(course.settings("practicals").get("url", "practical/") or "")
     url = url.strip("/")
     return f"{root}/{url}" if url and "://" not in url else root
 

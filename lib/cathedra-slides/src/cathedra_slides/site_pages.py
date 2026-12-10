@@ -1,6 +1,6 @@
 """The lectures of the course's pages: what the slides give them.
 
-The pages themselves (templates, `site:` block, `data`, `url()`, the
+The pages themselves (templates, `pages:` block, `data`, `url()`, the
 wording, `dev` filtering) are the core's: cathedra.site. The slides give the
 `lectures` variable (`SlidesKind.site_entries`, plugin.py): the schedule's
 lectures that have a deck (or an `externalPdf`), each a copy of its entry
@@ -11,39 +11,35 @@ other key, as is) plus `deck`, `url`, `pdf_url`, `synopsis`, `outline`
 true, false, or `dev`, the default: in the development sites only) shape
 the outlines; a site's own `timing` / `timePerSlide` (cathedra.sites) win.
 
-`render_pages`, `environment`, `edit_url` here are the former entry points
-(the schedule as a mapping, paths relative to $SLIDES_SCHEDULE's
-directory), kept for the callers and tests that use them.
+`render_pages`, `environment`, `edit_url` here take the schedule as a
+mapping (paths relative to the course file's directory).
 """
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from cathedra import site as core_site
 from cathedra.course import Course as CourseModel
 from cathedra.kinds import SiteContext, SiteEntries
-from cathedra.site import relurl  # noqa: F401  (former API)
-from cathedra.sites import Site, as_site, strip_dev  # noqa: F401  (former API)
+from cathedra.sites import Site, as_site
 from markupsafe import Markup, escape
 
 from .outline import fmt_minutes, plan
+from .paths import course_file
 
 
 # ------------------------------------------------------------- the schedule
 def schedule_dir() -> Path:
     """What the schedule's paths are relative to."""
-    f = os.environ.get("SLIDES_SCHEDULE")
-    return Path(f).resolve().parent if f else Path.cwd()
+    f = course_file()
+    return f.parent if f else Path.cwd()
 
 
 def course_model(sched: dict) -> CourseModel:
-    """The core's course for a schedule (a mapping, from $SLIDES_SCHEDULE)."""
-    f = os.environ.get("SLIDES_SCHEDULE")
-    return CourseModel.from_dict(
-        sched, root=schedule_dir(), path=Path(f).resolve() if f else None
-    )
+    """The core's course for a schedule (a mapping, from the course file)."""
+    f = course_file()
+    return CourseModel.from_dict(sched, root=schedule_dir(), path=f)
 
 
 def join(decks: str, path: str) -> str:

@@ -65,7 +65,7 @@ CourseFile = Annotated[
     Optional[Path],
     typer.Option(
         "--course",
-        help="the course file (default: $CATHEDRA_COURSE, $SLIDES_SCHEDULE, "
+        help="the course file (default: $CATHEDRA_COURSE, "
         "else course.yaml here or above)",
     ),
 ]

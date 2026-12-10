@@ -1,6 +1,10 @@
 """The course site's pages: links, `dev: true` filtering, templates."""
 
-from cathedra_slides.site_pages import environment, relurl, strip_dev
+import pytest
+
+from cathedra.site import relurl
+from cathedra.sites import strip_dev
+from cathedra_slides.site_pages import environment
 
 
 def test_relurl_from_root_page():
@@ -44,8 +48,8 @@ def test_course_template_extends_builtin(tmp_path, monkeypatch):
         "{% block after_lectures %}<p>{{ schedule.motto }}"
         '{{ (data.things or [{"k": 1}]) | index_by("k") | list }}</p>{% endblock %}'
     )
-    monkeypatch.setenv("SLIDES_SCHEDULE", str(tmp_path / "course.yaml"))
-    sched = {"motto": "hello", "site": {"templates": "templates"}}
+    monkeypatch.setenv("CATHEDRA_COURSE", str(tmp_path / "course.yaml"))
+    sched = {"motto": "hello", "pages": {"templates": "templates"}}
     html = (
         environment(sched)
         .get_template("index.html")
@@ -80,7 +84,7 @@ def test_site_decks_option_leaves_deck_arguments_alone():
 def test_edit_url_links_a_schedule_file_in_vscode(tmp_path, monkeypatch):
     from cathedra_slides.site_pages import edit_url
 
-    monkeypatch.setenv("SLIDES_SCHEDULE", str(tmp_path / "course.yaml"))
+    monkeypatch.setenv("CATHEDRA_COURSE", str(tmp_path / "course.yaml"))
     target = (tmp_path / "sources" / "a.py").resolve().as_posix()
     assert edit_url("sources/a.py") == f"vscode://file{target}:1"
     assert edit_url("sources/a.py", 12).endswith("a.py:12")
@@ -88,7 +92,7 @@ def test_edit_url_links_a_schedule_file_in_vscode(tmp_path, monkeypatch):
 
 def test_pages_get_the_practicals_from_the_notebooks_plugin(tmp_path, monkeypatch):
     """The installed notebooks plugin gives `data.practicals` (no manifest
-    file); a `site.data` file of that name still wins."""
+    file); a `pages.data` file of that name is an error."""
     from cathedra_slides.paths import Course
     from cathedra_slides.site_pages import render_pages
 
@@ -106,12 +110,12 @@ def test_pages_get_the_practicals_from_the_notebooks_plugin(tmp_path, monkeypatc
     (src / "first.py").write_text(header.format("First steps"))
     (src / "next.py").write_text(header.format("Next"))
     sched = {
-        "site": {"templates": "templates"},
+        "pages": {"templates": "templates"},
         "lectures": [
             {"id": "l1", "practicals": ["first", {"id": "next", "dev": True}]}
         ],
     }
-    monkeypatch.setenv("SLIDES_SCHEDULE", str(tmp_path / "course.yaml"))
+    monkeypatch.setenv("CATHEDRA_COURSE", str(tmp_path / "course.yaml"))
     page = render_pages(Course(tmp_path), sched, {})["index.html"]
     assert "<p>First steps: practical/local/first.ipynb</p>" in page
     assert "Next" not in page
@@ -119,6 +123,6 @@ def test_pages_get_the_practicals_from_the_notebooks_plugin(tmp_path, monkeypatc
     assert "<p>Next: practical/local/next.ipynb</p>" in page
 
     (tmp_path / "p.json").write_text('{"baseUrl": "", "practicals": []}')
-    sched["site"]["data"] = {"practicals": "p.json"}
-    page = render_pages(Course(tmp_path), sched, {})["index.html"]
-    assert "First steps" not in page
+    sched["pages"]["data"] = {"practicals": "p.json"}
+    with pytest.raises(ValueError, match="practicals"):
+        render_pages(Course(tmp_path), sched, {})

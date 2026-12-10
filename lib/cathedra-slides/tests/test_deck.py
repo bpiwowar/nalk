@@ -11,6 +11,8 @@ from cathedra_slides.engine import DeckCompiler
 from cathedra.cli import load_plugins
 from cathedra_slides.site_pages import render_pages
 
+from conftest import FIXTURE
+
 app = load_plugins()
 
 
@@ -210,7 +212,7 @@ def test_cli_site_decks_by_site(course_dir, monkeypatch):
         "  ta: {include: all, audience: teacher}\n"
         "  fc: {include: {tags: [fc]}}\n"
     )
-    monkeypatch.setenv("SLIDES_SCHEDULE", str(course_dir / "course.yaml"))
+    monkeypatch.setenv("CATHEDRA_COURSE", str(course_dir / "course.yaml"))
     runner = CliRunner()
 
     def decks(*args):
@@ -222,3 +224,29 @@ def test_cli_site_decks_by_site(course_dir, monkeypatch):
     assert decks("--dev") == decks("--site", "dev") == decks("--site", "ta") == "demo"
     r = runner.invoke(app, ["site", "decks", "--site", "nope"])
     assert r.exit_code == 2 and "no site 'nope'" in r.output
+
+
+def test_slides_block_lists_the_decks_from_the_course_root(tmp_path, monkeypatch):
+    """The course file's `slides:` block says where the decks are: the kind
+    finds them from any directory (here the course's root, above them)."""
+    import shutil
+
+    from cathedra.course import Course as CourseModel
+    from cathedra.sites import MAIN_SITE
+    from cathedra_slides.plugin import SlidesKind
+
+    shutil.copytree(FIXTURE, tmp_path / "slides" / "src")
+    (tmp_path / "course.yaml").write_text(
+        "slides: {root: slides, src: src}\n"
+        "lectures:\n  - {id: demo, title: Demo}\n  - {id: other, title: Other}\n"
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("SLIDES_SRC", raising=False)
+    model = CourseModel.load(tmp_path / "course.yaml")
+    (r,) = SlidesKind().resources(model, MAIN_SITE)
+    assert r.id == "demo" and r.title == "Demo"
+    assert r.source == tmp_path / "slides" / "src" / "lectures" / "demo" / "demo.typ"
+    # without the block, from the root: no deck there
+    bare = CourseModel.from_dict({"lectures": [{"id": "demo"}]}, root=tmp_path)
+    bare.path = tmp_path / "course.yaml"
+    assert SlidesKind().resources(bare, MAIN_SITE) == []
