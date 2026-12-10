@@ -195,6 +195,7 @@ make rsync                 # builds and uploads the solutions and their zip
 Then redeploy whatever reads the manifest (for slide-app, `make deploy`,
 which regenerates it), so the new links appear.
 
-Nothing is listed or uploaded when the installed helper is older than 1.2.0,
-which is the first version with `SOLUTION_ZIP` and `PUBLISH_SOLUTIONS`.
-Check the version with `uv pip show cathedra-notebooks`.
+Nothing is listed or uploaded when a course still on the package's former
+name, `jupytext-notebook-helper`, has a version older than 1.2.0, the first
+with `SOLUTION_ZIP` and `PUBLISH_SOLUTIONS` (every `cathedra-notebooks` has
+them). Check the version with `uv pip show jupytext-notebook-helper`.

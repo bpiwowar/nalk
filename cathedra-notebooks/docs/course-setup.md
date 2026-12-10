@@ -74,6 +74,11 @@ The table is read from the `pyproject.toml` under `ROOT` (the `--uv-root` the
 filter is given). Every key is optional and the matching make variable or
 command-line option still works, adding to the list rather than replacing it.
 
+The table's former name, `[tool.jupytext-notebook-helper]` (from when the
+package was `jupytext-notebook-helper`), is deprecated: it is still read when
+`[tool.cathedra-notebooks]` is absent, with a warning, until a later release.
+Rename it (see [Breaking changes](../breaking.md)).
+
 `pip-relax` (`--pip-relax`) is not `pip-exclude`: the package is still
 installed and still listed in the student environment, it just loses its
 `==x.y.*` pin in the Colab cell. Use it for what the hosted runtime

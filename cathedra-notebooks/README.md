@@ -1,5 +1,9 @@
 # cathedra-notebooks
 
+Part of [cathedra](https://github.com/bpiwowar/cathedra); formerly
+`jupytext-notebook-helper` (see [Breaking changes](breaking.md) to migrate a
+course).
+
 **Author your teaching notebooks once, in plain Python, and generate every
 version you hand out — while a build that actually *runs* the code keeps you
 honest.**

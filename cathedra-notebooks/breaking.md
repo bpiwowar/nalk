@@ -8,13 +8,52 @@ break at upgrade time. Each entry says its status:
   ones with a `DeprecationWarning`).
 - **Shipped in `vX.0.0`** — already removed, starting with that tag.
 
-**A course still on an entry's old API should pin
-`jupytext-notebook-helper<X.0.0`** below that entry's major version (staged
-or shipped) until it migrates, so a routine upgrade cannot pull in the
-removal. Lift the ceiling once migrated.
+**A course still on an entry's old API should pin the package below that
+entry's version** (staged or shipped) until it migrates, so a routine upgrade
+cannot pull in the removal. Lift the ceiling once migrated.
 
 Each entry: what goes away, what replaces it, and the generic recipe for
 moving from one to the other.
+
+The package was `jupytext-notebook-helper` (import name
+`jupytext_notebook_helper`) up to v3.2: the entries below the first one use
+the names and versions of that time.
+
+## Renamed `cathedra-notebooks`, part of cathedra — shipped in cathedra-notebooks v0.2.0
+
+- **Removed:** the `jupytext-notebook-helper` package, its repository
+  (github.com/bpiwowar/jupytext-notebook-helper) and its version line: no
+  release follows v3.2 under that name, and there is no compatibility module
+  named `jupytext_notebook_helper` in the new package.
+- **Replaced by:** `cathedra-notebooks`, the same code, in the
+  [cathedra](https://github.com/bpiwowar/cathedra) repository (directory
+  `cathedra-notebooks/`), released and versioned with the other cathedra
+  packages (starting at 0.2.0, hence a version *lower* than the last
+  `jupytext-notebook-helper`). The import name is `cathedra_notebooks`, the
+  make rules are found with `python -m cathedra_notebooks.tpmk`, and the
+  course table in `pyproject.toml` is `[tool.cathedra-notebooks]`.
+- **Why:** cathedra builds the rest of the course (slides, the site, the
+  deployment); the notebooks become one of its resource kinds, released in
+  lockstep with it instead of drifting out of sync in a separate repository.
+- **Migration recipe:**
+  1. Dependency: replace `jupytext-notebook-helper` by `cathedra-notebooks`
+     in the course's `pyproject.toml` (and in `[tool.uv.sources]` if it
+     points at a checkout or a submodule: the package now lives in the
+     `cathedra-notebooks/` directory of a cathedra checkout, e.g.
+     `cathedra-notebooks = { path = "../cathedra/cathedra-notebooks",
+     editable = true }`), then `uv lock`.
+  2. Makefile: `include $(shell $(PYTHON) python -m
+     cathedra_notebooks.tpmk)` instead of `jupytext_notebook_helper.tpmk`.
+     A Makefile that calls a module directly (`python -m
+     jupytext_notebook_helper.<module>`) changes the same way.
+  3. `pyproject.toml`: rename `[tool.jupytext-notebook-helper]` to
+     `[tool.cathedra-notebooks]`. The old table is still read when the new
+     one is absent, with a warning asking to rename it; it will stop being
+     read in a later release.
+  4. Python code importing the package (`from jupytext_notebook_helper import
+     ...`, e.g. in sources or course utilities): `cathedra_notebooks`.
+  5. A course that does not migrate keeps working on the released
+     `jupytext-notebook-helper` from PyPI (pin `jupytext-notebook-helper<4`).
 
 ## `hardware()`, `Hardware` and `is_notebook` move to `cs-lab` — staged
 
