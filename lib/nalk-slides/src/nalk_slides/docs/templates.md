@@ -11,7 +11,7 @@ course line and the title in dark red; section and sub-section cards; on
 every slide the main section › sub-section above and the slide number below.
 
 ```typst
-#import "@local/nalk-academic:0.2.0": academic
+#import "@local/nalk-academic:0.1.0": academic
 
 #let (theme: course-theme, title-slide: title-slide) = academic(
   course: [Information Retrieval],
@@ -55,7 +55,7 @@ A deck then uses what it returns:
 ## Writing a template
 
 A template is a function returning `(theme: …, title-slide: …)`. It builds on
-the `nalk` package (`@local/nalk:0.2.0`) and Touying, and must keep
+the `nalk` package (`@local/nalk:0.1.0`) and Touying, and must keep
 what the viewer relies on:
 
 - every page calls `page-marker(kind: …)` (in its footer): `"title"`,
@@ -66,7 +66,7 @@ what the viewer relies on:
 ## Templates and the engine
 
 A template is a Typst package, with its `typst.toml`: its name
-(`nalk-academic`), its version (`0.2.0`, the engine's for those it
+(`nalk-academic`), its version (`0.1.0`, the engine's for those it
 ships), its entry point, and the engine API versions it works with:
 
 ```toml
@@ -76,11 +76,11 @@ api = ">=5, <6"
 
 The engine's API version is `VERSION` (`api-version` in the library's
 `slides.typ`). A template imports the library as a package
-(`#import "@local/nalk:0.2.0": *`), uses only its public API (no
+(`#import "@local/nalk:0.1.0": *`), uses only its public API (no
 `_`-prefixed name), reads no course file (the course gives it its data, the
 files as `path(…)` values: a package resolves a string path in its own
 directory), and asserts the API at compile time (`#assert-api(5, 6, who:
-"nalk-academic 0.2.0")`, a clear error otherwise); `nalk check`
+"nalk-academic 0.1.0")`, a clear error otherwise); `nalk check`
 (`make check`) also checks the `api` range of the templates the decks use.
 
 ### The packages
@@ -90,8 +90,8 @@ The engine ships two packages, in the layout of typst's `--package-path`
 
 | Package | Directory | |
 |---|---|---|
-| `@local/nalk:0.2.0` | `typst/packages/local/nalk/0.2.0/` | the library: `slides.typ` (entry point), `figures.typ`, `hints.typ`, `morph.typ`, `csl/` |
-| `@local/nalk-academic:0.2.0` | `typst/packages/local/nalk-academic/0.2.0/` | the `academic` template |
+| `@local/nalk:0.1.0` | `typst/packages/local/nalk/0.1.0/` | the library: `slides.typ` (entry point), `figures.typ`, `hints.typ`, `morph.typ`, `csl/` |
+| `@local/nalk-academic:0.1.0` | `typst/packages/local/nalk-academic/0.1.0/` | the `academic` template |
 
 The engine serves them itself, from the installed package, before any other
 package directory: no download, no user package directory, no link in the

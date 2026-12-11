@@ -245,122 +245,6 @@ wheels = [
 ]
 
 [[package]]
-name = "nalk"
-version = "0.2.0"
-source = { editable = "lib/nalk" }
-dependencies = [
-    { name = "jinja2" },
-    { name = "markdown-it-py" },
-    { name = "pyyaml" },
-    { name = "typer" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "jinja2", specifier = ">=3.1" },
-    { name = "markdown-it-py", specifier = ">=3" },
-    { name = "pyyaml", specifier = ">=6" },
-    { name = "typer", specifier = ">=0.12" },
-]
-
-[[package]]
-name = "nalk-documents"
-version = "0.2.0"
-source = { editable = "lib/nalk-documents" }
-dependencies = [
-    { name = "nalk" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "nalk", editable = "lib/nalk" }]
-
-[[package]]
-name = "nalk-notebooks"
-version = "0.2.0"
-source = { editable = "lib/nalk-notebooks" }
-dependencies = [
-    { name = "nalk" },
-    { name = "cs-lab" },
-    { name = "imgcat" },
-    { name = "jupytext" },
-    { name = "matplotlib" },
-    { name = "nbformat" },
-    { name = "pillow" },
-    { name = "pyyaml" },
-    { name = "typer" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "nalk", editable = "lib/nalk" },
-    { name = "cs-lab", specifier = ">=1.0" },
-    { name = "imgcat", specifier = ">=0.5.0" },
-    { name = "jupytext", specifier = ">=1.17" },
-    { name = "matplotlib", specifier = ">=3.5" },
-    { name = "nbformat", specifier = ">=5.10" },
-    { name = "pillow", specifier = ">=9.0" },
-    { name = "pyyaml", specifier = ">=6" },
-    { name = "typer", specifier = ">=0.12" },
-]
-
-[[package]]
-name = "nalk-slides"
-version = "0.2.0"
-source = { editable = "lib/nalk-slides" }
-dependencies = [
-    { name = "aiohttp" },
-    { name = "nalk" },
-    { name = "nalk-typst" },
-    { name = "jinja2" },
-    { name = "markdown-it-py" },
-    { name = "pillow" },
-    { name = "platformdirs" },
-    { name = "pyyaml" },
-    { name = "typer" },
-    { name = "watchfiles" },
-]
-
-[package.optional-dependencies]
-browser = [
-    { name = "playwright" },
-]
-convert = [
-    { name = "json5" },
-]
-notebooks = [
-    { name = "nalk-notebooks" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiohttp", specifier = ">=3.9" },
-    { name = "nalk", editable = "lib/nalk" },
-    { name = "nalk-notebooks", marker = "extra == 'notebooks'", editable = "lib/nalk-notebooks" },
-    { name = "nalk-typst", editable = "lib/nalk-typst" },
-    { name = "jinja2", specifier = ">=3.1" },
-    { name = "json5", marker = "extra == 'convert'", specifier = ">=0.9" },
-    { name = "markdown-it-py", specifier = ">=3" },
-    { name = "pillow", specifier = ">=10" },
-    { name = "platformdirs", specifier = ">=4" },
-    { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.45" },
-    { name = "pyyaml", specifier = ">=6" },
-    { name = "typer", specifier = ">=0.12" },
-    { name = "watchfiles", specifier = ">=0.21" },
-]
-provides-extras = ["browser", "convert", "notebooks"]
-
-[[package]]
-name = "nalk-typst"
-version = "0.2.0"
-source = { editable = "lib/nalk-typst" }
-dependencies = [
-    { name = "fonttools" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "fonttools", specifier = ">=4.55" }]
-
-[[package]]
 name = "cfgv"
 version = "3.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1476,6 +1360,122 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/7b/80/37d26f26d20b937344cfd68d9a1f57d8bc4f64adae416fc6828a7f8c8a10/multidict-7.2.1-cp315-cp315t-win_arm64.whl", hash = "sha256:4d61be3725016ef5db3543c95f1f062d7d150ba776582d959a982af88e75fa55", size = 98863, upload-time = "2026-10-24T20:40:59.146Z" },
     { url = "https://files.pythonhosted.org/packages/9d/96/1aaad0e5df33f1f5af21775c411349c0234a6edd581ea403bc81919a6eab/multidict-7.2.1-py3-none-any.whl", hash = "sha256:08ea94663d9e7c25d14d78222f7aee906c472d4837766bec62477c38f6e419dc", size = 28145, upload-time = "2026-10-24T20:40:59.159Z" },
 ]
+
+[[package]]
+name = "nalk"
+version = "0.1.0"
+source = { editable = "lib/nalk" }
+dependencies = [
+    { name = "jinja2" },
+    { name = "markdown-it-py" },
+    { name = "pyyaml" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jinja2", specifier = ">=3.1" },
+    { name = "markdown-it-py", specifier = ">=3" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "typer", specifier = ">=0.12" },
+]
+
+[[package]]
+name = "nalk-documents"
+version = "0.1.0"
+source = { editable = "lib/nalk-documents" }
+dependencies = [
+    { name = "nalk" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "nalk", editable = "lib/nalk" }]
+
+[[package]]
+name = "nalk-notebooks"
+version = "0.1.0"
+source = { editable = "lib/nalk-notebooks" }
+dependencies = [
+    { name = "cs-lab" },
+    { name = "imgcat" },
+    { name = "jupytext" },
+    { name = "matplotlib" },
+    { name = "nalk" },
+    { name = "nbformat" },
+    { name = "pillow" },
+    { name = "pyyaml" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cs-lab", specifier = ">=1.0" },
+    { name = "imgcat", specifier = ">=0.5.0" },
+    { name = "jupytext", specifier = ">=1.17" },
+    { name = "matplotlib", specifier = ">=3.5" },
+    { name = "nalk", editable = "lib/nalk" },
+    { name = "nbformat", specifier = ">=5.10" },
+    { name = "pillow", specifier = ">=9.0" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "typer", specifier = ">=0.12" },
+]
+
+[[package]]
+name = "nalk-slides"
+version = "0.1.0"
+source = { editable = "lib/nalk-slides" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "jinja2" },
+    { name = "markdown-it-py" },
+    { name = "nalk" },
+    { name = "nalk-typst" },
+    { name = "pillow" },
+    { name = "platformdirs" },
+    { name = "pyyaml" },
+    { name = "typer" },
+    { name = "watchfiles" },
+]
+
+[package.optional-dependencies]
+browser = [
+    { name = "playwright" },
+]
+convert = [
+    { name = "json5" },
+]
+notebooks = [
+    { name = "nalk-notebooks" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiohttp", specifier = ">=3.9" },
+    { name = "jinja2", specifier = ">=3.1" },
+    { name = "json5", marker = "extra == 'convert'", specifier = ">=0.9" },
+    { name = "markdown-it-py", specifier = ">=3" },
+    { name = "nalk", editable = "lib/nalk" },
+    { name = "nalk-notebooks", marker = "extra == 'notebooks'", editable = "lib/nalk-notebooks" },
+    { name = "nalk-typst", editable = "lib/nalk-typst" },
+    { name = "pillow", specifier = ">=10" },
+    { name = "platformdirs", specifier = ">=4" },
+    { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.45" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "typer", specifier = ">=0.12" },
+    { name = "watchfiles", specifier = ">=0.21" },
+]
+provides-extras = ["browser", "convert", "notebooks"]
+
+[[package]]
+name = "nalk-typst"
+version = "0.1.0"
+source = { editable = "lib/nalk-typst" }
+dependencies = [
+    { name = "fonttools" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "fonttools", specifier = ">=4.55" }]
 
 [[package]]
 name = "nbformat"

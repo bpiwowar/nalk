@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nalk-slides"
-version = "0.2.0"
+version = "0.1.0"
 description = "Lecture slides in Typst (Touying): web decks with a Reveal.js viewer and live reload, printable PDFs, course sites (a plugin of nalk)"
 readme = "README.md"
 license = "MIT"
@@ -24,8 +24,8 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "nalk==0.2.0",
-    "nalk-typst==0.2.0",
+    "nalk==0.1.0",
+    "nalk-typst==0.1.0",
     "aiohttp>=3.9",
     "jinja2>=3.1",
     "markdown-it-py>=3",
@@ -43,7 +43,7 @@ browser = ["playwright>=1.45"]
 convert = ["json5>=0.9"]
 # the practicals' plugin: a course whose pages list its practicals
 # (`data.practicals`) without a manifest file
-notebooks = ["nalk-notebooks==0.2.0"]
+notebooks = ["nalk-notebooks==0.1.0"]
 
 # its commands, at the top level of `nalk`
 [project.entry-points."nalk.plugins"]

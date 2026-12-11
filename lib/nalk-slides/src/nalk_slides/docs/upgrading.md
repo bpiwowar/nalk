@@ -35,8 +35,8 @@ link or submodule in the course (`/nalk/typst/lib/slides.typ`,
 They are now Typst packages the engine serves, and nothing of the engine
 lives in the course any more (`nalk setup` makes no link):
 
-- `make migrate` rewrites those imports to `@local/nalk:0.2.0` and
-  `@local/nalk-academic:0.2.0`, and gives the widgets' pictures as paths
+- `make migrate` rewrites those imports to `@local/nalk:0.1.0` and
+  `@local/nalk-academic:0.1.0`, and gives the widgets' pictures as paths
   in `common/course.typ`
   (`json(…).pairs().map(((k, v)) => (k, path(v))).to-dict()`);
 - the Makefile includes `makefile.mk` from its real path (a submodule:

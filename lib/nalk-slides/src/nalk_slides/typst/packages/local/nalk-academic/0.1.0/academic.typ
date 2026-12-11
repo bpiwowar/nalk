@@ -3,7 +3,7 @@
 //
 // A course configures it once, in its common/course.typ:
 //
-//   #import "@local/nalk-academic:0.2.0": academic
+//   #import "@local/nalk-academic:0.1.0": academic
 //   #let (theme: course-theme, title-slide: title-slide) = academic(
 //     course: [Statistical Learning],
 //     background: read("/common/background.svg", encoding: none),
@@ -11,11 +11,11 @@
 //
 // and a deck then writes `#show: course-theme.with(config-info(…))` and
 // `#title-slide(url: …)`.
-#import "@local/nalk:0.2.0": *
+#import "@local/nalk:0.1.0": *
 
 // The engine API this template is written for (typst.toml,
 // [tool.nalk] api): checked when a deck compiles.
-#assert-api(5, 6, who: "nalk-academic 0.2.0")
+#assert-api(5, 6, who: "nalk-academic 0.1.0")
 
 // The slide title, as shown above a slide.
 #let title-block(t) = block(below: 0.8em, text(size: 1.25em, weight: "bold", fill: primary, t))

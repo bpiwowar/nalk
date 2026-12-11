@@ -1,11 +1,11 @@
 # nalk's Typst library, as a Typst package: the components and page
 # markers every deck uses. The engine serves it from the installed package
-# (`@local/nalk:0.2.0`); plain `typst compile` finds it with
+# (`@local/nalk:0.1.0`); plain `typst compile` finds it with
 # `--package-path <this packages/ directory>` (docs/building.md). Once on
-# Typst Universe, the import becomes `@preview/nalk:0.2.0`.
+# Typst Universe, the import becomes `@preview/nalk:0.1.0`.
 [package]
 name = "nalk"
-version = "0.2.0"
+version = "0.1.0"
 entrypoint = "slides.typ"
 authors = ["Benjamin Piwowarski"]
 license = "MIT"

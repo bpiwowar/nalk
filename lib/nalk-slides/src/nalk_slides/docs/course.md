@@ -11,20 +11,20 @@ The engine is the `nalk-slides` Python package (a plugin of the
 two ways:
 
 Either way, the decks import the engine's Typst files as Typst packages,
-`@local/nalk:0.2.0` (the library, `slides.typ`) and
-`@local/nalk-academic:0.2.0` (the template): the engine serves them from
-the installed package (`typst/packages/local/<name>/0.2.0/`), with no
+`@local/nalk:0.1.0` (the library, `slides.typ`) and
+`@local/nalk-academic:0.1.0` (the template): the engine serves them from
+the installed package (`typst/packages/local/<name>/0.1.0/`), with no
 download and no user package directory. Plain typst finds them with
 `--package-path` (`nalk paths packages`; see
 [building](building.md#without-nalk)). Once they are on Typst Universe,
-the imports become `@preview/nalk:0.2.0`: one line each.
+the imports become `@preview/nalk:0.1.0`: one line each.
 
 - **The released package** (`uvx --from nalk-slides nalk`, nothing
   installed by hand): the Makefile includes the package's `makefile.mk`,
   `include $(shell uvx --from nalk-slides nalk paths makefile)`.
   `NALK` (default `uvx --from nalk-slides nalk`) is the command
   the make targets run: pin a version with
-  `NALK := uvx --from nalk-slides==0.2.0 nalk`, add the widget
+  `NALK := uvx --from nalk-slides==0.1.0 nalk`, add the widget
   pictures with `NALK := uvx --from 'nalk-slides[browser]' nalk`.
 - **A checkout of nalk** (a git submodule, e.g. `lib/nalk` of the
   course's repository, for developing the engine with the course): the
@@ -66,8 +66,8 @@ make setup    # the widgets' packages, the bibliography
 What every deck and module imports (`#import "/common/course.typ": *`):
 
 ```typst
-#import "@local/nalk:0.2.0": *
-#import "@local/nalk-academic:0.2.0": academic
+#import "@local/nalk:0.1.0": *
+#import "@local/nalk-academic:0.1.0": academic
 
 // the course's generated data, given to the template (see below); the
 // widgets' pictures as paths (the engine, a package, reads no course file)
@@ -161,7 +161,7 @@ of the folder opened):
 ```
 
 (`nalk paths fonts`, `nalk paths packages`: where they are; the
-package path makes `@local/nalk:0.2.0` resolve in the editor.)
+package path makes `@local/nalk:0.1.0` resolve in the editor.)
 
 - `make install-vscode` also adds the task *Show slide in Typst deck*
   (`.vscode/tasks.json`): it runs `make open-slide` on the file and line

@@ -33,7 +33,7 @@ LIBRARY = PACKAGES / NAMESPACE / "nalk" / LIBRARY_VERSION
 
 
 def package_import(name: str = "nalk") -> str:
-    """How a course imports one of them: `@local/nalk:0.2.0`."""
+    """How a course imports one of them: `@local/nalk:0.1.0`."""
     return f"@{NAMESPACE}/{name}:{LIBRARY_VERSION}"
 
 

@@ -3,7 +3,7 @@
 # needs (text layer, internal links), PDF export, queries.
 [package]
 name = "nalk-native"
-version = "0.2.0"
+version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false

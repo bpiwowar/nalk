@@ -292,7 +292,7 @@ A course does not depend on nalk being maintained: a clone of it
 compiles to PDF with plain `typst compile`, and its authors can stop using
 the tool at any time. Typst does all of the typesetting, and the engine's
 Typst world is the typst CLI's with `--package-path` the engine's packages
-(`@local/nalk:0.2.0`, `@local/nalk-academic:0.2.0`; the others from
+(`@local/nalk:0.1.0`, `@local/nalk-academic:0.1.0`; the others from
 Typst Universe) and the fonts built into Typst, plus the engine's `fonts/`.
 What the tool adds
 is the web version (the viewer, the live widgets), the course site, and
@@ -321,10 +321,10 @@ typst compile --root . --package-path ../lib/nalk/typst/packages \
 ```
 
 (`--input handout=1` for the handout.) The engine's packages are in the
-layout `--package-path` reads (`<dir>/local/nalk/0.2.0/…`): a nalk
+layout `--package-path` reads (`<dir>/local/nalk/0.1.0/…`): a nalk
 submodule's `typst/packages`, or, from the released package, `nalk
 paths packages` (a copy of that directory will do). Once they are published
-on Typst Universe, the decks import `@preview/nalk:0.2.0` (one line
+on Typst Universe, the decks import `@preview/nalk:0.1.0` (one line
 each) and plain typst needs no `--package-path`.
 
 **Kept that way by `make check`:** besides the normal compilation, it

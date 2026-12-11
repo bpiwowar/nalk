@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nalk"
-version = "0.2.0"
+version = "0.1.0"
 description = "Teaching tools for a course: the core of nalk (the `nalk` command, the course model, its pages, the plugin interface)"
 readme = "README.md"
 license = "MIT"

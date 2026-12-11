@@ -99,7 +99,7 @@ See [building](docs/building.md#without-nalk).
 
 The engine is the `nalk-slides` package, a plugin of the `nalk`
 command. Its Typst files are two Typst packages it serves itself,
-`@local/nalk:0.2.0` (the library) and `@local/nalk-academic:0.2.0`
+`@local/nalk:0.1.0` (the library) and `@local/nalk-academic:0.1.0`
 (the template); a course only holds its content and its configuration:
 
 | Course path | What |
@@ -121,8 +121,8 @@ submodule, `<submodule>/typst/packages`).
 
 | Engine path (repository, a uv workspace) | What |
 |---|---|
-| `lib/nalk-slides/src/nalk_slides/typst/packages/local/nalk/0.2.0/` | the library, `@local/nalk:0.2.0`: `slides.typ` (the components and page markers), its CSL styles (`typst/` is a link to `lib/nalk-slides/src/nalk_slides/typst/`) |
-| `lib/nalk-slides/src/nalk_slides/typst/packages/local/nalk-academic/0.2.0/` | what a course looks like: the `academic` template, `@local/nalk-academic:0.2.0` |
+| `lib/nalk-slides/src/nalk_slides/typst/packages/local/nalk/0.1.0/` | the library, `@local/nalk:0.1.0`: `slides.typ` (the components and page markers), its CSL styles (`typst/` is a link to `lib/nalk-slides/src/nalk_slides/typst/`) |
+| `lib/nalk-slides/src/nalk_slides/typst/packages/local/nalk-academic/0.1.0/` | what a course looks like: the `academic` template, `@local/nalk-academic:0.1.0` |
 | `lib/nalk-slides/src/nalk_slides/typst/makefile.mk` | the make targets |
 | `lib/nalk-slides/src/nalk_slides/typst/fonts/` | Font Awesome (TTF), given to every compilation |
 | `lib/nalk-slides/src/nalk_slides/*.py` | the slides' commands of `nalk`: build, dev server, site, PDFs, outline, tools |

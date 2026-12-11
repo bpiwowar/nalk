@@ -20,7 +20,7 @@
 
 /// Fails, saying so, when the engine's API version is not in
 /// [`min`, `before`): a template (or a course) states the versions it works
-/// with, e.g. `#assert-api(5, 6, who: "nalk-academic 0.2.0")`.
+/// with, e.g. `#assert-api(5, 6, who: "nalk-academic 0.1.0")`.
 #let assert-api(min, before, who: "this template") = assert(
   api-version >= min and api-version < before,
   message: who + " needs the nalk API >=" + str(min) + ", <" + str(before)

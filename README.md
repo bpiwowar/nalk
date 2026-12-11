@@ -47,7 +47,7 @@ course/
 ├── slides/
 │   ├── Makefile         options + `include ../lib/nalk/typst/makefile.mk`
 │   ├── src/             lectures/<id>/<id>.typ, modules/, common/, widgets/, main.bib
-│   │                    (common/course.typ imports `@local/nalk:0.2.0`)
+│   │                    (common/course.typ imports `@local/nalk:0.1.0`)
 │   └── templates/       the course's page templates (extend nalk/index.html)
 └── pratical/            (any of practical/, pratical/, practicals/, notebooks/)
     ├── Makefile         options + `include $(python -m nalk_notebooks.tpmk)`
@@ -149,8 +149,8 @@ site, `<target>-<site>` (`site-dev`, `deploy-dev`, `rsync-dev`,
 | changes | [CHANGELOG.md](CHANGELOG.md) |
 
 `typst/` and `docs/` at the root are links into `lib/nalk-slides/`. The
-Typst library is two Typst packages, `@local/nalk:0.2.0` and
-`@local/nalk-academic:0.2.0`, in `typst/packages/` (the layout of typst's
+Typst library is two Typst packages, `@local/nalk:0.1.0` and
+`@local/nalk-academic:0.1.0`, in `typst/packages/` (the layout of typst's
 `--package-path`): the engine serves them itself; plain `typst compile` needs
 `--package-path <checkout>/typst/packages` (`nalk paths packages`). A
 course with nalk as a submodule in `lib/nalk` includes

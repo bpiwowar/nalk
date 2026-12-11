@@ -19,7 +19,7 @@ The package was `jupytext-notebook-helper` (import name
 `jupytext_notebook_helper`) up to v3.2: the entries below the first one use
 the names and versions of that time.
 
-## The course file, tags and sites — shipped in nalk-notebooks v0.2.0
+## The course file, tags and sites — shipped in nalk-notebooks v0.1.0
 
 - **Removed:** `dev: true` on a lecture or a practical (and any entry); the
   `--dev` option of `nalk notebooks manifest` (and of every nalk
@@ -43,7 +43,7 @@ the names and versions of that time.
   `schedule --held-back`, a custom target running `$(DEV_MAKE)` → the
   generated `<target>-dev`; in scripts, `--dev` → `--site dev`.
 
-## Renamed `nalk-notebooks`, part of nalk — shipped in nalk-notebooks v0.2.0
+## Renamed `nalk-notebooks`, part of nalk — shipped in nalk-notebooks v0.1.0
 
 - **Removed:** the `jupytext-notebook-helper` package, its repository
   (github.com/bpiwowar/jupytext-notebook-helper) and its version line: no
@@ -52,7 +52,7 @@ the names and versions of that time.
 - **Replaced by:** `nalk-notebooks`, the same code, in the
   [nalk](https://github.com/bpiwowar/nalk) repository (directory
   `lib/nalk-notebooks/`), released and versioned with the other nalk
-  packages (starting at 0.2.0, hence a version *lower* than the last
+  packages (starting at 0.1.0, hence a version *lower* than the last
   `jupytext-notebook-helper`). The import name is `nalk_notebooks`, the
   make rules are found with `python -m nalk_notebooks.tpmk`, and the
   course table in `pyproject.toml` is `[tool.nalk-notebooks]`.

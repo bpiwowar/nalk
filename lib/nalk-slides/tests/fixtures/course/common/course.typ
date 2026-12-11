@@ -1,5 +1,5 @@
-#import "@local/nalk:0.2.0": *
-#import "@local/nalk-academic:0.2.0": academic
+#import "@local/nalk:0.1.0": *
+#import "@local/nalk-academic:0.1.0": academic
 
 #let course-data = if generated {
   (

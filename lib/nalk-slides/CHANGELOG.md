@@ -10,9 +10,9 @@ to in `.slide-app-version` (missing = 1); `make migrate` brings it up to date
 
 ### Changed (API 5)
 
-- The Typst files are two Typst packages, `@local/nalk:0.2.0` (the
-  library: `slides.typ`, its CSL styles) and `@local/nalk-academic:0.2.0`
-  (the template), in `typst/packages/local/<name>/0.2.0/` (the layout of
+- The Typst files are two Typst packages, `@local/nalk:0.1.0` (the
+  library: `slides.typ`, its CSL styles) and `@local/nalk-academic:0.1.0`
+  (the template), in `typst/packages/local/<name>/0.1.0/` (the layout of
   typst's `--package-path`). The engine serves them from the installed
   package; plain typst: `--package-path "$(nalk paths packages)"` (a
   submodule: `<submodule>/typst/packages`). `make install-vscode` gives
