@@ -3,6 +3,6 @@
 # Generated files
 CHANGELOG.md
 /uv.lock
-/cathedra-typst/Cargo.lock
-/cathedra-slides/viewer/pnpm-lock.yaml
-/cathedra-slides/src/cathedra_slides/data/
+/nalk-typst/Cargo.lock
+/nalk-slides/viewer/pnpm-lock.yaml
+/nalk-slides/src/nalk_slides/data/

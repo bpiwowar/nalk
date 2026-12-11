@@ -1,0 +1,138 @@
+{#- nalk's index page: the lectures in order, each with its decks
+    (lec.slides: link, PDF, synopsis and foldable outline; a lecture without
+    any: its title alone). A course extends it
+    ({% extends "nalk/index.html" %}) and fills its blocks: head, style,
+    title, lecture (one <li>), lecture_extra (inside it, after the outline),
+    after_lectures, scripts. -#}
+{% macro outline_items(items) %}
+{% for c in items %}<li class="outline-{{ c.kind }}"><span class="outline-title">
+{%- if c.href %}<a href="{{ url(c.href) }}">{{ c.title }}</a>{% else %}{{ c.title }}{% endif -%}
+</span>{% if c.time %} <span class="outline-time">{{ c.time }}</span>{% endif %}
+{%- if c.synopsis %}<div class="outline-summary">{{ c.synopsis }}</div>{% endif %}
+{%- if c.children %}<ul>{{ outline_items(c.children) }}</ul>{% endif %}</li>{% endfor %}
+{%- endmacro %}
+{% set has_outline = lectures | map(attribute="slides", default=[]) | sum(start=[]) | selectattr("outline") | list | length > 0 %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ t.title }}{% endblock %}</title>
+  <style>
+{% block style %}
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      max-width: 800px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6;
+    }
+    h1 { color: #333; margin-top: 2rem; }
+    h2 { color: #333; margin-top: 2.5rem; }
+    ul { list-style-type: none; padding: 0; }
+    li { padding: 0.75rem 0; border-bottom: 1px solid #eee; }
+    a { color: #0066cc; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    pre { background: #f6f6f6; padding: 0.6rem 0.8rem; overflow-x: auto; }
+    .pdf-link { color: #cc0000; font-size: 0.85em; margin-left: 0.5rem; }
+    .dev-badge { color: #ff6600; font-size: 0.75em; margin-left: 0.5rem; }
+    .deck-summary { color: #444; font-size: 0.9em; margin-top: 0.25rem; }
+    .deck-summary ul, .outline-summary ul { margin: 0.2rem 0; padding-left: 1.2rem; }
+    .deck-summary li, .outline-summary li { list-style: disc; border: none; padding: 0; }
+    details.outline { margin-top: 0.4rem; font-size: 0.88em; }
+    details.outline > summary { cursor: pointer; color: #666; }
+    details.outline ul { list-style: none; padding-left: 1.1rem; margin: 0.3rem 0; }
+    details.outline > ul { padding-left: 0.4rem; }
+    details.outline li { border: none; padding: 0.15rem 0; }
+    .outline-section > .outline-title { font-weight: 600; color: #333; }
+    .outline-subsection > .outline-title { color: #333; }
+    .outline-title a { color: inherit; text-decoration: none; }
+    .outline-title a:hover { text-decoration: underline; }
+    .outline-time { color: #999; font-size: 0.85em; margin-left: 0.4rem; }
+    .outline-summary { color: #555; font-size: 0.95em; line-height: 1.4; }
+    .synopsis-toggle { font-size: 0.8rem; font-weight: normal; vertical-align: middle; margin-left: 1rem; cursor: pointer;
+      background: none; border: 1px solid #ccc; border-radius: 4px; padding: 0.1rem 0.6rem; color: #555; }
+    .timings { font-size: 0.8em; color: #777; margin-top: 0.3rem; }
+    .timings .written { color: #2a7a2a; }
+    .timings button { font-size: 0.9em; margin-left: 0.5rem; cursor: pointer; background: none;
+      border: 1px solid #ccc; border-radius: 4px; padding: 0 0.5rem; color: #555; }
+    .timings pre { font-size: 0.95em; margin: 0.3rem 0; white-space: pre-wrap; }
+    @media print { details.outline > summary { display: none; } .timings { display: none; } }
+{% endblock %}
+  </style>
+{% block head %}{% endblock %}
+</head>
+<body>
+  <h1>{{ t.lectures }}
+  {%- if has_outline %} <button type="button" class="synopsis-toggle" data-expand="{{ t.expandAll }}" data-collapse="{{ t.collapseAll }}">{{ t.expandAll }}</button>{% endif %}</h1>
+  <ul>
+{% for lec in lectures %}
+{% block lecture scoped %}
+    <li>
+      {%- for d in lec.slides or [] %}{% if not loop.first %} · {% endif %}<a href="{{ url(d.url) }}">{{ d.title or lec.title or lec.id }}</a>
+      {%- if d.pdf_url %} <a href="{{ url(d.pdf_url) }}" class="pdf-link">[PDF]</a>{% endif %}
+      {%- else %}{{ lec.title or lec.id }}{% endfor %}
+      {%- if lec.dev %} <span class="dev-badge">[dev]</span>{% endif %}
+{% for d in lec.slides or [] %}
+{% if d.synopsis %}
+      <div class="deck-summary">{{ d.synopsis }}</div>
+{% endif %}
+{% if d.outline %}
+      <details class="outline"><summary>{{ t.outline }}{% if d.outline.total %} · {{ d.outline.total }}{% endif %}</summary><ul>{{ outline_items(d.outline.sections) }}</ul></details>
+{% endif %}
+{% if site.live and d.recorded %}
+      <div class="timings" data-deck="{{ d.deck }}">⏱ recorded:
+        {% for r in d.recorded %}<span class="timing-day{% if r.written %} written{% endif %}" title="{{ 'in the slides (#timing)' if r.written else 'not yet in the slides' }}">{{ r.date }} ({{ r.time }}){% if r.written %} ✓{% endif %}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+        <button type="button" class="timing-apply">write timings</button>
+        <pre class="timing-report" hidden></pre>
+      </div>
+{% endif %}
+{% endfor %}
+{% block lecture_extra scoped %}{% endblock %}
+    </li>
+{% endblock %}
+{% endfor %}
+  </ul>
+{% block after_lectures %}{% endblock %}
+{% block scripts %}
+{% if has_outline %}
+  <script>
+    (function () {
+      var button = document.querySelector('.synopsis-toggle');
+      var outlines = document.querySelectorAll('details.outline');
+      var sync = function () {
+        var allOpen = Array.prototype.every.call(outlines, function (d) { return d.open; });
+        button.textContent = allOpen ? button.dataset.collapse : button.dataset.expand;
+      };
+      button.addEventListener('click', function () {
+        var open = !Array.prototype.every.call(outlines, function (d) { return d.open; });
+        outlines.forEach(function (d) { d.open = open; });
+        sync();
+      });
+      outlines.forEach(function (d) { d.addEventListener('toggle', sync); });
+      window.addEventListener('beforeprint', function () { outlines.forEach(function (d) { d.open = true; }); });
+    })();
+  </script>
+{% endif %}
+{% endblock %}
+{% if site.live %}
+  <script>
+    // live page: the recorded slide times written into the slides (timing.py)
+    document.querySelectorAll('.timings .timing-apply').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var box = b.closest('.timings'), out = box.querySelector('.timing-report');
+        b.disabled = true;
+        fetch('/_timing/apply?deck=' + encodeURIComponent(box.dataset.deck), { method: 'POST' })
+          .then(function (r) { return r.json(); })
+          .then(function (r) { out.textContent = r.error || r.lines.join('\n'); })
+          .catch(function (e) { out.textContent = String(e); })
+          .finally(function () { out.hidden = false; b.disabled = false; });
+      });
+    });
+  </script>
+  <script>(function () { var boot = null;
+    new EventSource('/_events').onmessage = function (e) {
+      // a restarted server (another boot id) may have changed the page too
+      if (e.data.indexOf('boot:') !== 0) location.reload();
+      else if (boot && boot !== e.data) location.reload();
+      else boot = e.data; }; })();</script>
+{% endif %}
+</body>
+</html>

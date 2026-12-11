@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nalk-documents"
+version = "0.2.0"
+description = "Course documents with several versions (subject / corrigé), a plugin of nalk (skeleton)"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Benjamin Piwowarski" }]
+requires-python = ">=3.11"
+dependencies = ["nalk==0.2.0"]
+
+[project.urls]
+Repository = "https://github.com/bpiwowar/nalk"
+
+[tool.uv.sources]
+nalk = { workspace = true }

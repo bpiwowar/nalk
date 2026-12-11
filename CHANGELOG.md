@@ -1,1 +1,1 @@
-lib/cathedra-slides/CHANGELOG.md
+lib/nalk-slides/CHANGELOG.md

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   closed-references:
-    if: github.repository == 'bpiwowar/cathedra'
+    if: github.repository == 'bpiwowar/nalk'
     runs-on: ubuntu-latest
 
     steps:

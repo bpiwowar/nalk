@@ -1,20 +1,20 @@
-# The cathedra workspace (uv): its packages, released together (same version).
-#   lib/cathedra/            the core: the `cathedra` command, its plugins
-#   lib/cathedra-typst/      the Typst layer (Rust engine, fonts, citations)
-#   lib/cathedra-slides/     the slides (a plugin): decks, viewer, course site
-#   lib/cathedra-notebooks/  Python notebooks: student / teacher / solution versions (a plugin)
-#   lib/cathedra-documents/  documents with several versions (a plugin; skeleton)
+# The nalk workspace (uv): its packages, released together (same version).
+#   lib/nalk/            the core: the `nalk` command, its plugins
+#   lib/nalk-typst/      the Typst layer (Rust engine, fonts, citations)
+#   lib/nalk-slides/     the slides (a plugin): decks, viewer, course site
+#   lib/nalk-notebooks/  Python notebooks: student / teacher / solution versions (a plugin)
+#   lib/nalk-documents/  documents with several versions (a plugin; skeleton)
 # `uv sync --all-packages` installs them all (and builds the Rust extension).
 
 [tool.uv.workspace]
-members = ["lib/cathedra", "lib/cathedra-typst", "lib/cathedra-slides", "lib/cathedra-notebooks", "lib/cathedra-documents"]
+members = ["lib/nalk", "lib/nalk-typst", "lib/nalk-slides", "lib/nalk-notebooks", "lib/nalk-documents"]
 
 [tool.uv.sources]
-cathedra = { workspace = true }
-cathedra-typst = { workspace = true }
-cathedra-slides = { workspace = true }
-cathedra-notebooks = { workspace = true }
-cathedra-documents = { workspace = true }
+nalk = { workspace = true }
+nalk-typst = { workspace = true }
+nalk-slides = { workspace = true }
+nalk-notebooks = { workspace = true }
+nalk-documents = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.7"]
@@ -23,8 +23,8 @@ dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.7"]
 # every package's tests (`uv run pytest` here). The default import mode
 # (prepend: a test module imports by its name, as multiprocessing's spawn
 # needs): test file names must be unique across the packages
-testpaths = ["lib/cathedra/tests", "lib/cathedra-slides/tests", "lib/cathedra-notebooks/tests"]
-markers = ["browser: needs Playwright and Chromium (cathedra-slides[browser])"]
+testpaths = ["lib/nalk/tests", "lib/nalk-slides/tests", "lib/nalk-notebooks/tests"]
+markers = ["browser: needs Playwright and Chromium (nalk-slides[browser])"]
 
 [tool.ruff]
 line-length = 88

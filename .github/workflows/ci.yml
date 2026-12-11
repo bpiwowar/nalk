@@ -21,8 +21,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - run: cargo fmt --manifest-path lib/cathedra-typst/Cargo.toml --check
-      - run: cargo clippy --manifest-path lib/cathedra-typst/Cargo.toml --release --all-targets -- -D warnings
+      - run: cargo fmt --manifest-path lib/nalk-typst/Cargo.toml --check
+      - run: cargo clippy --manifest-path lib/nalk-typst/Cargo.toml --release --all-targets -- -D warnings
 
   test:
     runs-on: ${{ matrix.os }}
@@ -36,18 +36,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: lib/cathedra-typst
+          workspaces: lib/nalk-typst
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
-      # every package of the workspace (cathedra, cathedra-typst,
-      # cathedra-slides, cathedra-notebooks, cathedra-documents); builds the
-      # native module of cathedra-typst (maturin); the viewer bundle is
+      # every package of the workspace (nalk, nalk-typst,
+      # nalk-slides, nalk-notebooks, nalk-documents); builds the
+      # native module of nalk-typst (maturin); the viewer bundle is
       # committed. `uv run` with the same selection: a bare one would sync
       # the extras away
       - run: uv sync --all-packages --all-extras
-      - run: uv run --all-packages --all-extras cathedra --help
-      - run: uv run --all-packages --all-extras cathedra notebooks --help
+      - run: uv run --all-packages --all-extras nalk --help
+      - run: uv run --all-packages --all-extras nalk notebooks --help
       # every package's tests (the root pyproject's testpaths), the
       # notebooks' too (they run make, zip)
       - run: uv run --all-packages --all-extras pytest -m "not browser"

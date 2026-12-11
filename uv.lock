@@ -8,11 +8,11 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "cathedra",
-    "cathedra-documents",
-    "cathedra-notebooks",
-    "cathedra-slides",
-    "cathedra-typst",
+    "nalk",
+    "nalk-documents",
+    "nalk-notebooks",
+    "nalk-slides",
+    "nalk-typst",
 ]
 
 [manifest.dependency-groups]
@@ -245,9 +245,9 @@ wheels = [
 ]
 
 [[package]]
-name = "cathedra"
+name = "nalk"
 version = "0.2.0"
-source = { editable = "lib/cathedra" }
+source = { editable = "lib/nalk" }
 dependencies = [
     { name = "jinja2" },
     { name = "markdown-it-py" },
@@ -264,22 +264,22 @@ requires-dist = [
 ]
 
 [[package]]
-name = "cathedra-documents"
+name = "nalk-documents"
 version = "0.2.0"
-source = { editable = "lib/cathedra-documents" }
+source = { editable = "lib/nalk-documents" }
 dependencies = [
-    { name = "cathedra" },
+    { name = "nalk" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "cathedra", editable = "lib/cathedra" }]
+requires-dist = [{ name = "nalk", editable = "lib/nalk" }]
 
 [[package]]
-name = "cathedra-notebooks"
+name = "nalk-notebooks"
 version = "0.2.0"
-source = { editable = "lib/cathedra-notebooks" }
+source = { editable = "lib/nalk-notebooks" }
 dependencies = [
-    { name = "cathedra" },
+    { name = "nalk" },
     { name = "cs-lab" },
     { name = "imgcat" },
     { name = "jupytext" },
@@ -292,7 +292,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cathedra", editable = "lib/cathedra" },
+    { name = "nalk", editable = "lib/nalk" },
     { name = "cs-lab", specifier = ">=1.0" },
     { name = "imgcat", specifier = ">=0.5.0" },
     { name = "jupytext", specifier = ">=1.17" },
@@ -304,13 +304,13 @@ requires-dist = [
 ]
 
 [[package]]
-name = "cathedra-slides"
+name = "nalk-slides"
 version = "0.2.0"
-source = { editable = "lib/cathedra-slides" }
+source = { editable = "lib/nalk-slides" }
 dependencies = [
     { name = "aiohttp" },
-    { name = "cathedra" },
-    { name = "cathedra-typst" },
+    { name = "nalk" },
+    { name = "nalk-typst" },
     { name = "jinja2" },
     { name = "markdown-it-py" },
     { name = "pillow" },
@@ -328,15 +328,15 @@ convert = [
     { name = "json5" },
 ]
 notebooks = [
-    { name = "cathedra-notebooks" },
+    { name = "nalk-notebooks" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.9" },
-    { name = "cathedra", editable = "lib/cathedra" },
-    { name = "cathedra-notebooks", marker = "extra == 'notebooks'", editable = "lib/cathedra-notebooks" },
-    { name = "cathedra-typst", editable = "lib/cathedra-typst" },
+    { name = "nalk", editable = "lib/nalk" },
+    { name = "nalk-notebooks", marker = "extra == 'notebooks'", editable = "lib/nalk-notebooks" },
+    { name = "nalk-typst", editable = "lib/nalk-typst" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "json5", marker = "extra == 'convert'", specifier = ">=0.9" },
     { name = "markdown-it-py", specifier = ">=3" },
@@ -350,9 +350,9 @@ requires-dist = [
 provides-extras = ["browser", "convert", "notebooks"]
 
 [[package]]
-name = "cathedra-typst"
+name = "nalk-typst"
 version = "0.2.0"
-source = { editable = "lib/cathedra-typst" }
+source = { editable = "lib/nalk-typst" }
 dependencies = [
     { name = "fonttools" },
 ]

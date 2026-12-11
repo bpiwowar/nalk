@@ -1,0 +1,14 @@
+# The `academic` template of nalk, as a Typst package
+# (`@local/nalk-academic:0.2.0`, served by the engine; see
+# docs/templates.md). It imports `@local/nalk:0.2.0`.
+[package]
+name = "nalk-academic"
+version = "0.2.0"
+entrypoint = "academic.typ"
+authors = ["Benjamin Piwowarski"]
+license = "MIT"
+description = "A plain academic look for nalk decks: title slide with artwork, section cards, footer page markers."
+
+[tool.nalk]
+# the engine API versions it works with (nalk's slides.typ `api-version`)
+api = ">=5, <6"
