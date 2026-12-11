@@ -54,6 +54,8 @@ jobs:
 
   wheels:
     name: nalk-typst wheel ${{ matrix.target }} (${{ matrix.os }})
+    # run by hand: only when nalk-typst is uploaded (the only Rust package)
+    if: github.event_name != 'workflow_dispatch' || contains(format(' {0} ', inputs.packages), ' nalk-typst ')
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -95,6 +97,8 @@ jobs:
 
   sdist:
     name: nalk-typst sdist
+    # run by hand: only when nalk-typst is uploaded (the only Rust package)
+    if: github.event_name != 'workflow_dispatch' || contains(format(' {0} ', inputs.packages), ' nalk-typst ')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -125,6 +129,8 @@ jobs:
 
   publish:
     needs: [wheels, sdist, pure]
+    # wheels and sdist may be skipped (run by hand without nalk-typst)
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'pypi' }}
     permissions:
