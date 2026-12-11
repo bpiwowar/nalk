@@ -139,6 +139,7 @@ site, `<target>-<site>` (`site-dev`, `deploy-dev`, `rsync-dev`,
 | Topic | Page |
 |---|---|
 | `course.yaml`, sites, pages | [lib/nalk/docs/course.md](lib/nalk/docs/course.md) |
+| moving a course from cathedra and jupytext-notebook-helper | [lib/nalk/docs/migrating.md](lib/nalk/docs/migrating.md) |
 | writing a plugin, the `ResourceKind` protocol (`lecture_entries`) | [lib/nalk/docs/plugins.md](lib/nalk/docs/plugins.md) |
 | slides: setting up a course, authoring, components, viewer, citations, timing… | [nalk-slides' README](lib/nalk-slides/README.md), [`docs/`](docs/README.md) (also **H** in a deck) |
 | notebooks: setting up, authoring, exercises, pipeline, testing | [lib/nalk-notebooks/docs/](lib/nalk-notebooks/docs/) |
