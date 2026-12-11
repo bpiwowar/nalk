@@ -17,8 +17,12 @@
 // [tool.nalk] api): checked when a deck compiles.
 #assert-api(5, 6, who: "nalk-academic 0.1.0")
 
-// The slide title, as shown above a slide.
-#let title-block(t) = block(below: 0.8em, text(size: 1.25em, weight: "bold", fill: primary, t))
+// The slide title, as shown above a slide, after its marker (none: no
+// marker).
+#let title-block(t, marker: none) = block(below: 0.8em, text(size: 1.25em, weight: "bold", fill: primary, {
+  if marker != none { box(text(size: 0.75em, baseline: -0.1em, marker)); h(0.35em) }
+  t
+}))
 
 // One slide: the main section › sub-section above, the slide title as the
 // preamble of every step, the page marker and the number below.
@@ -86,6 +90,7 @@
 //   (horizon: centred vertically, top: under the top margin)
 // - url: printed under the title (the decks' home page), or none
 // - title-color, font, math-font, lang
+// - title-marker: before each slide's title (a plain square, ■), or none
 // - font-size: the body text (20pt; 16–17pt for denser slides)
 // - annotations: the element annotations' settings for every deck
 //   (`annot-config` in lib/slides.typ), e.g. `(handout: "none")`
@@ -106,6 +111,7 @@
   title-align: horizon,
   url: none,
   title-color: rgb("#880000"),
+  title-marker: sym.square.filled,
   font: "Libertinus Serif",
   math-font: "New Computer Modern Math",
   font-size: 20pt,
@@ -122,6 +128,7 @@
   data: (:),
 ) = {
   let fr = lang == "fr"
+  let title-block = title-block.with(marker: title-marker)
   let details-title = if details-title != auto { details-title } else if fr [Compléments] else [In detail]
   let title-background = if background != none {
     context {
