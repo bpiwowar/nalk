@@ -22,6 +22,13 @@ on:
           needs its pending trusted publisher on PyPI, and PyPI allows only 3
           pending ones at a time
         default: nalk nalk-typst nalk-slides nalk-notebooks nalk-documents
+      environment:
+        description: >-
+          The GitHub environment of the upload; a new project's first upload
+          uses its own (pypi-<project>, the environment of its pending
+          publisher): PyPI matches the publishers of the existing projects
+          (environment pypi) first
+        default: pypi
 
 jobs:
   release-notes:
@@ -119,7 +126,7 @@ jobs:
   publish:
     needs: [wheels, sdist, pure]
     runs-on: ubuntu-latest
-    environment: pypi
+    environment: ${{ inputs.environment || 'pypi' }}
     permissions:
       id-token: write
     steps:
@@ -138,10 +145,8 @@ jobs:
             case "$keep" in *" $n "*) ;; *) rm -v "$f" ;; esac
           done
           ls dist
-      # each token exchange turns one pending publisher into a project (and
-      # the token covers only the projects created so far): with several new
-      # projects, re-run this job once per project; skip-existing lets the
-      # files already uploaded through
+      # skip-existing: a re-run (or a first upload, by hand, of one project)
+      # lets the files already on PyPI through
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist
