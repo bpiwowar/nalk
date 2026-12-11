@@ -41,9 +41,6 @@ dependencies = [
 browser = ["playwright>=1.45"]
 # `nalk convert` (MDX -> Typst; also needs pandoc)
 convert = ["json5>=0.9"]
-# the practicals' plugin: a course whose pages list its practicals
-# (`data.practicals`) without a manifest file
-notebooks = ["nalk-notebooks==0.1.0"]
 
 # its commands, at the top level of `nalk`
 [project.entry-points."nalk.plugins"]
@@ -55,7 +52,6 @@ Repository = "https://github.com/bpiwowar/nalk"
 [tool.uv.sources]
 nalk = { workspace = true }
 nalk-typst = { workspace = true }
-nalk-notebooks = { workspace = true }
 
 [tool.hatch.build.targets.sdist]
 exclude = ["viewer/node_modules"]

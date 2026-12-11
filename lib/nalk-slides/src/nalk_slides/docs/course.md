@@ -25,13 +25,16 @@ the imports become `@preview/nalk:0.1.0`: one line each.
   `NALK` (default `uvx --from nalk-slides nalk`) is the command
   the make targets run: pin a version with
   `NALK := uvx --from nalk-slides==0.1.0 nalk`, add the widget
-  pictures with `NALK := uvx --from 'nalk-slides[browser]' nalk`.
+  pictures with `NALK := uvx --from 'nalk-slides[browser]' nalk`. Other
+  plugins are installed next to it, never through it: a course whose pages
+  list its practicals has `NALK := uvx --from nalk-slides --with
+  nalk-notebooks nalk`.
 - **A checkout of nalk** (a git submodule, e.g. `lib/nalk` of the
   course's repository, for developing the engine with the course): the
   Makefile includes its `typst/makefile.mk` (e.g. `include
   ../lib/nalk/typst/makefile.mk`), and the make targets run that
-  checkout's own version: `NALK = uv run --all-extras --project
-  <checkout> --package nalk-slides nalk`, chosen automatically when
+  checkout's own version: `NALK = uv run --all-packages --all-extras
+  --project <checkout> nalk` (every plugin of the checkout), chosen automatically when
   `makefile.mk` is in a checkout (or the course's own uv environment, when
   the course's workspace has nalk's packages as members: `NALK :=
   uv run --quiet nalk`).

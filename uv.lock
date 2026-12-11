@@ -1444,9 +1444,6 @@ browser = [
 convert = [
     { name = "json5" },
 ]
-notebooks = [
-    { name = "nalk-notebooks" },
-]
 
 [package.metadata]
 requires-dist = [
@@ -1455,7 +1452,6 @@ requires-dist = [
     { name = "json5", marker = "extra == 'convert'", specifier = ">=0.9" },
     { name = "markdown-it-py", specifier = ">=3" },
     { name = "nalk", editable = "lib/nalk" },
-    { name = "nalk-notebooks", marker = "extra == 'notebooks'", editable = "lib/nalk-notebooks" },
     { name = "nalk-typst", editable = "lib/nalk-typst" },
     { name = "pillow", specifier = ">=10" },
     { name = "platformdirs", specifier = ">=4" },
@@ -1464,7 +1460,7 @@ requires-dist = [
     { name = "typer", specifier = ">=0.12" },
     { name = "watchfiles", specifier = ">=0.21" },
 ]
-provides-extras = ["browser", "convert", "notebooks"]
+provides-extras = ["browser", "convert"]
 
 [[package]]
 name = "nalk-typst"

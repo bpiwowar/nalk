@@ -93,6 +93,9 @@ def test_edit_url_links_a_schedule_file_in_vscode(tmp_path, monkeypatch):
 def test_pages_get_the_practicals_from_the_notebooks_plugin(tmp_path, monkeypatch):
     """The installed notebooks plugin gives `data.practicals` (no manifest
     file); a `pages.data` file of that name is an error."""
+    # another plugin, found through the core like any other: present in the
+    # workspace, not a dependency of this package
+    pytest.importorskip("nalk_notebooks")
     from nalk_slides.paths import Course
     from nalk_slides.site_pages import render_pages
 

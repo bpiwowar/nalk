@@ -81,7 +81,7 @@ course](course.md)), or on the command line (`make serve DECK=lecture-2`):
 | Option | Default | |
 |---|---|---|
 | `BIB` | (required) | the Zotero / Better BibTeX bibliography |
-| `NALK` | `uvx --from nalk-slides nalk`, or `uv run --all-extras --project <checkout> --package nalk-slides nalk` in a checkout of nalk | the command the targets run |
+| `NALK` | `uvx --from nalk-slides nalk`, or `uv run --all-packages --all-extras --project <checkout> nalk` in a checkout of nalk | the command the targets run |
 | `COURSE_YAML` | `course.yaml` here or above | the course file: lectures (titles, order, target times), sites, pages |
 | `DECK` | the first deck | what `make serve` shows |
 | `AUTHOR` | none | `AUTHOR=1`: `make html` builds for the author (`nalk build --author`) — **E** / shift-E open the sources, references link to Zotero — it writes the sources' absolute paths into the output: not for publishing |
@@ -192,8 +192,9 @@ tagged `dev` is dropped, at any depth. A template sees:
 - `url(path)`: a path from the site's root (or a URL) as a link from the
   page; the filter `index_by(key)`: a list of mappings by that key.
 
-- `data.practicals`: with the notebooks plugin (nalk-notebooks,
-  `nalk-slides[notebooks]`), the manifest of the practicals the site
+- `data.practicals`: with the notebooks plugin installed next to this
+  one (nalk-notebooks: `uvx --from nalk-slides --with nalk-notebooks
+  nalk`), the manifest of the practicals the site
   hands out (`nalk notebooks manifest`); a `pages.data` file of that
   name is an error.
 

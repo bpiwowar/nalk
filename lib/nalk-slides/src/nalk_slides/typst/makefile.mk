@@ -49,14 +49,14 @@ TYPST_APP       := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
 # the checkout of nalk this file is in, if any (textually: TYPST_APP may
 # be a link)
 NALK_DEV   := $(patsubst %/,%,$(dir $(TYPST_APP)))
-#@option NALK the nalk command {uv run --project <checkout> --package nalk-slides nalk in a checkout of nalk, else uvx --from nalk-slides nalk}
+#@option NALK the nalk command {uv run --all-packages --project <checkout> nalk in a checkout of nalk, else uvx --from nalk-slides nalk}
 # (TYPST_SLIDES, its former name, still counts)
 ifdef TYPST_SLIDES
 NALK    ?= $(TYPST_SLIDES)
 endif
 # (a checkout: the uv workspace, with the slides plugin in lib/nalk-slides/)
 ifneq ($(wildcard $(NALK_DEV)/lib/nalk-slides/src/nalk_slides/__init__.py),)
-NALK    ?= uv run --quiet --all-extras --project $(NALK_DEV) --package nalk-slides nalk
+NALK    ?= uv run --quiet --all-packages --all-extras --project $(NALK_DEV) nalk
 else
 NALK    ?= uvx --from nalk-slides nalk
 endif

@@ -28,7 +28,6 @@ graph LR
   slides --> typst[nalk-typst]
   notebooks[nalk-notebooks] --> core
   documents[nalk-documents] -.-> core
-  slides -. "extra [notebooks]" .-> notebooks
 ```
 
 `nalk-typst` depends on none of ours. The core knows no plugin by name:
@@ -159,7 +158,7 @@ course with nalk as a submodule in `lib/nalk` includes
 ## Using and developing
 
 ```bash
-uvx --from 'nalk-slides[notebooks]' nalk --help   # the released packages
+uvx --from nalk-slides --with nalk-notebooks nalk --help   # the released plugins, together
 
 uv sync --all-packages --all-extras    # a checkout: every package (builds the Rust extension)
 uv run pytest                          # every package's tests
