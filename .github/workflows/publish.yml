@@ -6,7 +6,8 @@
 # - nalk, nalk-slides, nalk-notebooks, nalk-documents (pure
 #   Python): a wheel and an sdist each (uv build).
 # Trusted publishing: the `pypi` environment of this repository must be
-# registered as a publisher of each package on PyPI. The viewer bundle is
+# registered as a publisher of each package on PyPI (run by hand, `packages`
+# restricts the upload: a first upload needs a pending publisher, 3 at most). The viewer bundle is
 # committed (lib/nalk-slides/src/nalk_slides/data/): no Node needed.
 name: Publish to PyPI
 
@@ -14,6 +15,13 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      packages:
+        description: >-
+          The packages to upload (space separated); a project's first upload
+          needs its pending trusted publisher on PyPI, and PyPI allows only 3
+          pending ones at a time
+        default: nalk nalk-typst nalk-slides nalk-notebooks nalk-documents
 
 jobs:
   release-notes:
@@ -119,6 +127,17 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Keep only the selected packages (run by hand)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          keep=" $(echo "$PACKAGES" | tr ',-' ' _') "
+          for f in dist/*; do
+            n=$(basename "$f" | sed -E 's/-[0-9].*//' | tr '-' '_')
+            case "$keep" in *" $n "*) ;; *) rm -v "$f" ;; esac
+          done
+          ls dist
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist
