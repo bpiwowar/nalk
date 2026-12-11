@@ -176,6 +176,20 @@ def test_student_notebooks_and_bundle_layout(tmp_path):
     assert not (course / "student" / "tp1.ipynb").exists()
 
 
+def test_a_course_with_no_settings_builds_in_itself_without_a_readme(tmp_path):
+    """The defaults suit a new course: the student tree in the project, and a
+    bundle with no README when the course has none."""
+    course = _course(tmp_path, names=("tp1",))
+    (course / "sources" / "STUDENT_README.md").unlink()
+    makefile = course / "Makefile"
+    makefile.write_text(makefile.read_text().replace("DESTDIR_TP := student\n", ""))
+    _make(course, "student/local/tp1.ipynb")
+    assert (course / "student" / "local" / "tp1.ipynb").is_file()
+    # the bundle's recipe, without running it (it would need `uv lock`)
+    plan = _make(course, "-n", "dist/tp.zip").stdout
+    assert "README.md" not in plan
+
+
 def test_colab_subdirectory_is_configurable(tmp_path):
     course = _course(tmp_path, names=("tp1",))
     _make(course, "COLAB_SUBDIR=gcolab", "teacher")

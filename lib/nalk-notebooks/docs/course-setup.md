@@ -10,13 +10,14 @@ Reusable make rules ship with the package. Include them from a project
 `Makefile` after setting any project-specific variables:
 
 ```makefile
-ZIP  := ../static/tp/tp-mycourse-uv.zip
+ZIP  := student/tp-mycourse-uv.zip
 ROOT := ..
 include $(shell uv run python -m nalk_notebooks.tpmk)
 ```
 
 This generates the four variants per source plus a `uv` bundle
-(`pyproject` + `uv.lock` + local notebooks + README), and an optional
+(`pyproject` + `uv.lock` + local notebooks, and `sources/STUDENT_README.md`
+as its README when there is one; `STUDENT_README` changes the path), and an optional
 `make solution` target for a student-facing corrigé:
 
 ```

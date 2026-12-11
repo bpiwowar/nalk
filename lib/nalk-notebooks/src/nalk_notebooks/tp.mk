@@ -96,7 +96,8 @@ DEV            ?=
 # Set (to anything) by the development targets for the build they run: DEV is
 # then handed out like any other practical. Not meant to be set by hand.
 DEV_BUILD      ?=
-DESTDIR_TP     ?= ../static/tp
+# The student tree (what `rsync` deploys), in the project by default.
+DESTDIR_TP     ?= student
 # The student tree of the development build (see DEV), and where `rsync-dev`
 # deploys it. Its own directory, so that a development build never leaves a
 # practical in development in $(DESTDIR_TP).
@@ -119,7 +120,9 @@ TESTED_DIR     ?= .tested
 RESOLVED_DIR   ?= .resolved
 BUNDLE_DIR     ?= .tp-bundle
 ZIP            ?= $(DESTDIR_TP)/tp-uv.zip
-STUDENT_README ?= $(SOURCES_DIR)/STUDENT_README.md
+# The bundle's README.md (and the published repository's): optional, the
+# bundle has none when this file does not exist.
+STUDENT_README ?= $(wildcard $(SOURCES_DIR)/STUDENT_README.md)
 # The student bundle ships a minimal env GENERATED from the union of the
 # per-notebook `.pkgs` manifests (written by the filter when building the Colab/pip
 # variant) plus a small base — never the repo's pyproject (which carries editable /
@@ -498,7 +501,7 @@ define build_bundle
 	@mkdir -p $(BUNDLE_DIR)/$(notdir $(1)) $(dir $(1))
 	cp $(BUNDLE_PYPROJECT) $(BUNDLE_DIR)/$(notdir $(1))/pyproject.toml
 	cp $(BUNDLE_LOCK) $(BUNDLE_DIR)/$(notdir $(1))/uv.lock
-	cp $(STUDENT_README) $(BUNDLE_DIR)/$(notdir $(1))/README.md
+	$(if $(STUDENT_README),cp $(STUDENT_README) $(BUNDLE_DIR)/$(notdir $(1))/README.md)
 	$(if $(2),@mkdir -p $(BUNDLE_DIR)/$(notdir $(1))/notebooks)
 	$(if $(2),cp $(2) $(BUNDLE_DIR)/$(notdir $(1))/notebooks/)
 	$(if $(BUNDLE_EXTRA),cp $(BUNDLE_EXTRA) $(BUNDLE_DIR)/$(notdir $(1))/)
@@ -1193,7 +1196,7 @@ publish-git: $(GIT_PUBLISH_NOTEBOOK_FILES) $(GIT_PUBLISH_SOLUTION_FILES) \
 	$(if $(GIT_PUBLISH_SOLUTION_REL),@cp $(SOLUTION_COLAB) $(GIT_PUBLISH_SOLUTION_STAGE)/$(COLAB_SUBDIR)/)
 	$(if $(GIT_PUBLISH_WITH_ENV),@cp $(BUNDLE_PYPROJECT) $(GIT_PUBLISH_STAGE)/pyproject.toml)
 	$(if $(GIT_PUBLISH_WITH_ENV),@cp $(BUNDLE_LOCK) $(GIT_PUBLISH_STAGE)/uv.lock)
-	$(if $(GIT_PUBLISH_WITH_ENV),@cp $(GIT_PUBLISH_README) $(GIT_PUBLISH_STAGE)/README.md)
+	$(if $(GIT_PUBLISH_WITH_ENV),$(if $(GIT_PUBLISH_README),@cp $(GIT_PUBLISH_README) $(GIT_PUBLISH_STAGE)/README.md))
 	$(if $(GIT_PUBLISH_WITH_ENV),$(if $(BUNDLE_EXTRA),@cp $(BUNDLE_EXTRA) $(GIT_PUBLISH_STAGE)/))
 	$(if $(GIT_PUBLISH_EXTRA),@cp $(GIT_PUBLISH_EXTRA) $(GIT_PUBLISH_STAGE)/)
 	$(if $(GIT_PUBLISH_INDEX),@cp $(GIT_PUBLISH_INDEX) $(GIT_PUBLISH_STAGE)/)
