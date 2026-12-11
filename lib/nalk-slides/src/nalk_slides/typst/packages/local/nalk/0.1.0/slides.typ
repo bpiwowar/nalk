@@ -1548,22 +1548,39 @@
 /// for one that appears at step n (a number or a name). Unlike a step around a `- item`, a hidden
 /// item keeps its place and its marker is hidden with it, so the list does
 /// not move when it appears. `numbered`: `true` (1. 2. …), or a function of
-/// the number that draws the marker (`circled`).
+/// the number that draws the marker (`circled`). `spacing`: between the
+/// items; auto: the lists' spacing (`list.spacing`), one and a half times
+/// it when an item holds a list, so that its sub-items do not run into the
+/// next item.
 #let step(n, body) = (when: n, body: body)
-#let items(numbered: false, start: 1, depth: 1, spacing: 0.55em, ..its) = {
+#let _has-list(c) = (
+  type(c) == content
+    and (
+      c.func() in (list, list.item, enum, enum.item)
+        or (c.has("children") and c.children.any(_has-list))
+        or (c.has("body") and _has-list(c.body))
+    )
+)
+#let items(numbered: false, start: 1, depth: 1, spacing: auto, ..its) = {
   let markers = ([•], [‣], [–])
-  block(above: 0.8em, below: 0.8em, grid(
-    columns: (auto, 1fr),
-    column-gutter: 0.5em,
-    row-gutter: spacing,
-    ..its.pos().enumerate().map(((i, it)) => {
-      let (when, body) = if type(it) == dictionary { (it.when, it.body) } else { (none, it) }
-      let marker = if type(numbered) == function { numbered(start + i) } else if numbered [#(start + i).] else {
-        text(fill: accent, markers.at(calc.min(depth, 3) - 1))
-      }
-      if when == none { (marker, body) } else { (frag(when, marker), frag(when, body)) }
-    }).flatten(),
-  ))
+  let entries = its.pos().map(it => if type(it) == dictionary { (it.when, it.body) } else { (none, it) })
+  context {
+    let base = if list.spacing != auto { list.spacing } else { par.leading }
+    let gap = if spacing != auto { spacing } else if entries.any(((_, b)) => _has-list(b)) {
+      1.5 * base
+    } else { base }
+    block(above: 0.8em, below: 0.8em, grid(
+      columns: (auto, 1fr),
+      column-gutter: 0.5em,
+      row-gutter: gap,
+      ..entries.enumerate().map(((i, (when, body))) => {
+        let marker = if type(numbered) == function { numbered(start + i) } else if numbered [#(start + i).] else {
+          text(fill: accent, markers.at(calc.min(depth, 3) - 1))
+        }
+        if when == none { (marker, body) } else { (frag(when, marker), frag(when, body)) }
+      }).flatten(),
+    ))
+  }
 }
 
 /// Deprecated: Typst's own term list, `/ Term: description` (styled by the
