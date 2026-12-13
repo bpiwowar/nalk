@@ -8,7 +8,10 @@
 
 Content ending below the room overflows; ending exactly at its bottom, it
 overflows unless an element filling the room got some height (a block that
-overflows, such as a list, is cut at the bottom of the room).
+overflows, such as a list, is cut at the bottom of the room), or the slide
+ends with a `columns` whose content ends above it ("content-end", the last
+one of the page: `columns` takes the rest of the room once its content goes
+past the first column; content cut at the bottom puts the marker there).
 """
 
 from __future__ import annotations
@@ -32,7 +35,7 @@ def marker_overflows(values: list[dict]) -> dict[int, str]:
         elif kind == "fill-end":
             if page["starts"]:
                 page["fills"].append(v["y"] - page["starts"].pop())
-        else:  # "bottom", "end"
+        else:  # "bottom", "end", "content-end" (the last one)
             page[kind] = v["y"]
     out: dict[int, str] = {}
     for n, page in sorted(pages.items()):
@@ -41,12 +44,22 @@ def marker_overflows(values: list[dict]) -> dict[int, str]:
         past = page["end"] - page["bottom"]
         if past > EPSILON:
             out[n] = f"slide content overflow at page {n} (by {past:.1f}pt)"
-        elif past > -EPSILON and not any(h > EPSILON for h in page["fills"]):
+        elif past > -EPSILON and not _fills_room(page):
             out[n] = (
                 f"slide content overflow at page {n} (a block cut at the bottom"
                 " of the slide)"
             )
     return out
+
+
+def _fills_room(page: dict) -> bool:
+    """Content ending at the bottom of the room fills it on purpose: an
+    element filling the room got some height, or the content of the
+    `columns` ending the slide ends above the bottom."""
+    if any(h > EPSILON for h in page["fills"]):
+        return True
+    end = page.get("content-end")
+    return end is not None and page["bottom"] - end > EPSILON
 
 
 def touying_overflows(messages: list[str]) -> dict[int, str]:

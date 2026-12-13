@@ -43,8 +43,10 @@ A slide whose content does not fit is found two ways:
   page, and the build compares them. Content ending exactly at the bottom of
   the room counts as overflowing (Typst cuts an overflowing list or block
   there), unless an element filling the room on purpose got some height:
-  `#v(1fr)` (nalk's `v` reports it), a step figure, a sidebar. They do
-  not see a content too wide, nor placed elements (`#place`).
+  `#v(1fr)` (nalk's `v` reports it), a step figure, a sidebar; or a slide
+  ending with Typst's `#columns` (which takes the rest of the room once its
+  content goes past the first column) whose content ends above the bottom.
+  They do not see a content too wide, nor placed elements (`#place`).
 - **Touying's check**, which lays every page's content out again (up to
   three times): costly (about half the memory of a deck with many figures),
   and it also sees a content too wide. Off unless asked for: `--input

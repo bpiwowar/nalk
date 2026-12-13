@@ -188,9 +188,12 @@
 /// space, a step figure) or overflows: a block that overflows, such as a
 /// list, is cut at the bottom of the room. The elements filling the room
 /// tell which, with a marker before and after them (`fill-markers`): one
-/// with some height means the content fits. Unlike Touying's check
-/// (`--input overflow=1`), no layout is redone; it does not see a content
-/// too wide, nor placed elements.
+/// with some height means the content fits. So does a slide ending with
+/// Typst's `columns`, which takes the rest of the room once its content
+/// goes past the first column: a marker after the content inside the
+/// columns ("content-end") above the bottom means it fits. Unlike Touying's
+/// check (`--input overflow=1`), no layout is redone; it does not see a
+/// content too wide, nor placed elements.
 //
 // The markers are placed (`place`, no vertical alignment: at the current
 // height of the flow), taking no room and adding no spacing; a bare marker
@@ -200,9 +203,40 @@
     y: here().position().y / 1pt,
     kind: name,
   ))<overflow-marker>]))
+// `columns`, with a "content-end" marker after its body (in the last column
+// it fills; at the bottom when its content is cut). The show rule matches
+// its own output: the marker, labelled, ends the body of the columns already
+// rebuilt.
+#let _columns-end-marker(it) = {
+  let cs = if it.body.func() == [].func() { it.body.children } else { (it.body,) }
+  if cs.len() > 0 and cs.last().at("label", default: none) == <nalk-columns-end> { return it }
+  columns(it.count, gutter: it.gutter, [#it.body#[#_position-marker("content-end")<nalk-columns-end>]])
+}
+// Whether `body` ends with a `columns` (in a sequence, styles, `hide`,
+// `align`, `block`; what follows it taking no room: spaces, metadata, state
+// and counter updates, placed elements). Content after a `columns` that
+// takes the rest of the room is cut at its bottom: only then may the
+// "content-end" marker tell that the content fits.
+#let _ends-with-columns(body) = {
+  let f = body.func()
+  if f == columns { return true }
+  if f == [].func() {
+    let skip = ("space", "parbreak", "metadata", "state-update", "counter-update", "place")
+    let cs = body.children.filter(c => repr(c.func()) not in skip)
+    return cs.len() > 0 and _ends-with-columns(cs.last())
+  }
+  if body.has("child") { return _ends-with-columns(body.child) }  // styled
+  if f in (hide, align, block) and body.has("body") and type(body.body) == content {
+    return _ends-with-columns(body.body)
+  }
+  false
+}
 #let overflow-markers(body) = {
   _position-marker("bottom", align: bottom + left)
-  body
+  if _ends-with-columns(body) {
+    show columns: _columns-end-marker
+    body
+  } else { body }
   _position-marker("end")
 }
 /// An element filling the room of the slide (`1fr`), between two markers:
