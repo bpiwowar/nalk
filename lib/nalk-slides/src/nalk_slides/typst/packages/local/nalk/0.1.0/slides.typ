@@ -462,6 +462,9 @@
 }
 
 // ------------------------------------------------------------------ blocks
+// Set in the cells of a `#cols(stretch: true)`: a frame fills its cell.
+#let _frame-stretch = state("nalk-frame-stretch", false)
+
 /// A titled block: a rounded frame in the accent colour, the title (icon +
 /// bold) sitting on the top border. The kinds below are this with their
 /// icon: `#definition(title: [T])[body]`, and the same for observation,
@@ -502,35 +505,34 @@
   // is drawn at once, and Touying hides it as a whole after a `#pause` (in
   // the wrapper, it would hide the body's parts around the `#frag`s in it,
   // not the frame).
-  let frame(self: none, body) = {
+  let frame(self: none, body) = layout(outer => {
+    // in a `#cols(stretch: true)` cell: as high as the row (not when `cols`
+    // measures it, with an infinite height)
+    let stretch = _frame-stretch.get() and outer.height.pt() != float.inf
     // the label sits on the top border: reserve half its height above the
     // frame (also when the block opens a grid cell, where `above` does not apply)
-    block(width: 100%, above: 0.8em, below: 0.8em, breakable: false, inset: (top: if has-label { 0.6em } else { 0pt }), layout(size => {
-      let fits = not has-label or measure(label).width < size.width - 1.5em.to-absolute()
+    block(width: 100%, height: if stretch { outer.height } else { auto }, above: 0.8em, below: 0.8em, breakable: false, inset: (top: if has-label { 0.6em } else { 0pt }), layout(size => {
+      // the label on the border, wrapped if too long for it: its first line
+      // on the border, the next ones inside the frame
+      let line-h = measure(label).height
+      let max-w = size.width - 1.5em.to-absolute()
+      let label-h = if has-label { measure(block(width: max-w, label)).height } else { 0pt }
       block(
         width: 100%,
+        height: if stretch { size.height } else { auto },
         stroke: 1.5pt + color,
         radius: 7pt,
-        inset: (x: 0.6em, top: if has-label and fits { 0.9em } else { 0.5em }, bottom: 0.5em),
-        {
-          // a label too long for the border goes on the first line instead
-          if has-label and not fits {
-            block(below: 0.4em, {
-              if icon != none { icon + h(0.3em) }
-              if title != none { text(weight: "bold", fill: color, title) }
-            })
-          }
-          body
-        },
+        inset: (x: 0.6em, top: if has-label { 0.9em + label-h - line-h } else { 0.5em }, bottom: 0.5em),
+        body,
       )
-      if has-label and fits {
+      if has-label {
         // centred on the border, whatever the title's size: (cap height) / 2,
         // minus half the stroke
-        place(top + left, dx: 0.5em, dy: -measure(label).height / 2 - 0.75pt,
-          box(fill: white, inset: (x: 0.25em), label))
+        place(top + left, dx: 0.5em, dy: -line-h / 2 - 0.75pt,
+          box(fill: white, inset: (x: 0.25em), block(width: if measure(label).width > max-w { max-w } else { auto }, label)))
       }
     }))
-  }
+  })
   if _has-jump(body) {
     metadata((kind: "touying-fn-wrapper-raw", fn: frame, args: arguments(body), nalk-frame: true))
   } else {
@@ -616,6 +618,11 @@
   /// The alignment of the cells: `top`, `horizon`, `center + horizon`…
   /// -> alignment
   align: top,
+  /// The space between rows (blocks wrapped to new rows). -> length
+  row-gutter: 0.8em,
+  /// The frames (`#frame`, `#definition`…) of a row as high as its highest
+  /// one, so that they are spaced evenly. -> bool
+  stretch: false,
   /// The columns' contents. -> content
   ..bodies,
 ) = {
@@ -631,13 +638,35 @@
   if type(widths) not in (array, int) and widths != auto {
     panic("cols: widths must be an array, one width per column: widths: (1fr, 2fr)")
   }
-  grid(
-    columns: if widths == auto { (1fr,) * bs.len() } else { widths },
-    column-gutter: gutter,
-    row-gutter: 0.8em,
-    align: align,
-    ..bs,
-  )
+  let columns = if widths == auto { (1fr,) * bs.len() } else if type(widths) == int { (auto,) * widths } else { widths }
+  if not stretch {
+    return grid(columns: columns, column-gutter: gutter, row-gutter: row-gutter, align: align, ..bs)
+  }
+  // the rows' heights, measured: a cell's `100%` (the frame's height) in an
+  // `auto` row would be the page's
+  layout(size => {
+    let n = columns.len()
+    let gutter = gutter.to-absolute()
+    let free = size.width - gutter * (n - 1)
+    // a column's width; `auto`: at most the whole width
+    let abs(w) = if w == auto { free } else if type(w) == ratio { w * free }
+      else if type(w) == relative { w.ratio * free + w.length.to-absolute() } else { w.to-absolute() }
+    let fixed = columns.filter(w => type(w) != fraction and w != auto).map(abs).fold(0pt, (a, b) => a + b)
+    let frs = columns.filter(w => type(w) == fraction).fold(0fr, (a, b) => a + b)
+    let col-w = columns.map(w => if type(w) == fraction { (free - fixed) * (w / frs) } else { abs(w) })
+    let rows = range(0, bs.len(), step: n).map(i => {
+      calc.max(..bs.slice(i, calc.min(i + n, bs.len())).enumerate()
+        .map(((j, b)) => measure(block(width: col-w.at(j), b)).height))
+    })
+    grid(
+      columns: columns,
+      rows: rows,
+      column-gutter: gutter,
+      row-gutter: row-gutter,
+      align: align,
+      ..bs.map(b => { _frame-stretch.update(true); b; _frame-stretch.update(false) }),
+    )
+  })
 }
 
 /// The current slide's title: its `===` heading. A slide
