@@ -27,7 +27,7 @@ import os
 import re
 import shutil
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from nalk_typst.webfonts import font_css
@@ -50,6 +50,7 @@ LABELS = [
     "details-ref",
     "web-fonts",
     MARKER_LABEL,
+    "nalk-speaker-note-page",
 ]
 
 STYLE = """
@@ -129,7 +130,14 @@ class PageWriter:
         self.out = out
         self.files: set[str] = set()
 
-    def write(self, pages: Pages, size: tuple[float, float] | None) -> None:
+    def write(
+        self,
+        pages: Pages,
+        size: tuple[float, float] | None,
+        extra: list[tuple[str, str]] | None = None,
+    ) -> None:
+        """`extra`: more pages, written to svg/ but not listed in svg.json
+        (the speaker notes typeset, which the slides' HTML names)."""
         d = self.out / "svg"
         d.mkdir(parents=True, exist_ok=True)
         files: set[str] = set()
@@ -143,7 +151,7 @@ class PageWriter:
         for name, data in pages.images.items():
             put(name, data)
         put(*pages.glyphs)
-        for h, svg in pages.pages:
+        for h, svg in [*pages.pages, *(extra or [])]:
             put(f"{h}.svg", svg)
         w, h = size or (pages.width, pages.height)
         manifest = {
@@ -167,6 +175,15 @@ class BuildResult:
     skeleton: bool = False
     layout: bool = False
     outline: bool = False
+
+
+_VIEWBOX = re.compile(r'viewBox="0 0 ([\d.]+) ([\d.]+)"')
+
+
+def _note_svg(h: str, svg: str) -> tuple[str, float, float]:
+    """A speaker note's page: (hash, width, height in pt)."""
+    m = _VIEWBOX.search(svg)
+    return (h, float(m[1]), float(m[2])) if m else (h, 340.0, 100.0)
 
 
 def _without_notes(node: dict) -> dict:
@@ -206,7 +223,10 @@ class DeckBuild:
         if self.dev:
             inputs["dev"] = "1"
         self.notes = notes
-        if not notes:
+        if notes:
+            # the speaker notes typeset (slides.typ speaker-notes-pages)
+            inputs["speaker-notes"] = "1"
+        else:
             inputs["todo"] = "0"
         self.inputs = inputs
         self.compiler = DeckCompiler(course, self.deck, inputs)
@@ -226,6 +246,8 @@ class DeckBuild:
         self.fonts_version = ""
         self.last: Compilation | None = None
         self.target_warnings: list[str] = []
+        # speaker note's text -> its page typeset (hash, width, height in pt)
+        self.note_svgs: dict[str, tuple[str, float, float]] = {}
 
     @property
     def touying_overflow(self) -> bool:
@@ -267,8 +289,19 @@ class DeckBuild:
             return BuildResult(False, errors=[d.json() for d in comp.errors])
 
         pages = comp.pages()
-        hashes = [h for h, _ in pages.pages]
         meta = comp.labels(LABELS)
+        # the speaker notes typeset (slides.typ speaker-notes-pages): the
+        # last pages, one per note, out of the deck
+        note_keys = meta["nalk-speaker-note-page"] if self.notes else []
+        note_pages: list[tuple[str, str]] = []
+        if note_keys and len(note_keys) < len(pages.pages):
+            note_pages = pages.pages[-len(note_keys) :]
+            pages = replace(pages, pages=pages.pages[: -len(note_keys)])
+        self.note_svgs = {
+            str(k).strip(): _note_svg(h, svg)
+            for k, (h, svg) in zip(note_keys, note_pages)
+        }
+        hashes = [h for h, _ in pages.pages]
         structure = comp.query(outline_mod.SELECTOR)
         groups, outline = outline_mod.deck_structure(
             self.course, structure, meta["details-ref"], self.deck, self.title
@@ -364,7 +397,7 @@ class DeckBuild:
             if marker and marker.get("width")
             else None
         )
-        self.pages.write(pages, size)
+        self.pages.write(pages, size, note_pages)
         svg_ms = (time.perf_counter() - t_svg) * 1000
         # what earlier versions wrote (the PDF the viewer rendered with PDF.js)
         for f in ("deck.pdf", "pdf.worker.mjs", "deck-bg.pdf"):
@@ -424,9 +457,13 @@ class DeckBuild:
                 continue
             secs, measured = outline_mod.slide_time(n, rate)
             # Touying's notes (`nalk-note`: the dev builds show an icon on
-            # the slides that have some); none for the students
+            # the slides that have some, whose panel shows the note typeset,
+            # `data-svg`; the speaker view shows the text); none for the
+            # students
             parts = [
-                '<p class="nalk-note">' + html.escape(x).replace("\n", "<br>") + "</p>"
+                f'<p class="nalk-note"{self._note_attrs(x)}>'
+                + html.escape(x).replace("\n", "<br>")
+                + "</p>"
                 for x in (n.get("notes") or [] if self.notes else [])
             ]
             if measured:
@@ -443,6 +480,14 @@ class DeckBuild:
             )
             out[n["g"]] = (round(secs), "".join(parts))
         return out
+
+    def _note_attrs(self, text: str) -> str:
+        """The attributes of a note's <p>: its page typeset, if any."""
+        svg = self.note_svgs.get(text.strip())
+        if not svg:
+            return ""
+        h, w, ht = svg
+        return f' data-svg="{h}" data-w="{w:g}" data-h="{ht:g}"'
 
     def _skeleton(
         self, groups, widgets, ids, types_of, pos, stack_of, level_of, speaker=None

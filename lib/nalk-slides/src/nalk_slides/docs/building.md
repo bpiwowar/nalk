@@ -278,7 +278,7 @@ or says `dev: true`); what it lists is its rule's.
 |---|---|---|---|---|
 | `#todo`, `#to-check`: note, slide type, frame, badge | yes (**M** hides) | slide type only (no note) | the web: yes; PDFs: slide type only | **no** |
 | 👀 *not in the bibliography* after a reference | yes | no | the web: yes; PDFs: no | **no** |
-| speaker notes (`#speaker-note`): speaker view (**S**), 📝 *notes* icon (**M** hides) | yes | no | the web: yes; PDFs: no | **no** (not in the HTML nor the outline) |
+| speaker notes (`#speaker-note`): speaker view (**S**, text), 📝 *notes* icon (**M** hides; typeset, `--input speaker-notes=1`) | yes | no | the web: yes; PDFs: no | **no** (not in the HTML nor the outline, not typeset) |
 | lectures and list entries tagged `dev` (course file, data) | – | – | yes | **no** |
 | outline times on the index | – | – | yes | **no** (`timing:` changes both) |
 | author tools (**E** opens the sources, Zotero links) | dev server, `AUTHOR=1` | no | no | no |

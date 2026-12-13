@@ -80,6 +80,14 @@ file's lectures (`slides:` entries, tags; docs/course.md).
   the talk and its current sections are late against their budgets, and the
   slide's notes (Touying's `#speaker-note`) and times. The outline carries
   `timings`, `notes`, `plan` (slides), `target`, `budget` (outline format 3).
+- The 📝 *notes* panel shows the speaker notes typeset by Typst (math, bold,
+  lists), the speaker view their text as before: the web builds with notes
+  compile with `--input speaker-notes=1`, the template collects each slide's
+  notes (`speaker-notes-meta`) and typesets them after the deck, a page
+  each (`speaker-notes-pages`), which the build takes out of the deck and
+  names in the note's `<p class="nalk-note" data-svg>`. A template of
+  one's own calls both (docs/templates.md); PDFs, plain typst and the
+  production site are unchanged.
 
 - `step-figure(fig, ..captions)` (lib/slides.typ): a step figure and its
   captions, the figure scaled to the space the slide leaves (the same at

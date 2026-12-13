@@ -448,7 +448,8 @@ async function applyUpdate(msg: Extract<DevMsg, { type: "update" }>) {
     deck.sync();
     goTo(target, f);
     showSlideType(deck.getCurrentSlide());
-    showNotesBadge(deck.getCurrentSlide());
+    // the panel stays open over a live update of the slide (a note edited)
+    showNotesBadge(deck.getCurrentSlide(), currentG() === g);
   } else {
     // Same structure: the mounted pages take their new SVG (a page whose
     // hash did not change is left as it is; the others are mounted lazily)

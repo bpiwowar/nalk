@@ -75,6 +75,44 @@ def test_rebuild_reports_changes(course, course_dir):
     assert deck.slide_at("modules/intro/intro.typ", 8) is not None
 
 
+def test_speaker_notes_typeset(course, course_dir):
+    """A speaker note is typeset on a page of its own after the deck (named by
+    its <p class="nalk-note">, out of svg.json), in the builds with notes
+    only; the deck's slides are the same either way, a note after an
+    explicit #slide[…] included."""
+    module = course_dir / "modules" / "intro" / "intro.typ"
+    module.write_text(
+        module.read_text()
+        + "\n#speaker-note[Mind $x^2$ and *this*.]\n"
+        + "\n#slide[An explicit slide.]\n#speaker-note[After an explicit slide.]\n"
+    )
+
+    def build(notes):
+        d = DeckBuild(course, course.deck_file("demo"), course_dir / "out", notes=notes)
+        assert d.build_all()
+        out = course_dir / "out" / "demo"
+        return (
+            d,
+            out,
+            json.loads((out / "svg.json").read_text()),
+            (out / "slides.html").read_text(),
+        )
+
+    _, _, plain, plain_html = build(False)
+    assert "nalk-note" not in plain_html
+    deck, out, manifest, skeleton = build(True)
+    assert manifest["pages"] == plain["pages"]
+    assert deck.last.num_pages == len(manifest["pages"]) + 2
+    assert skeleton.count("<section data-g") == plain_html.count("<section data-g")
+    # (the text, Touying's pdfpc note, has no math: the typeset note has)
+    notes = ["Mind  and *this*.", "After an explicit slide."]
+    assert sorted(deck.note_svgs) == sorted(notes)
+    for text in notes:
+        h = deck.note_svgs[text][0]
+        assert f'data-svg="{h}"' in skeleton and h not in manifest["pages"]
+        assert (out / "svg" / f"{h}.svg").exists()
+
+
 def test_slug():
     assert slug("Élan & Co: 2nd try!") == "elan-co-2nd-try"
 

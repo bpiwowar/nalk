@@ -61,7 +61,14 @@ what the viewer relies on:
 - every page calls `page-marker(kind: …)` (in its footer): `"title"`,
   `"section"`, `"subsection"` or `"slide"`. The web build groups pages into
   Reveal slides with it, and the outline reads the structure from it;
-- `slide-level: 3` (`=` section, `==` sub-section, `===` slide).
+- `slide-level: 3` (`=` section, `==` sub-section, `===` slide);
+- for the speaker notes typeset in the viewer's 📝 panel (optional: without
+  them, the panel shows the notes' text): each slide function puts
+  `speaker-notes-meta(self, ..bodies)` in its slide (the academic template:
+  in its `setting`), and the theme puts `speaker-notes-pages()` after the
+  deck, outside `touying-slides` (`{ show: touying-slides.with(…); body };
+  speaker-notes-pages()`). Both are nothing unless the build asks for the
+  notes typeset (`--input speaker-notes=1`), see [the viewer](viewer.md#speaker-notes-).
 
 ## Templates and the engine
 

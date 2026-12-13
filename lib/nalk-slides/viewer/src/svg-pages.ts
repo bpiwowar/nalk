@@ -20,7 +20,9 @@ let glyphHost: HTMLElement | null = null;
 // page text, by hash (a small cache: a page remounted soon after is not fetched again)
 const cache = new Map<string, Promise<string>>();
 const CACHE = 120;
-function fetchPage(hash: string): Promise<string> {
+/** The SVG of page `hash` (svg/<hash>.svg): a deck page, or a speaker note
+ *  typeset (notes-badge.ts). */
+export function fetchPage(hash: string): Promise<string> {
   let p = cache.get(hash);
   if (p) {
     cache.delete(hash);

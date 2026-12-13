@@ -346,6 +346,78 @@
 /// deck. (It hides Typst's `target()`: `std.target()` is still there.)
 #let target(duration) = [#metadata((target: duration))<time-target>]
 
+/// Whether the speaker notes are typeset for the web viewer (its 📝 panel):
+/// `--input speaker-notes=1`, which nalk's web builds with notes give (not
+/// the production site, nor any PDF, nor plain typst).
+#let speaker-notes-typeset = sys.inputs.at("speaker-notes", default: "0") == "1"
+
+// Touying's speaker notes (`#speaker-note`: its marks, metadata of kind
+// `touying-speaker-note`) in `c`, in order.
+#let _speaker-note-marks(c) = {
+  if type(c) == array { return c.map(_speaker-note-marks).join(default: ()) }
+  if type(c) == arguments { return _speaker-note-marks(c.pos()) }
+  if type(c) == dictionary { return _speaker-note-marks(c.values()) }
+  if type(c) != content { return () }
+  if c.func() == metadata {
+    let v = c.value
+    if type(v) != dictionary { return () }
+    if v.at("kind", default: none) == "touying-speaker-note" { return (v,) }
+    return _speaker-note-marks(v.at("args", default: none))
+  }
+  _speaker-note-marks(c.fields().values())
+}
+
+/// The speaker notes of a slide, for `speaker-notes-pages`: a template's
+/// slide function puts it in the slide (e.g. in its `setting`), with the
+/// slide's `self` (a note right after `#slide[…]`: Touying's
+/// `attached-speaker-notes`) and its bodies (the notes inside it). Invisible;
+/// nothing unless the notes are typeset (`speaker-notes-typeset`).
+#let speaker-notes-meta(self, ..bodies) = if speaker-notes-typeset {
+  let marks = self.at("attached-speaker-notes", default: ()) + _speaker-note-marks(bodies.pos())
+  for v in marks [#metadata(v)<nalk-speaker-note>]
+}
+
+/// The deck's speaker notes typeset, each on a page of its own (`width`
+/// wide, as high as the note), for the web viewer's 📝 panel: a template
+/// puts it after the deck, outside Touying's `touying-slides` (the
+/// nalk-academic template does). Nothing unless the notes are typeset
+/// (`speaker-notes-typeset`); the build takes these pages out of the deck
+/// (`<nalk-speaker-note-page>`: the note's text, as Touying's pdfpc note
+/// has it, to pair them).
+#let speaker-notes-pages(width: 340pt, size: 11pt) = if speaker-notes-typeset {
+  context {
+    let seen = ()
+    for m in query(<nalk-speaker-note>) {
+      let v = m.value
+      let note = v.note
+      // the text of Touying's pdfpc note (utils.speaker-note)
+      let key = if type(note) == content and note.has("text") { note.text } else {
+        utils.markup-text(note, mode: v.at("mode", default: "typ")).trim()
+      }
+      // a note is repeated on each step of its slide
+      if key in seen { continue }
+      seen.push(key)
+      page(
+        width: width,
+        height: auto,
+        margin: 4pt,
+        fill: none,
+        header: none,
+        footer: none,
+        background: none,
+        foreground: none,
+        numbering: none,
+        {
+          set text(size: size)
+          set par(justify: false)
+          [#metadata(key)<nalk-speaker-note-page>]
+          v.at("setting", default: it => it)(note)
+        },
+      )
+    }
+  }
+}
+
 /// The icons of the slide types: (Font Awesome code point, its name). A type
 /// not in here shows as its name.
 #let slide-type-icons = (

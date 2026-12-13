@@ -51,14 +51,17 @@
   let self = utils.merge-dicts(self, config-page(header: header, footer: footer), config-common(
     subslide-preamble: self.store.subslide-preamble,
   ))
-  // the overflow markers around the content (lib/slides.typ)
-  let setting-with-markers = body => overflow-markers(setting(body))
+  // the overflow markers around the content (lib/slides.typ); the speaker
+  // notes, for the web viewer (speaker-notes-meta: nothing unless typeset)
+  let notes = speaker-notes-meta(self, ..bodies)
+  let setting-with-markers = body => { notes; overflow-markers(setting(body)) }
   touying-slide(self: self, config: config, repeat: repeat, setting: setting-with-markers, composer: composer, ..bodies)
 })
 
 #let new-section-slide(config: (:), level: 1, body) = touying-slide-wrapper(self => {
   let self = utils.merge-dicts(self, config-page(footer: page-marker(kind: "section")))
   touying-slide(self: self, config: config, align(horizon, {
+    speaker-notes-meta(self, body)
     text(size: 1.6em, weight: "bold", fill: primary, utils.display-current-heading(level: 1))
     v(0.2em)
     line(length: 60%, stroke: 2pt + accent)
@@ -69,6 +72,7 @@
 #let new-subsection-slide(config: (:), level: 2, body) = touying-slide-wrapper(self => {
   let self = utils.merge-dicts(self, config-page(footer: page-marker(kind: "subsection")))
   touying-slide(self: self, config: config, align(horizon, {
+    speaker-notes-meta(self, body)
     text(size: 0.8em, fill: muted, utils.display-current-heading(level: 1))
     linebreak()
     text(size: 1.4em, weight: "bold", fill: accent, utils.display-current-heading(level: 2))
@@ -153,6 +157,7 @@
       margin: title-margin,
     ))
     touying-slide(self: self, config: config, align(title-align, {
+      speaker-notes-meta(self)
       set par(spacing: 0.5em)
       if course != none { text(size: 1.6em, fill: title-color, course); parbreak() }
       text(size: 1.3em, fill: title-color, weight: "bold", info.title)
@@ -214,58 +219,63 @@
     course-setup(..data)
     // the fonts of the web viewer's widgets
     web-fonts(math: math-font)
-    show: touying-slides.with(
-      // the foreground draws the element annotations (#mark / #annot); a
-      // deck giving its own foreground keeps them with `annot-layer()` in it
-      config-page(
-        ..utils.page-args-from-aspect-ratio(aspect-ratio),
-        margin: (x: 1.6em, top: 2em, bottom: 1.6em),
-        foreground: annot-layer(defaults: annotations),
-      ),
-      config-common(
-        // the title's look, for the pages of an allow-breaks slide
-        preamble: {
-          set-title-block(title-block)
-          if slide-types != auto { set-slide-type-display(slide-types) }
-        },
-        slide-fn: slide,
-        slide-level: 3,
-        // slides start at headings only: a line ending with an em dash
-        // ("—", typed `---`) would otherwise start a new slide
-        horizontal-line-to-pagebreak: false,
-        new-section-slide-fn: new-section-slide,
-        new-subsection-slide-fn: new-subsection-slide,
-        receive-body-for-new-section-slide-fn: true,
-        receive-body-for-new-subsection-slide-fn: true,
-        zero-margin-header: false,
-        zero-margin-footer: false,
-        breakable: false,
-        // Touying's overflow check, costly: `--input overflow=1` only (the
-        // overflow markers find most overflows at no cost, lib/slides.typ)
-        detect-overflow: touying-overflow-check,
-        // `--input handout=1`: the last step of each slide only
-        handout: is-handout,
-      ),
-      config-colors(primary: primary, secondary: accent, neutral-light: muted, neutral-lightest: white),
-      // the slide title, unless the slide has a #sidebar (which shows it)
-      // (an allow-breaks slide repeats it on each of its pages itself)
-      config-store(subslide-preamble: context if not has-sidebar() and break-page() == none {
-        title-block(slide-title())
-      }, details-back: if fr [Retour à la diapositive] else [Back to slide]),
-      ..args,
-    )
-    body
-    // the references (#reference) and sources (#source, #img) of the deck,
-    // with their slides
-    sources-appendix(
-      body,
-      title: if fr [Références et sources] else [References and sources],
-      references-title: if fr [Références] else [References],
-      sources-title: if fr [Sources] else [Sources],
-      fr: fr,
-    )
-    // the "in detail" slides (#details), in an appendix
-    details-appendix(collect-details(body), title: details-title)
+    // the deck, then (outside Touying) its speaker notes typeset for the web
+    // viewer, when they are (speaker-notes-pages)
+    {
+      show: touying-slides.with(
+        // the foreground draws the element annotations (#mark / #annot); a
+        // deck giving its own foreground keeps them with `annot-layer()` in it
+        config-page(
+          ..utils.page-args-from-aspect-ratio(aspect-ratio),
+          margin: (x: 1.6em, top: 2em, bottom: 1.6em),
+          foreground: annot-layer(defaults: annotations),
+        ),
+        config-common(
+          // the title's look, for the pages of an allow-breaks slide
+          preamble: {
+            set-title-block(title-block)
+            if slide-types != auto { set-slide-type-display(slide-types) }
+          },
+          slide-fn: slide,
+          slide-level: 3,
+          // slides start at headings only: a line ending with an em dash
+          // ("—", typed `---`) would otherwise start a new slide
+          horizontal-line-to-pagebreak: false,
+          new-section-slide-fn: new-section-slide,
+          new-subsection-slide-fn: new-subsection-slide,
+          receive-body-for-new-section-slide-fn: true,
+          receive-body-for-new-subsection-slide-fn: true,
+          zero-margin-header: false,
+          zero-margin-footer: false,
+          breakable: false,
+          // Touying's overflow check, costly: `--input overflow=1` only (the
+          // overflow markers find most overflows at no cost, lib/slides.typ)
+          detect-overflow: touying-overflow-check,
+          // `--input handout=1`: the last step of each slide only
+          handout: is-handout,
+        ),
+        config-colors(primary: primary, secondary: accent, neutral-light: muted, neutral-lightest: white),
+        // the slide title, unless the slide has a #sidebar (which shows it)
+        // (an allow-breaks slide repeats it on each of its pages itself)
+        config-store(subslide-preamble: context if not has-sidebar() and break-page() == none {
+          title-block(slide-title())
+        }, details-back: if fr [Retour à la diapositive] else [Back to slide]),
+        ..args,
+      )
+      body
+      // the references (#reference) and sources (#source, #img) of the deck,
+      // with their slides
+      sources-appendix(
+        body,
+        title: if fr [Références et sources] else [References and sources],
+        references-title: if fr [Références] else [References],
+        sources-title: if fr [Sources] else [Sources],
+        fr: fr,
+      )
+      // the "in detail" slides (#details), in an appendix
+      details-appendix(collect-details(body), title: details-title)
+    }
+    speaker-notes-pages()
   }
 
   (theme: theme, title-slide: title-slide)

@@ -66,8 +66,23 @@ recheck), appends those found to the .bib and rebuilds the deck.
 
 A slide with speaker notes (Touying's `#speaker-note[…]`) shows a 📝 *notes*
 button at the top left of the window, in every build but the production
-site (which has no notes at all): a click shows them under it. They are
-also in the speaker view (**S**). **M** hides the button, as the work marks.
+site (which has no notes at all): a click shows them under it, typeset by
+Typst (math, bold, lists, links: as on a slide). They are also in the
+speaker view (**S**), as text (Touying's: no math). **M** hides the button,
+as the work marks. In the dev server, the panel stays open while the note is
+edited (each save shows the new note).
+
+How: the web builds with notes compile with `--input speaker-notes=1`;
+then the template puts each slide's notes in it as metadata
+(`speaker-notes-meta`) and, after the deck, typesets each note once on a
+page of its own, 340pt wide and as high as the note
+(`speaker-notes-pages`). The build takes those pages out of the deck
+(`svg.json` does not list them) and writes them as the other pages
+(`svg/<hash>.svg`, the glyphs in the shared file); a note's `<p
+class="nalk-note">` (its text, which the speaker view shows) names its page
+(`data-svg`, `data-w`, `data-h`: the size in pt), paired by the text of
+Touying's note. A note whose page is missing shows as text. Without that
+input (PDFs, plain typst, the production site) there are no such pages.
 
 ## Presentation mode (M, dev server)
 
