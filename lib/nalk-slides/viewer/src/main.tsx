@@ -21,7 +21,7 @@ import { loadSvgManifest, mountSvgPage, unmountSvgPage } from "./svg-pages";
 import { initTiming, isReceiver } from "./timing";
 import { initSpeaker } from "./speaker";
 import { showNotesBadge } from "./notes-badge";
-import { applyShown, flash, initSlideTypes, initTodoMask, isPresenting, isTodoMasked, removeHidden, setDeckTypesClick, setWhyLookup, showDeckTypes, showSlideType, toggleTodoMask, typesOf } from "./slide-types";
+import { applyShown, flash, initSlideTypes, initTodoMask, isPresenting, isTodoMasked, removeHidden, setDeckTypesClick, setWhyLookup, setWorkClick, showDeckTypes, showSlideType, toggleTodoMask, typesOf } from "./slide-types";
 
 showLoading();
 
@@ -283,6 +283,8 @@ function openPanel(content: React.ReactElement) {
 
 // a click on the authoring mode's icons: the slide types to show
 setDeckTypesClick(() => panelOpen || openPanel(<TypesDialog outline={outline} onTypes={applyShown} onClose={closePanel} />));
+// alt-click on the todo / to-check badge, top right: the work-state dialog
+setWorkClick((g) => panelOpen || editWork(g));
 
 // H: the authoring documentation, in the dev server (as in slide-app). A Reveal
 // binding, since Reveal's own H (previous slide) would run first otherwise.

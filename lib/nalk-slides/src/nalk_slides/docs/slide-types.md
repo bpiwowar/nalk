@@ -67,7 +67,8 @@ type (the production site and its PDFs: see
 [what the students get](building.md#what-the-students-get)). The note is
 optional (*work in progress* by default).
 **W** lists the slides marked `todo` or `check`, to go to or edit; in the
-dev server, **shift-W** or a click on the note changes a slide's state
+dev server, **shift-W**, a click on the note or an alt-click on the
+🚧 / 👀 badge (top right) changes a slide's state
 (work in progress, to check, done) and its note, in the source (see
 [the viewer](viewer.md)).
 

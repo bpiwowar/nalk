@@ -89,6 +89,7 @@ const en: Table = {
   // work state (shift-W)
   "wip.help": "↑↓ select · ⏎ go · S state · E edit · Esc close",
   "work.title": "Work state",
+  "work.altClick": "Alt-click: change the work state (shift-W)",
   "work.todo": "Work in progress (#todo)",
   "work.check": "To check (#to-check)",
   "work.none": "Done (no marker)",
@@ -214,6 +215,7 @@ const fr: Table = {
   "wip.none": "Aucune diapositive marquée #todo ou #to-check",
   "wip.help": "↑↓ choisir · ⏎ aller · S état · E éditer · Échap fermer",
   "work.title": "État",
+  "work.altClick": "Alt-clic : changer l'état (maj-W)",
   "work.todo": "En cours (#todo)",
   "work.check": "À vérifier (#to-check)",
   "work.none": "Terminée (aucun marqueur)",

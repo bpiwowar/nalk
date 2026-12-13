@@ -13,7 +13,7 @@
 | **shift-O** | Touying's overflow check on or off (dev server; costly, also sees a content too wide; see [overflow](building.md#overflow)) |
 | **O** | the slides that overflow (Touying's warnings), to go to or edit; **Esc** still shows the overview |
 | **W** | the slides marked work in progress (`#todo` 🚧) or to check (`#to-check` 👀), to go to, edit, or change (**S**) |
-| **shift-W** | change the slide's work state (work in progress, to check, done) and its note, written into the source (dev server); a click on the note does the same |
+| **shift-W** | change the slide's work state (work in progress, to check, done) and its note, written into the source (dev server); a click on the note, or an alt-click on the 🚧 / 👀 badge (top right), does the same |
 | **Z** | open the Zotero item(s) of the slide's figures and references (dev server; always a picker first) |
 | **I** | open the slide's ["in detail" slides](details.md); in them, **I** or **Esc** goes back |
 | **H** | this help (dev server); `/` searches it, the API index lists every function |
@@ -40,7 +40,8 @@ order, like **O**: Enter (or a click) goes to it, **E** (or *edit*) opens
 its source in VS Code, **S** (or *state*) changes its work state (dev
 server). See [slide types and todo markers](slide-types.md).
 
-**shift-W**, or a click on a slide's 🚧 / 👀 note, opens the slide's work
+**shift-W**, a click on a slide's 🚧 / 👀 note or an alt-click on its
+🚧 / 👀 badge (top right), opens the slide's work
 state: ↑ ↓ (or a click) picks *work in progress* (`#todo`), *to check*
 (`#to-check`) or *done* (no marker), the field is the note (optional; left
 untouched, the source's note is kept), Enter saves. The dev server writes it

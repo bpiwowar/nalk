@@ -102,6 +102,9 @@ body[data-dev="true"]:not(.presenting) #deck-types:not(:empty) { display: flex; 
   font: 600 16px/1.4 system-ui, sans-serif; pointer-events: none; }
 body[data-dev="true"]:not(.presenting) #slide-type:not(:empty) { display: flex; }
 #slide-type span.why { pointer-events: auto; cursor: help; }
+/* dev server: alt-click on the todo / to-check badge changes the work state */
+#slide-type span.work { pointer-events: auto; }
+body.alt-down #slide-type span.work { cursor: pointer; }
 #slide-type span { padding: 3px 10px; border-radius: 14px; color: #fff; background: #555;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
 #slide-type .main { background: rgb(80 80 90 / 0.35); font-weight: 400; }
@@ -255,6 +258,18 @@ export function setWhyLookup(fn: (g: number) => { type: string; text: string }[]
   whyOf = fn;
 }
 
+let onWorkClick: ((g: number) => void) | null = null;
+/** What an alt-click on the todo / to-check badge does (main.tsx: the
+ *  work-state dialog, extras.tsx). */
+export function setWorkClick(fn: (g: number) => void) {
+  onWorkClick = fn;
+  // the pointer cursor only while alt is down: a plain click does nothing
+  const alt = (e: KeyboardEvent) => document.body.classList.toggle("alt-down", e.altKey);
+  window.addEventListener("keydown", alt);
+  window.addEventListener("keyup", alt);
+  window.addEventListener("blur", () => document.body.classList.remove("alt-down"));
+}
+
 export function showSlideType(section: HTMLElement | null | undefined) {
   if (!isDev()) return;
   let el = document.getElementById("slide-type");
@@ -276,6 +291,20 @@ export function showSlideType(section: HTMLElement | null | undefined) {
       if (why.length) {
         span.title = [...new Set(why.map((w) => w.text))].join("\n");
         span.classList.add("why");
+      }
+      // the work state (#todo / #to-check): alt-click to change it
+      // (onWorkClick read at click time: the first badge is drawn before
+      // main.tsx sets it)
+      if ((x === "todo" || x === "check") && section) {
+        const g = Number(section.dataset.g);
+        span.classList.add("work");
+        span.title = (span.title ? span.title + "\n" : "") + t("work.altClick");
+        span.onclick = (e) => {
+          if (!e.altKey) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onWorkClick?.(g);
+        };
       }
       return span;
     }),
