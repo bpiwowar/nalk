@@ -116,6 +116,159 @@ def serve_cmd(
     serve(c, s, port)
 
 
+exam_app = typer.Typer(
+    help="Exams: a random copy per student, its papers, the scanned sheets.",
+    no_args_is_help=True,
+)
+app.add_typer(exam_app, name="exam")
+ExamDir = Annotated[Path, typer.Argument(help="the exam's directory (exam.yaml)")]
+
+
+def _exam(path: Path, course: Path | None):
+    from .exam import ExamError, load_spec
+
+    c, s, bank = _load(course)
+    try:
+        spec = load_spec(path)
+    except ExamError as e:
+        print(e, file=sys.stderr)
+        raise typer.Exit(2)
+    if bank.errors:
+        for p in bank.errors:
+            print(p, file=sys.stderr)
+        print("the bank has errors (nalk quiz check)", file=sys.stderr)
+        raise typer.Exit(1)
+    return c, s, bank, spec
+
+
+@exam_app.command("sample")
+def exam_sample(
+    exam: ExamDir,
+    course: CourseOpt = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="draw again over copies.json")
+    ] = False,
+    allow_unchecked: Annotated[
+        bool, typer.Option("--allow-unchecked", help="draw unchecked questions too")
+    ] = False,
+) -> None:
+    """Draw the copies into EXAM/copies.json (reproducible: the seed)."""
+    from .exam import ExamError, sample, usage, write_copies
+
+    _c, _s, bank, spec = _exam(exam, course)
+    try:
+        data = sample(spec, bank, allow_unchecked)
+        f = write_copies(spec, data, force)
+    except ExamError as e:
+        print(e, file=sys.stderr)
+        raise typer.Exit(1)
+    use = usage(data)
+    print(
+        f"{f}: {len(data['copies'])} copies of "
+        f"{len(data['copies'][0]['questions'])} questions, from {len(use)} questions "
+        f"(each used {min(use.values())} to {max(use.values())} times)"
+    )
+
+
+@exam_app.command("build")
+def exam_build(
+    exam: ExamDir,
+    course: CourseOpt = None,
+    part: Annotated[
+        Optional[list[str]],
+        typer.Option("--part", help="subjects, sheets, print, corrige (default: all)"),
+    ] = None,
+) -> None:
+    """The papers, EXAM/build/: subjects.pdf, sheets.pdf, print.pdf (each copy's
+    subject and answer sheet), corrige.pdf; layout.json for the scan."""
+    from .exam import PARTS, ExamError, build, changed_questions, read_copies
+
+    _c, _s, bank, spec = _exam(exam, course)
+    try:
+        changed = changed_questions(read_copies(spec), bank)
+        if changed:
+            print(
+                "warning: changed since the copies were drawn: " + ", ".join(changed),
+                file=sys.stderr,
+            )
+        parts = part or list(PARTS)
+        if "print" in parts and "sheets" not in parts:
+            parts.append("sheets")  # layout.json
+        build(spec, bank, parts, log=lambda m: print(m, file=sys.stderr))
+    except ExamError as e:
+        print(e, file=sys.stderr)
+        raise typer.Exit(1)
+
+
+def _scan_script() -> Path:
+    from importlib import resources
+
+    return Path(str(resources.files("nalk_quiz").joinpath("scan_sheets.py")))
+
+
+def _run_scan(*args: str) -> None:
+    import shutil
+    import subprocess
+
+    uv = shutil.which("uv")
+    if uv is None:
+        print("reading the scans needs uv (its own environment)", file=sys.stderr)
+        raise typer.Exit(2)
+    r = subprocess.run([uv, "run", "--quiet", "--script", str(_scan_script()), *args])
+    if r.returncode:
+        raise typer.Exit(r.returncode)
+
+
+def _grade(spec, bank) -> None:
+    from .grade import grade, write_outputs
+
+    scan_dir = spec.dir / "scan"
+    results, general = grade(spec, bank, scan_dir)
+    marks = write_outputs(spec, bank, scan_dir, results, general)
+    if marks["copies"]:
+        _run_scan(
+            "annotate",
+            str(spec.build_dir / "layout.json"),
+            str(scan_dir),
+            str(scan_dir / "marks.json"),
+        )
+    n_issues = len(general) + sum(len(r.issues) for r in results)
+    done = [r for r in results if not r.absent]
+    print(
+        f"{len(done)} copies graded: {scan_dir / 'results.csv'}; "
+        f"annotated copies in {scan_dir / 'annotated'}/"
+    )
+    if n_issues:
+        print(f"{n_issues} item(s) to review: {scan_dir / 'review.html'}")
+
+
+@exam_app.command("scan")
+def exam_scan(
+    exam: ExamDir,
+    scans: Annotated[list[Path], typer.Argument(help="scanned PDFs or images")],
+    course: CourseOpt = None,
+) -> None:
+    """Read the scanned answer sheets, then grade them (EXAM/scan/): the
+    results, the annotated copies, what to review."""
+    _c, _s, bank, spec = _exam(exam, course)
+    layout = spec.build_dir / "layout.json"
+    if not layout.is_file():
+        print(f"no {layout}: `nalk quiz exam build` first", file=sys.stderr)
+        raise typer.Exit(2)
+    out = spec.dir / "scan"
+    out.mkdir(exist_ok=True)
+    _run_scan("read", str(layout), str(out), *[str(p) for p in scans])
+    _grade(spec, bank)
+
+
+@exam_app.command("grade")
+def exam_grade(exam: ExamDir, course: CourseOpt = None) -> None:
+    """Grade again from what was read (EXAM/scan/readings.json), with the
+    corrections (EXAM/scan/corrections.yaml)."""
+    _c, _s, bank, spec = _exam(exam, course)
+    _grade(spec, bank)
+
+
 class QuizKind:
     """The kind `quiz`: a resource per category; the practice page, written
     into the site (`write_site`)."""
