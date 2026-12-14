@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nalk-quiz"
+version = "0.1.0"
+description = "Multiple-choice questions for a course: a practice page, an editor, sampled exams scanned and graded (a plugin of nalk)"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Benjamin Piwowarski" }]
+requires-python = ">=3.11"
+dependencies = [
+    "nalk==0.1.0",
+    "typer>=0.12",
+    # the question files: read with pyyaml, written back (editor) with
+    # ruamel.yaml, which keeps comments and order
+    "pyyaml>=6",
+    "ruamel.yaml>=0.18",
+]
+
+[project.optional-dependencies]
+# the editor's web server (`nalk quiz serve`)
+serve = ["aiohttp>=3.9"]
+# the exams' papers (`nalk quiz exam build`): Typst
+exam = ["nalk-typst==0.1.0"]
+# reading scanned answer sheets (`nalk quiz scan`)
+scan = ["opencv-python-headless>=4.8", "zxing-cpp>=2.2", "pymupdf>=1.24", "numpy>=1.24"]
+
+# its commands, `nalk quiz ...`, and its kind `quiz`
+[project.entry-points."nalk.plugins"]
+quiz = "nalk_quiz.plugin:plugin"
+
+[project.urls]
+Repository = "https://github.com/bpiwowar/nalk"
+
+[tool.uv.sources]
+nalk = { workspace = true }
+nalk-typst = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nalk_quiz"]

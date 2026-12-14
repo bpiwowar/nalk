@@ -4,10 +4,11 @@
 #   lib/nalk-slides/     the slides (a plugin): decks, viewer, course site
 #   lib/nalk-notebooks/  Python notebooks: student / teacher / solution versions (a plugin)
 #   lib/nalk-documents/  documents with several versions (a plugin; skeleton)
+#   lib/nalk-quiz/       multiple-choice questions: practice page, editor, exams (a plugin)
 # `uv sync --all-packages` installs them all (and builds the Rust extension).
 
 [tool.uv.workspace]
-members = ["lib/nalk", "lib/nalk-typst", "lib/nalk-slides", "lib/nalk-notebooks", "lib/nalk-documents"]
+members = ["lib/nalk", "lib/nalk-typst", "lib/nalk-slides", "lib/nalk-notebooks", "lib/nalk-documents", "lib/nalk-quiz"]
 
 [tool.uv.sources]
 nalk = { workspace = true }
@@ -15,6 +16,7 @@ nalk-typst = { workspace = true }
 nalk-slides = { workspace = true }
 nalk-notebooks = { workspace = true }
 nalk-documents = { workspace = true }
+nalk-quiz = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.7"]
@@ -23,7 +25,7 @@ dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.7"]
 # every package's tests (`uv run pytest` here). The default import mode
 # (prepend: a test module imports by its name, as multiprocessing's spawn
 # needs): test file names must be unique across the packages
-testpaths = ["lib/nalk/tests", "lib/nalk-slides/tests", "lib/nalk-notebooks/tests"]
+testpaths = ["lib/nalk/tests", "lib/nalk-slides/tests", "lib/nalk-notebooks/tests", "lib/nalk-quiz/tests"]
 markers = ["browser: needs Playwright and Chromium (nalk-slides[browser])"]
 
 [tool.ruff]
