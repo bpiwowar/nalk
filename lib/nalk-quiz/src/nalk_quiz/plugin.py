@@ -94,7 +94,11 @@ def build_cmd(
     c = _course(course)
     dest = write_page(c, select_site(c, site, None), out, decks)
     if dest is None:
-        print("the course has no quiz directory (quiz.root)", file=sys.stderr)
+        print(
+            "no practice page for this site: no quiz directory (quiz.root), the site "
+            "leaves the quiz out (quiz.tags), or no question for it",
+            file=sys.stderr,
+        )
         raise typer.Exit(2)
     print(dest)
 
