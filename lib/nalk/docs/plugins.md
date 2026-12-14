@@ -109,6 +109,11 @@ class ResourceKind(Protocol):
   the slides build the web decks in `out/`), and what that writes. The
   site and deployment still go through each side's make rules for now.
 
+- `write_site(ctx, out)`: files the kind writes into a site being built
+  (`out`: the site's root), before its pages: the quiz's practice page,
+  `quiz/index.html`. The slides' site build calls it (`build_site`), so the
+  files are deployed with the site. Returns whether it went well.
+
 The core decides what a site includes and hands out: a kind asks the course
 and the site (`course.practicals(site)`, `course.lectures_in(site)`,
 `course.held_back(site)`, `course.released_solutions(site)`,

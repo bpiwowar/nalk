@@ -23,6 +23,9 @@ practicals:                   # the practicals' settings (nalk-notebooks)
   root: pratical
   solution: false             # their solutions handed out by default
   bundle: tp-uv.zip           # (see nalk_notebooks.practicals)
+quiz:                         # the questions' settings (nalk-quiz)
+  root: quiz                  # quiz/<category>.yaml
+  difficulty: 5               # the scale (see nalk_quiz.settings)
 lectures:
   - id: lecture-1             # a session: id, title, summary, tags
     title: "Lecture 1: Foundations"
@@ -35,6 +38,8 @@ lectures:
       - {id: attention, solution: true}
       - {id: lora, solution: 2027-01-15}    # released from that day
       - {id: extra, optional: true, tags: [dev]}
+    quiz: [attention]         # its categories (nalk-quiz), besides
+                              # those whose file names the lecture
   - id: lecture-2
     title: "Lecture 2"
     tags: [dev]               # not ready: in the dev site only

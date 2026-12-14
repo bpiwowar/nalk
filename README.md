@@ -1,3 +1,4 @@
+| `nalk-quiz` | [`lib/nalk-quiz/`](lib/nalk-quiz/README.md) | plugin, kind `quiz`: multiple-choice questions (YAML), the students' practice page, an editor, exams with a random copy per student (Typst papers, scanned sheets read and graded) |
 # nalk — numeric chalk
 
 Teacher-side tools for a course: lecture slides, practicals (notebooks), and
@@ -28,6 +29,8 @@ graph LR
   slides --> typst[nalk-typst]
   notebooks[nalk-notebooks] --> core
   documents[nalk-documents] -.-> core
+  quiz[nalk-quiz] --> core
+  quiz -.-> typst
 ```
 
 `nalk-typst` depends on none of ours. The core knows no plugin by name:
