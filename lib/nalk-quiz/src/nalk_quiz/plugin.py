@@ -283,7 +283,7 @@ class QuizKind:
         from .targets import scan
 
         s = settings(course)
-        if s is None:
+        if s is None or not s.in_site(site):
             return None, None
         bank = load_bank(s.root, s.scale)
         return s, page_data(course, site, s, bank, scan(s.slides, s.practicals), decks)

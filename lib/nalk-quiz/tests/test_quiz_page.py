@@ -88,3 +88,10 @@ def test_render_math():
     h = to_html("costs $5 or $a_1$, `$x$`", inline=True)
     assert "$5" in h and "<code>$x$</code>" in h
     assert '<span class="math" data-display="false">a_1</span>' in h
+
+
+def test_dev_only(tmp_path):
+    c = course(tmp_path)
+    c.data["quiz"] = {"tags": ["dev"]}
+    assert write_page(c, c.site("main"), tmp_path / "main") is None
+    assert write_page(c, c.site("dev"), tmp_path / "dev") is not None

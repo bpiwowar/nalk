@@ -187,7 +187,7 @@ def write_page(
     """Writes the page in `out` (the site's root): out/<quiz.url>/index.html;
     None when the course has no quiz, or none for this site."""
     s = settings(course)
-    if s is None:
+    if s is None or not s.in_site(site):
         return None
     bank = load_bank(s.root, s.scale)
     targets = scan(s.slides, s.practicals)

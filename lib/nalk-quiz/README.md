@@ -58,6 +58,7 @@ quiz:
   url: quiz/          # where the sites serve the practice page
   difficulty: 5       # the scale: n levels, or their names [easy, medium, hard]
   unchecked: dev      # the sites showing unchecked questions: dev, all, none
+  tags: [dev]         # as a lecture's: [dev] = on the dev site only
 ```
 
 All optional (`src/nalk_quiz/settings.py`). A category belongs to the lecture

@@ -8,6 +8,8 @@
                               # levels' names in order ([easy, medium, hard])
       unchecked: dev          # the sites showing unchecked questions (flagged):
                               # dev (the development sites), all, none
+      tags: [dev]             # as a lecture's: the sites that have the quiz
+                              # (`dev`: the dev site only; default: every site)
       sources:                # where `sources:` entries are looked up
         slides: slides/src    # the Typst sources (labels, #module-meta ids)
         practicals: pratical/sources   # the notebooks' sources (anchor="...")
@@ -64,8 +66,13 @@ class QuizSettings:
     url: str = "quiz/"
     scale: Scale = field(default_factory=Scale)
     unchecked: str = "dev"
+    tags: list[str] = field(default_factory=list)
     slides: Path | None = None
     practicals: Path | None = None
+
+    def in_site(self, site) -> bool:
+        """Whether a site has the quiz (its `tags`, as a lecture's)."""
+        return site.includes({"id": "quiz", "tags": self.tags})
 
     def shows_unchecked(self, site) -> bool:
         if self.unchecked == "all":
@@ -103,6 +110,7 @@ def settings(course: Course) -> QuizSettings | None:
         url=str(conf.get("url", "quiz/")).strip("/") + "/",
         scale=Scale.parse(conf.get("difficulty")),
         unchecked=unchecked,
+        tags=[str(t) for t in (conf.get("tags") or [])],
         slides=_first_dir(course, src["slides"])
         if "slides" in src
         else _first_dir(course, f"{slides_root}/{slides_src}"),
