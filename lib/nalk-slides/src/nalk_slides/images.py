@@ -46,6 +46,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from nalk_typst.calls import Arg, find_calls
+
 from .paths import Course
 
 SCALE = float(os.environ.get("IMG_SCALE") or 2)
@@ -66,11 +68,7 @@ EXT = {
     "image/svg+xml": ".svg",
 }
 URL_RE = re.compile(r"^(https?|zotero)://")
-_STR_RE = re.compile(r'^"((?:[^"\\]|\\.)*)"$', re.S)
-_PATH_RE = re.compile(r'^path\(\s*("(?:[^"\\]|\\.)*")\s*\)$', re.S)
-_NAMED_RE = re.compile(r"^([\w-]+)\s*:\s*(.*)$", re.S)
 _PCT_RE = re.compile(r"^[\d.]+%$")
-_IMG_RE = re.compile(r"(?<![\w-])img\(")
 
 
 def sha(s: str) -> str:
@@ -96,76 +94,6 @@ def walk(d: Path):
 # --- the #img calls ---------------------------------------------------------
 
 
-def _skip_string(src: str, i: int) -> int:
-    """The index of the closing quote of the string opening at `i`."""
-    i += 1
-    while i < len(src) and src[i] != '"':
-        if src[i] == "\\":
-            i += 1
-        i += 1
-    return i
-
-
-def balanced(src: str, open_: int) -> str | None:
-    """The text of the balanced (…) starting at `open_` (an index of "("),
-    strings and comments skipped; None if unbalanced."""
-    depth = 0
-    i = open_
-    while i < len(src):
-        c = src[i]
-        if c == '"':
-            i = _skip_string(src, i)
-        elif c == "/" and src[i + 1 : i + 2] == "/":
-            while i < len(src) and src[i] != "\n":
-                i += 1
-        elif c in "([{":
-            depth += 1
-        elif c in ")]}":
-            depth -= 1
-            if depth == 0:
-                return src[open_ + 1 : i]
-        i += 1
-    return None
-
-
-def split_args(text: str) -> list[str]:
-    """ "a, b: c(d, e)" -> ["a", "b: c(d, e)"]"""
-    out: list[str] = []
-    depth = 0
-    cur = ""
-    i = 0
-    while i < len(text):
-        c = text[i]
-        if c == '"':
-            end = _skip_string(text, i)
-            cur += text[i : end + 1]
-            i = end + 1
-            continue
-        if c == "/" and text[i + 1 : i + 2] == "/":
-            while i < len(text) and text[i] != "\n":
-                i += 1
-            continue
-        if c in "([{":
-            depth += 1
-        if c in ")]}":
-            depth -= 1
-        if c == "," and depth == 0:
-            out.append(cur.strip())
-            cur = ""
-        else:
-            cur += c
-        i += 1
-    if cur.strip():
-        out.append(cur.strip())
-    return out
-
-
-def string_value(v: str | None) -> str | None:
-    """The value of a Typst string literal, else None."""
-    m = _STR_RE.match(v) if v is not None else None
-    return re.sub(r"\\(.)", r"\1", m.group(1)) if m else None
-
-
 def _pct(v: str | None) -> float | None:
     return float(v[:-1]) / 100 if v and _PCT_RE.match(v) else None
 
@@ -180,45 +108,46 @@ class ImgCall:
     vw: float | None = None
 
 
-def _call_key(course: Course, file: Path, first: str) -> str | None:
-    p = _PATH_RE.match(first)
-    if p:
-        rel = string_value(p.group(1)) or ""
+def _call_key(course: Course, file: Path, src: str, first: Arg) -> str | None:
+    if first.kind == "function call":  # path("…")
+        # (parsed alone: `#` for code)
+        inner = find_calls("#" + first.text(src), ["path"])
+        rel = inner[0].positional[0].string if inner and inner[0].positional else None
+        if rel is None:
+            return None
         if rel.startswith("/"):
             return rel
         return course.rooted(Path(os.path.normpath(file.parent / rel)))
-    s = string_value(first)
+    s = first.string
     return s if s and URL_RE.match(s) else None
 
 
 def img_calls(course: Course, file: Path) -> list[ImgCall]:
     src = file.read_text(encoding="utf-8")
     calls = []
-    for m in _IMG_RE.finditer(src):
-        text = balanced(src, m.end() - 1)
-        if text is None:
+    for c in find_calls(src, ["img"]):
+        if not c.positional:
             continue
-        named: dict[str, str] = {}
-        first = None
-        for a in split_args(text):
-            kv = _NAMED_RE.match(a)
-            if kv:
-                named[kv.group(1)] = kv.group(2)
-            elif first is None:
-                first = a
-        if first is None:
-            continue
-        key = _call_key(course, file, first)
+        key = _call_key(course, file, src, c.positional[0])
         if not key:
             continue
+
+        def string(name: str) -> str | None:
+            a = c.named(name)
+            return a.string if a else None
+
+        def text(name: str) -> str | None:
+            a = c.named(name)
+            return a.text(src) if a else None
+
         calls.append(
             ImgCall(
                 file,
                 key,
-                origin=string_value(named.get("origin")),
-                resize=string_value(named.get("resize")),
-                vh=_pct(named.get("vh")),
-                vw=_pct(named.get("vw")),
+                origin=string("origin"),
+                resize=string("resize"),
+                vh=_pct(text("vh")),
+                vw=_pct(text("vw")),
             )
         )
     return calls

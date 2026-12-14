@@ -44,6 +44,7 @@ import re
 import sys
 
 from . import zotero
+from .calls import Arg, find_calls
 
 # the fields an appended entry loses: user specific (local paths, tags)
 PRIVATE_FIELDS = ("file", "keywords", "zotero")
@@ -230,12 +231,17 @@ def migrate(bib: str) -> int:
 
 
 # ------------------------------------------------------- cited references
-ARG = re.compile(r'"(?:[^"\\]|\\.)*"|<[^>]*>')
-REFERENCE = re.compile(r"reference\(((?:\s*(?:" + ARG.pattern + r")\s*,?)+)\s*\)")
-
-
-def unquote(tok: str) -> str:
-    return re.sub(r"\\(.)", r"\1", tok[1:-1])
+def reference_args(text: str) -> list[Arg]:
+    """The string and label arguments of the `#reference(…)` calls of a
+    Typst source, read by Typst's parser (`find_calls`: comments, escapes,
+    named arguments), in source order: their `kind` "string" or "label",
+    `value`, `start` and `end` (the argument as written)."""
+    return [
+        a
+        for call in find_calls(text, ["reference"])
+        for a in call.args
+        if a.name is None and a.kind in ("string", "label")
+    ]
 
 
 def quote(s: str) -> str:
@@ -260,11 +266,10 @@ def cited(src: pathlib.Path) -> list[dict]:
     `<key>` alone: in the .bib already)."""
     out = {}
     for f in sorted(src.rglob("*.typ")):
-        for m in REFERENCE.finditer(f.read_text(errors="replace")):
-            for tok in ARG.findall(m.group(1)):
-                if tok.startswith('"'):
-                    r = parse(unquote(tok))
-                    out.setdefault((r["key"], r["ident"], r["text"]), r)
+        for a in reference_args(f.read_text(errors="replace")):
+            if a.kind == "string":
+                r = parse(a.value)
+                out.setdefault((r["key"], r["ident"], r["text"]), r)
     return list(out.values())
 
 
@@ -290,8 +295,55 @@ def fetch(
     identifier, else by title (the text of the reference). Returns the
     number appended. `missing`: the references already looked up in vain
     (not looked up again, not reported again), updated."""
+    if _git_busy(bib):
+        print(
+            f"{bib}: a git commit is running: references not fetched",
+            file=sys.stderr,
+        )
+        return 0
     with _locked(bib):
+        dedupe(bib)
         return _fetch(bib, src, items, missing)
+
+
+def _git_busy(bib: str) -> bool:
+    """Whether git holds the index of the .bib's repository (a commit: its
+    hooks run then; pre-commit stashes the unstaged changes, the .bib back
+    to HEAD's, and puts them back after: an entry fetched meanwhile would be
+    there twice). The dev server fetches again on the next change (the
+    restored files)."""
+    for d in pathlib.Path(bib).resolve().parents:
+        if (g := d / ".git").exists():
+            if g.is_file():  # a submodule, a worktree: `gitdir: <path>`
+                m = re.match(r"gitdir:\s*(.+)", g.read_text().strip())
+                g = (d / m[1]).resolve() if m else g
+            return (g / "index.lock").exists()
+    return False
+
+
+def dedupe(bib: str) -> int:
+    """Drop the entries that repeat an earlier one exactly (same key, same
+    text: appended twice); returns the number dropped. Duplicate keys with
+    different entries are left (`main` reports them: fix them in Zotero)."""
+    path = pathlib.Path(bib)
+    text = path.read_text()
+    if not duplicates(text):
+        return 0
+    seen, out, dropped = set(), [], 0
+    for chunk in re.split(r"(?m)^(?=@)", text):
+        sig = chunk.strip()
+        if re.match(r"@\w+\{", chunk) and sig in seen:
+            dropped += 1
+            continue
+        seen.add(sig)
+        out.append(chunk)
+    if dropped:
+        path.write_text("".join(out))
+        print(
+            f"{bib}: {dropped} repeated entr{'y' if dropped == 1 else 'ies'} dropped",
+            file=sys.stderr,
+        )
+    return dropped
 
 
 def _in_bib(r: dict, keys: set, known: set, titles: set) -> bool:
@@ -423,13 +475,13 @@ def annotate(bib: str, src: pathlib.Path) -> int:
     by_id = {i: k for k, c in entries(text) for i in entry_ids(c)}
     count = 0
 
-    def arg(tok: str) -> str:
+    def arg(a: Arg, tok: str) -> str:
         nonlocal count
-        if tok.startswith("<"):
-            key = tok[1:-1]
+        if a.kind == "label":
+            key = a.value
             new = quote(f"<{key}> {labels[key]}") if labels.get(key) else tok
         else:
-            r = parse(unquote(tok))
+            r = parse(a.value)
             key = by_id.get(r["ident"]) if r["ident"] and not r["text"] else None
             new = quote(f"{r['raw']} {labels[key]}") if labels.get(key) else tok
         count += new != tok
@@ -437,14 +489,11 @@ def annotate(bib: str, src: pathlib.Path) -> int:
 
     for f in sorted(src.rglob("*.typ")):
         old = f.read_text()
-        new = REFERENCE.sub(
-            lambda m: (
-                m[0][: m.start(1) - m.start(0)]
-                + ARG.sub(lambda a: arg(a[0]), m[1])
-                + m[0][m.end(1) - m.start(0) :]
-            ),
-            old,
-        )
+        new = old
+        # from the end: the offsets before a replacement stay right
+        for a in reversed(reference_args(old)):
+            s, e = a.start, a.end
+            new = new[:s] + arg(a, old[s:e]) + new[e:]
         if new != old:
             f.write_text(new)
     print(f"annotate: {count} reference(s) given their title", file=sys.stderr)
@@ -506,7 +555,9 @@ def main(
     refresh: bool = False,
 ) -> int:
     here = pathlib.Path.cwd()
-    text = pathlib.Path(bib).read_text()
+    with _locked(bib):
+        dedupe(bib)
+        text = pathlib.Path(bib).read_text()
     dups = duplicates(text)
     if dups:
         for k, at in dups.items():

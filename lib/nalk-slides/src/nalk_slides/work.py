@@ -13,13 +13,11 @@ of the same file:
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
-from .annot import _parse_args
+from nalk_typst.calls import find_calls
 
 STATES = {"todo": "todo", "check": "to-check"}
-_MARKER = re.compile(r"#(todo|to-check)\s*\(")
 
 
 @dataclass
@@ -34,18 +32,16 @@ class Marker:
 def find_markers(src: str) -> list[Marker]:
     """Every `#todo(…)` / `#to-check(…)` call of `src`."""
     out = []
-    for m in _MARKER.finditer(src):
-        parsed = _parse_args(src, m.end() - 1)
-        if not parsed:
+    for c in find_calls(src, list(STATES.values())):
+        if c.open is None or c.close is None:
             continue
-        _, close = parsed
         out.append(
             Marker(
-                m.start(),
-                close + 1,
-                src.count("\n", 0, m.start()) + 1,
-                "todo" if m.group(1) == "todo" else "check",
-                src[m.end() : close].strip().rstrip(",").strip(),
+                c.hash_start(src),
+                c.end,
+                c.line,
+                "todo" if c.name == "todo" else "check",
+                src[c.open + 1 : c.close].strip().rstrip(",").strip(),
             )
         )
     return out

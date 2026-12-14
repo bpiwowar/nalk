@@ -1,7 +1,7 @@
 """What a question's `sources:` may point to, found by reading the sources
 as text (cheap: nothing is compiled).
 
-- slides: each Typst file of the slides' sources is a *module*, named by its
+- slides: each Typst file (read by Typst's parser, nalk_typst.calls) of the slides' sources is a *module*, named by its
   `#module-meta(id: "...")` (else its file name). A slide is named by the
   label of its heading, `=== Scaled dot-product <attention:scaled-dot-product>`,
   the module's id, a colon, a name: `slides: attention:scaled-dot-product`.
@@ -22,11 +22,10 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from nalk_typst.calls import find_calls, find_nodes
+
 from .bank import Bank, Problem, Source
 
-META_RE = re.compile(r"#module-meta\((?:[^()]|\([^()]*\))*?\bid:\s*\"([^\"]+)\"", re.S)
-HEADING_RE = re.compile(r"^(=+)\s+(.*?)\s*<([A-Za-z0-9_.:-]+)>\s*$", re.M)
-INCLUDE_RE = re.compile(r"#include\s+\"([^\"]+)\"")
 ANCHOR_RE = re.compile(r"^# %%.*?\banchor=\"([^\"]+)\"", re.M)
 HEADING_MD_RE = re.compile(r"^# #+\s+(.*)$", re.M)
 NAME_RE = re.compile(r"^#\s+practical_name:\s*(.+)$", re.M)
@@ -91,19 +90,25 @@ class Targets:
 
 
 def _module_id(text: str, path: Path) -> str:
-    m = META_RE.search(text)
-    return m.group(1) if m else path.stem
+    for c in find_calls(text, ["module-meta"]):
+        if (a := c.named("id")) and a.string:
+            return a.string
+    return path.stem
 
 
 def scan_slides(src: Path, t: Targets) -> None:
     files = sorted(p for p in src.rglob("*.typ") if "figures" not in p.parts)
     by_file: dict[Path, Module] = {}
+    includes: dict[Path, list[str]] = {}
     for f in files:
         text = f.read_text(encoding="utf-8", errors="replace")
         mid = _module_id(text, f)
         mod = Module(mid, f)
-        for h in HEADING_RE.finditer(text):
-            label = h.group(3)
+        nodes = find_nodes(text)
+        for h in nodes:
+            if h.kind != "heading" or not h.label:
+                continue
+            label = h.label
             if not label.startswith(mid + ":"):
                 t.problems.append(
                     Problem(
@@ -119,9 +124,12 @@ def scan_slides(src: Path, t: Targets) -> None:
                         f"label <{label}> also in {t.labels[label]}",
                     )
                 )
-            mod.slides[label] = h.group(2)
+            mod.slides[label] = h.text
             t.labels[label] = mid
         by_file[f.resolve()] = mod
+        includes[f.resolve()] = [
+            n.path for n in nodes if n.kind == "include" and n.path
+        ]
         if mid in t.modules and t.modules[mid].file != f:
             # several files of one module (a module split in files): merge
             t.modules[mid].slides.update(mod.slides)
@@ -146,9 +154,12 @@ def scan_slides(src: Path, t: Targets) -> None:
             mod = by_file.get(f)
             if mod and deck_dir.name not in mod.decks:
                 mod.decks.append(deck_dir.name)
-            for inc in INCLUDE_RE.findall(
-                f.read_text(encoding="utf-8", errors="replace")
-            ):
+            if f not in includes:  # (not under src, or a figure)
+                text = f.read_text(encoding="utf-8", errors="replace")
+                includes[f] = [
+                    n.path for n in find_nodes(text) if n.kind == "include" and n.path
+                ]
+            for inc in includes[f]:
                 todo.append(
                     (root / inc.lstrip("/")).resolve()
                     if inc.startswith("/")

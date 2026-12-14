@@ -133,6 +133,17 @@ file's lectures (`slides:` entries, tags; docs/course.md).
   drawn on the web only: a PDF or a handout keeps the slide types alone.
 - `target` (lib/slides.typ), the output's name (`--input target=…`), is now
   `output-target`: `#target(…)` is the time target.
+- The tools that read or rewrite the sources use Typst's parser
+  (`nalk_typst.calls`: `find_calls`, `find_nodes`, from the native module)
+  instead of regular expressions and hand-written scanners: references
+  (`nalk sync`, annotate), `#timing`, `annot`, `#todo` / `#to-check`, `img`,
+  the outline, `nalk space`, `nalk label`. Fixed with it: a `#reference`
+  with a comment or a named argument between its arguments was not fetched;
+  calls in comments were found (`annot`, `img`: commented images produced);
+  a bare `===` was not a heading for `nalk space`; a heading's label was in
+  its outline text.
+- References: an entry appended twice to the .bib (fetched while a commit
+  had stashed the changes) is dropped again; no fetch while git commits.
 
 ### Removed
 

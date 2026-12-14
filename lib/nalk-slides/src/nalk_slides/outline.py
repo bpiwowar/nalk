@@ -26,6 +26,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
+from nalk_typst.calls import find_nodes
+
 from .paths import Course
 
 # slide-app's built-in slide types
@@ -51,13 +53,6 @@ SELECTOR = (
 )
 STRUCTURE_EXPR = f"query({SELECTOR}).map(x => x.value)"
 
-_HEADING = re.compile(r"^(=+)(?:\s+(.*))?$")
-_INCLUDE = re.compile(r'^\s*#include\s+"([^"]+)"')
-_TITLE = re.compile(r"^\s*#title-slide\b")
-_DETAILS = re.compile(r"^\s*#details\(")
-_INCLUDE_ANY = re.compile(r'#include\s+"([^"]+)"')
-_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
-
 
 def _target(course: Course, name: str, file: Path) -> Path:
     if name.startswith("/"):
@@ -81,61 +76,35 @@ def scan(
     if deferred is None:
         deferred = []
     try:
-        lines = Path(file).read_text().split("\n")
+        src = Path(file).read_text()
     except OSError:
         return out
-    raw = False
-    open_groups: list[dict] = []  # [{depth, out}]
+    # the open #details calls (Typst's parser: nalk_typst.calls): their end, their entries
+    open_groups: list[tuple[int, list]] = []
 
     def sink():
-        return open_groups[-1]["out"] if open_groups else out
+        return open_groups[-1][1] if open_groups else out
 
-    def include(name: str, here: dict) -> None:
-        scan(
-            course, _target(course, name, Path(file)), [here, *chain], sink(), deferred
-        )
-
-    for i, line in enumerate(lines):
-        if line.lstrip().startswith("```"):
-            raw = not raw
-        if raw or line.startswith("//"):
-            continue
-        here = {"file": Path(file), "line": i + 1}
-        if _DETAILS.match(line):
-            group = {
-                "depth": 0,
-                "out": [
-                    {"level": 2, "text": "", "details": True, **here, "chain": chain}
-                ],
-            }
-            deferred.append(group["out"])
-            open_groups.append(group)
-        m = _HEADING.match(line.lstrip() if open_groups else line)
-        if m:
-            sink().append(
-                {
-                    "level": len(m.group(1)),
-                    "text": m.group(2) or "",
-                    **here,
-                    "chain": chain,
-                }
-            )
-        elif _TITLE.match(line):
+    for n in find_nodes(src, ["title-slide", "details"]):
+        while open_groups and n.start >= open_groups[-1][0]:
+            open_groups.pop()
+        here = {"file": Path(file), "line": n.line}
+        if n.kind == "call" and n.name == "details":
+            group = [{"level": 2, "text": "", "details": True, **here, "chain": chain}]
+            deferred.append(group)
+            open_groups.append((n.end, group))
+        elif n.kind == "call":  # title-slide
             sink().append({"level": 0, "text": "", **here, "chain": chain})
-        elif (m := _INCLUDE.match(line)) is not None:
-            include(m.group(1), here)
-        elif open_groups:
-            for x in _INCLUDE_ANY.finditer(line):
-                include(x.group(1), here)
-        if open_groups:
-            g = open_groups[-1]
-            for ch in _STRING.sub("", line):
-                if ch in "[(":
-                    g["depth"] += 1
-                elif ch in "])":
-                    g["depth"] -= 1
-            if g["depth"] <= 0 and re.search(r"[\])]", line):
-                open_groups.pop()
+        elif n.kind == "heading":
+            sink().append({"level": n.level, "text": n.text, **here, "chain": chain})
+        elif n.path is not None:  # an include
+            scan(
+                course,
+                _target(course, n.path, Path(file)),
+                [here, *chain],
+                sink(),
+                deferred,
+            )
     if top:
         for g in deferred:
             out.extend(g)
@@ -146,15 +115,14 @@ def includes(course: Course, file: Path, out: list | None = None) -> list[dict]:
     """Every `#include` of `file` and of what it includes."""
     out = [] if out is None else out
     try:
-        lines = Path(file).read_text().split("\n")
+        src = Path(file).read_text()
     except OSError:
         return out
-    for i, line in enumerate(lines):
-        m = _INCLUDE.match(line)
-        if not m or line.lstrip().startswith("//"):
+    for n in find_nodes(src):
+        if n.kind != "include" or n.path is None:
             continue
-        target = _target(course, m.group(1), Path(file))
-        out.append({"file": target, "from": {"file": Path(file), "line": i + 1}})
+        target = _target(course, n.path, Path(file))
+        out.append({"file": target, "from": {"file": Path(file), "line": n.line}})
         includes(course, target, out)
     return out
 

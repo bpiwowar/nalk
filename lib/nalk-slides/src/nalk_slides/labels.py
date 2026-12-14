@@ -17,17 +17,19 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from nalk_typst.calls import find_calls, find_nodes
+
 from .outline import slug
 
-META_RE = re.compile(r"#module-meta\((?:[^()]|\([^()]*\))*?\bid:\s*\"([^\"]+)\"", re.S)
 HEADING_RE = re.compile(r"^(=+)[ \t]+(\S.*?)[ \t]*$")
 LABEL_RE = re.compile(r"<[A-Za-z0-9_.:-]+>$")
-RAW_RE = re.compile(r"^\s*```")
 
 
 def module_id(text: str, path: Path) -> str:
-    m = META_RE.search(text)
-    return m.group(1) if m else path.stem
+    for c in find_calls(text, ["module-meta"]):
+        if (a := c.named("id")) and a.string:
+            return a.string
+    return path.stem
 
 
 def plain_title(title: str) -> str:
@@ -52,11 +54,16 @@ def add_labels(
     lines = text.split("\n")
     taken = set(re.findall(r"<([A-Za-z0-9_.:-]+)>", text))
     changes = []
-    raw = False
+    # the headings at the start of a line (Typst's parser: not in raw
+    # blocks, comments or strings)
+    starts = [0] + [i + 1 for i, c in enumerate(text) if c == "\n"]
+    heading_lines = {
+        n.line - 1
+        for n in find_nodes(text)
+        if n.kind == "heading" and n.start == starts[n.line - 1]
+    }
     for i, line in enumerate(lines):
-        if RAW_RE.match(line):
-            raw = not raw
-        if raw:
+        if i not in heading_lines:
             continue
         m = HEADING_RE.match(line)
         if not m or len(m.group(1)) not in levels or LABEL_RE.search(m.group(2)):

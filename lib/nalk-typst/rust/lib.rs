@@ -10,7 +10,10 @@
 //! - diagnostics as the typst CLI prints them.
 //! - `font_faces(family, font_paths)`: a family's font files, for the web
 //!   viewer (its widgets in the deck's fonts).
+//! - `find_calls(text, names)`, `find_nodes(text, names)`: the calls, headings
+//!   and includes of a source, by Typst's parser (calls.rs).
 
+mod calls;
 mod pages;
 mod world;
 
@@ -403,5 +406,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(evict_cache, m)?)?;
     m.add_function(wrap_pyfunction!(typst_version, m)?)?;
     m.add_function(wrap_pyfunction!(font_faces, m)?)?;
+    m.add_function(wrap_pyfunction!(calls::find_calls, m)?)?;
+    m.add_function(wrap_pyfunction!(calls::find_nodes, m)?)?;
     Ok(())
 }

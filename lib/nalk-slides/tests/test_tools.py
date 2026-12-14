@@ -12,7 +12,7 @@ from nalk_slides.spacing import space_slides
 def test_annot_rewrite():
     src = '#annot("x", dx: 1pt)[a]\n// annot("y")\n#annot("y", id: "z",\n  width: 3pt,\n)[b]\n'
     calls = find_annot_calls(src)
-    assert [c.key for c in calls] == ["x", "y", "z"]  # (comments are not skipped)
+    assert [c.key for c in calls] == ["x", "z"]  # not the one in a comment
     out = set_annot_args(src, calls[0], {"dx": "5pt", "dy": "2pt"})
     assert out.startswith('#annot("x", dx: 5pt, dy: 2pt)[a]')
     call = pick_annot_call(out, "z")

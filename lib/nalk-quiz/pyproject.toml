@@ -12,6 +12,8 @@ authors = [{ name = "Benjamin Piwowarski" }]
 requires-python = ">=3.11"
 dependencies = [
     "nalk==0.1.0",
+    # the slides' sources read by Typst's parser (targets.py)
+    "nalk-typst==0.1.0",
     "typer>=0.12",
     # the question files: read with pyyaml, written back (editor) with
     # ruamel.yaml, which keeps comments and order

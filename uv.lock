@@ -1427,6 +1427,7 @@ version = "0.1.0"
 source = { editable = "lib/nalk-quiz" }
 dependencies = [
     { name = "nalk" },
+    { name = "nalk-typst" },
     { name = "pyyaml" },
     { name = "ruamel-yaml" },
     { name = "typer" },
@@ -1444,6 +1445,7 @@ serve = [
 requires-dist = [
     { name = "aiohttp", marker = "extra == 'serve'", specifier = ">=3.9" },
     { name = "nalk", editable = "lib/nalk" },
+    { name = "nalk-typst", editable = "lib/nalk-typst" },
     { name = "nalk-typst", marker = "extra == 'exam'", editable = "lib/nalk-typst" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "ruamel-yaml", specifier = ">=0.18" },

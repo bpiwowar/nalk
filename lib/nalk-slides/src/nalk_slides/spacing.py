@@ -10,27 +10,32 @@ move with it. Raw blocks (```) are left alone. Idempotent.
 Also used by `nalk convert` on its output.
 """
 
-import re
 import sys
 from pathlib import Path
 
-HEADING = re.compile(r"^(=+)\s")
+from nalk_typst.calls import find_nodes
+
 BEFORE = {1: 3, 2: 3, 3: 2}
 
 
 def space_slides(typ: str) -> str:
-    lines = typ.split("\n")
+    # the headings at the start of a line (Typst's parser: not in raw blocks,
+    # comments or strings): line index -> level
+    starts = [0] + [i + 1 for i, c in enumerate(typ) if c == "\n"]
+    level = {
+        n.line - 1: n.level
+        for n in find_nodes(typ)
+        if n.kind == "heading" and n.start == starts[n.line - 1]
+    }
     out: list[str] = []
-    in_raw = False
-    for i, line in enumerate(lines):
-        if line.lstrip().startswith("```"):
-            in_raw = not in_raw
-        m = None if in_raw else HEADING.match(line)
-        if not m:
+    after_heading = False
+    for i, line in enumerate(typ.split("\n")):
+        if i not in level:
             # one blank line after a heading
-            if out and HEADING.match(out[-1]) and line.strip() and not in_raw:
+            if after_heading and line.strip():
                 out.append("")
             out.append(line)
+            after_heading = False
             continue
         # the heading's attached comments, then the blank lines before them
         attached = []
@@ -39,9 +44,10 @@ def space_slides(typ: str) -> str:
         while out and not out[-1].strip():
             out.pop()
         if out:  # not at the start of the file
-            out.extend([""] * BEFORE.get(len(m.group(1)), 2))
+            out.extend([""] * BEFORE.get(level[i], 2))
         out.extend(attached)
         out.append(line)
+        after_heading = True
     return "\n".join(out)
 
 

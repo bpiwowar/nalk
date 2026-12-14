@@ -32,14 +32,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from .annot import _parse_args
+from nalk_typst.calls import find_calls
 
 LOG_NAME = "timings.jsonl"
 TICK = 15  # seconds between the viewer's ticks
 GAP = 60  # a longer silence ends the segment
 MIN_SEGMENT = 3  # shorter segments are paging through
 
-_TIMING = re.compile(r"#timing\s*\(")
 _HEADING = re.compile(r"^\s*=+\s")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -235,18 +234,12 @@ class Call:
 
 def find_timings(src: str) -> list[Call]:
     out = []
-    for m in _TIMING.finditer(src):
-        parsed = _parse_args(src, m.end() - 1)
-        if not parsed:
+    for c in find_calls(src, ["timing"]):
+        if c.close is None:
             continue
-        args, close = parsed
-        date = None
-        if args:
-            a = args[0]
-            text = src[a.value_start : a.end].strip() if a.name is None else ""
-            if len(text) >= 2 and text[0] == text[-1] == '"':
-                date = text[1:-1]
-        out.append(Call(m.start(), close + 1, src.count("\n", 0, m.start()) + 1, date))
+        first = c.positional[0] if c.positional else None
+        date = first.string if first else None
+        out.append(Call(c.hash_start(src), c.end, c.line, date))
     return out
 
 
