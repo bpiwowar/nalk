@@ -24,8 +24,9 @@ dependencies = [
 serve = ["aiohttp>=3.9"]
 # the exams' papers (`nalk quiz exam build`): Typst
 exam = ["nalk-typst==0.1.0"]
-# reading scanned answer sheets (`nalk quiz scan`)
-scan = ["opencv-python-headless>=4.8", "zxing-cpp>=2.2", "pymupdf>=1.24", "numpy>=1.24"]
+# (reading scanned answer sheets, `nalk quiz scan`, needs OpenCV, zxing-cpp
+# and PyMuPDF: a uv script of its own, scan_sheets.py, so that they stay out
+# of the course's lock)
 
 # its commands, `nalk quiz ...`, and its kind `quiz`
 [project.entry-points."nalk.plugins"]

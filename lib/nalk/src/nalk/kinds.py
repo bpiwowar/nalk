@@ -22,6 +22,9 @@ documents. A kind is an object with (see `ResourceKind`):
 - `build(course, variant, ids)` (optional): builds a variant (all resources,
   or `ids`); may delegate to the kind's own tools (make) for now;
 - `outputs(course, variant)` (optional): what `build` writes.
+- `write_site(ctx, out)` (optional): writes its own files into a site
+  being built (`out`: the site's root; the quiz's practice page), before
+  its pages; returns whether it went well.
 
 The course decides which resources a site includes, and what it hands out
 (`Course`, nalk.sites.`Site`): a kind asks it, e.g.
@@ -136,3 +139,4 @@ class ResourceKind(Protocol):
     #   site_files(course) -> list[Path]
     #   build(course, variant: str, ids: list[str] | None = None) -> bool
     #   outputs(course, variant: str) -> list[Path]
+    #   write_site(ctx: SiteContext, out: Path) -> bool

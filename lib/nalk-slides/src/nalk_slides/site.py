@@ -276,6 +276,15 @@ def build_site(
     for d in statics:
         if d.exists():
             copy_static(d, decks_out)
+    # what the other kinds put in the site themselves (`write_site`: the
+    # quiz's practice page)
+    from nalk.plugins import kinds as all_kinds
+
+    writers = [w for k in all_kinds() if (w := getattr(k, "write_site", None))]
+    if writers:
+        ctx = site_context(sched, site, decks, site_url, out=out)
+        for w in writers:
+            ok = w(ctx, out) and ok
     write_index(course, sched, out, site, decks, site_url)
     check_paths(course, out)
     return ok

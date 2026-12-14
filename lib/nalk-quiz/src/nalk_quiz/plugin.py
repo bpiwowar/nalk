@@ -74,10 +74,118 @@ def check_cmd(
         raise typer.Exit(1)
 
 
+@app.command("build")
+def build_cmd(
+    out: Annotated[Path, typer.Option("--out", help="the site's root directory")],
+    course: CourseOpt = None,
+    site: Annotated[
+        Optional[str], typer.Option("--site", help="the site (default: main)")
+    ] = None,
+    decks: Annotated[
+        str, typer.Option("--decks", help="the decks' directory in the site")
+    ] = "slides",
+) -> None:
+    """The practice page, OUT/<quiz.url>/index.html (the site build writes it
+    too)."""
+    from nalk.cli import select_site
+
+    from .page import write_page
+
+    c = _course(course)
+    dest = write_page(c, select_site(c, site, None), out, decks)
+    if dest is None:
+        print("the course has no quiz directory (quiz.root)", file=sys.stderr)
+        raise typer.Exit(2)
+    print(dest)
+
+
+class QuizKind:
+    """The kind `quiz`: a resource per category; the practice page, written
+    into the site (`write_site`)."""
+
+    name = "quiz"
+    variants = ("student",)
+
+    def _data(self, course, site, decks: str = "slides"):
+        from .bank import load_bank
+        from .page import page_data
+        from .settings import settings
+        from .targets import scan
+
+        s = settings(course)
+        if s is None:
+            return None, None
+        bank = load_bank(s.root, s.scale)
+        return s, page_data(course, site, s, bank, scan(s.slides, s.practicals), decks)
+
+    def resources(self, course, site):
+        from nalk.kinds import Link, Resource
+
+        s, data = self._data(course, site)
+        if data is None:
+            return []
+        return [
+            Resource(
+                kind=self.name,
+                id=c["id"],
+                title=c["title"],
+                summary=f"{c['n']} question(s)",
+                links=[Link("quiz", f"{s.url}#cat={c['id']}")],
+                variants=self.variants,
+                extra={"lecture": c["lecture"], "questions": c["n"]},
+            )
+            for c in data["categories"]
+        ]
+
+    def site_entries(self, ctx):
+        from nalk.kinds import SiteEntries
+
+        s, data = self._data(ctx.course, ctx.site, ctx.decks or "slides")
+        if data is None or not data["questions"]:
+            return SiteEntries()
+        return SiteEntries(
+            data={
+                "quiz": {
+                    "url": s.url,
+                    "questions": len(data["questions"]),
+                    "categories": data["categories"],
+                }
+            }
+        )
+
+    def lecture_entries(self, ctx, lectures):
+        """Each lecture's categories: {id, title, n, url} (`lec.quiz`)."""
+        s, data = self._data(ctx.course, ctx.site, ctx.decks or "slides")
+        cats = data["categories"] if data else []
+        return [
+            [
+                {**c, "url": f"{s.url}#cat={c['id']}"}
+                for c in cats
+                if c["lecture"] == lec.id
+            ]
+            for lec in lectures
+        ]
+
+    def site_files(self, course):
+        from .settings import settings
+
+        s = settings(course)
+        return sorted(s.root.glob("*.y*ml")) if s else []
+
+    def write_site(self, ctx, out: Path) -> bool:
+        """The practice page, in the site (`out`: its root)."""
+        from .page import write_page
+
+        dest = write_page(ctx.course, ctx.site, out, ctx.decks or "slides")
+        if dest:
+            print(f"[site] {dest.relative_to(out)}")
+        return True
+
+
 class QuizPlugin:
     name = "quiz"
     help = "multiple-choice questions (nalk quiz)"
-    kinds = ()
+    kinds = (QuizKind(),)
 
     def register(self, app_: typer.Typer) -> None:
         app_.add_typer(app, name="quiz")
