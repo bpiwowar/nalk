@@ -125,6 +125,8 @@ const en: Table = {
   "sources.accessed": "accessed {date}",
   "sources.image": "image",
   "sources.images": "{n} images",
+  "sources.fact": "fact",
+  "sources.facts": "{n} facts",
   "sources.slide": "slide",
   "sources.archive": "archived",
   // picker
@@ -251,6 +253,8 @@ const fr: Table = {
   "sources.accessed": "consulté le {date}",
   "sources.image": "image",
   "sources.images": "{n} images",
+  "sources.fact": "fait",
+  "sources.facts": "{n} faits",
   "sources.slide": "diapositive",
   "sources.archive": "archive",
   "picker.help": "↑↓ ou 1–9 choisir · ⏎ aller · Échap fermer",

@@ -8,6 +8,17 @@ to in `.slide-app-version` (missing = 1); `make migrate` brings it up to date
 
 ## Unreleased
 
+### Added
+
+- `#sourced(..sources, fact)`: a fact with its source(s), a publication (as
+  `#reference`) or a web page (as `#source`). On the web, hovering a
+  reference line or an entry of the ⓒ list outlines the facts it backs,
+  and hovering a fact names its sources (docs/sources.md).
+- The deck's references list a paper once, whether given by its identifier
+  alone or with its text.
+- Slide titles: a light rule from the title to the right margin; `#subhead`
+  has a square marker, smaller and lighter at each level (`marker: none`).
+
 ### Changed (API 5)
 
 - The Typst files are two Typst packages, `@local/nalk:0.1.0` (the

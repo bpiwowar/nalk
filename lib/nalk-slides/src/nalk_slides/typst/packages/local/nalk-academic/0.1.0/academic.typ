@@ -22,6 +22,10 @@
 #let title-block(t, marker: none) = block(below: 0.8em, text(size: 1.25em, weight: "bold", fill: primary, {
   if marker != none { box(text(size: 0.75em, baseline: -0.1em, marker)); h(0.35em) }
   t
+  // a light rule from the title to the right margin, at mid height (as the
+  // marker), only to set the title apart
+  h(0.5em)
+  box(width: 1fr, place(dy: -0.27em, line(length: 100%, stroke: 1.5pt + rgb("#bcd3ee"))))
 }))
 
 // One slide: the main section › sub-section above, the slide title as the

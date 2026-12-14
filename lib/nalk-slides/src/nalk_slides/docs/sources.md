@@ -36,6 +36,38 @@ takes a `#source` on its slide:
 title, an author or a url; `title`, `author` are text or content (`author`
 also an array). It shows nothing where it is written.
 
+## Sourced facts
+
+A fact on a slide (a number, a claim, a table cell) can name what backs it:
+
+```typst
+#reference("arXiv:2503.19786 Gemma Team 2025, Gemma 3 Technical Report")
+#let llama4 = (title: [Welcome Llama 4], author: "Hugging Face",
+  url: "https://huggingface.co/blog/llama4-release", date: "2026-12-14")
+…
+[Gemma 3], [#sourced("arXiv:2503.19786")[5 : 1]], [#sourced(llama4)[8K chunks]]
+#sourced("doi://10.…", "arXiv:…", block: true)[A whole sentence, backed by two papers.]
+```
+
+`#sourced(..sources, fact)`: a source is what `#reference` takes (a DOI,
+an arXiv id, a URL, `<key>`: a publication), or a dictionary as
+`#source`'s (`title:`, `author:`, `url:`, `date:`: a web page). On the web:
+
+- hovering a `#reference` line of the slide outlines the facts it backs;
+- the page's ⓒ list (the web pages: a `#sourced` dictionary is a source of
+  the page, no `#source` needed) counts them ("3 facts"), and hovering an
+  entry outlines them;
+- hovering a fact highlights its reference line(s) and names its sources in
+  a tooltip.
+
+A publication is matched by its bib key, else by its identifier however
+written (`arXiv:…`, the arxiv.org link, its DOI): the fact can give the
+identifier alone, the slide's `#reference` its text. It is also listed in
+the deck's references. In print a fact shows nothing more.
+
+Inline, a fact is a box: it does not break across lines (short facts,
+table cells). A paragraph or a list item: `block: true`.
+
 ## Dates and archived copies
 
 A web page changes or goes away: give the day you saw it, `date:

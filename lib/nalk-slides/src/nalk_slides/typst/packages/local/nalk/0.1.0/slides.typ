@@ -831,13 +831,29 @@
 #let has-sidebar() = query(<sidebar-layout>).any(m => m.location().page() == here().page())
 
 // ------------------------------------------------------- inside a slide
-/// A heading inside a slide (level 1 to 3, from the largest).
-#let subhead(level: 1, body) = block(above: 1em, below: 0.55em, text(
-  size: (1.15em, 1.05em, 1em).at(level - 1, default: 1em),
-  weight: if level < 3 { "bold" } else { "regular" },
-  fill: primary,
-  body,
-))
+/// A heading inside a slide (level 1 to 3, from the largest), after a
+/// square (as the slide titles') lighter and smaller at each level; `marker:
+/// none` for none.
+#let subhead(level: 1, marker: sym.square.filled, body) = {
+  let i = calc.clamp(level, 1, 3) - 1
+  block(above: 1em, below: 0.55em, text(
+    size: (1.15em, 1.05em, 1em).at(i),
+    weight: if level < 3 { "bold" } else { "regular" },
+    fill: primary,
+    {
+      if marker != none {
+        box(text(
+          size: (0.7em, 0.6em, 0.5em).at(i),
+          baseline: (-0.1em, -0.15em, -0.2em).at(i),
+          fill: primary.lighten((0%, 35%, 60%).at(i)),
+          marker,
+        ))
+        h(0.35em)
+      }
+      body
+    },
+  ))
+}
 
 /// Steps (Reveal fragments) that nest. Touying's `#uncover` cannot hold
 /// another one; `#frag` reads the current step from the page markers instead
@@ -1217,6 +1233,12 @@
   (key: none, url: url, shown: shown, raw: r)
 }
 
+/// What tells a reference apart, resolved (`_ref-resolve`): its bib key,
+/// else its identifier (however written), else its text.
+#let _ref-id(x) = if x.key != none { "key:" + str(x.key) } else if x.raw.ident != none {
+  "id:" + x.raw.ident
+} else { "text:" + x.shown }
+
 /// One resolved reference, as `#reference` shows it (icon, full citation).
 #let _ref-line(x) = {
   let icon = text(style: "normal", fill: ref-color, fa(0xf1ea, solid: false))
@@ -1234,7 +1256,11 @@
     for k in keys.pos() {
       let x = _ref-resolve(k, data)
       block(above: 0.25em, below: 0.25em, {
+        // on the web, the line's corners: hovering it highlights the facts
+        // it backs (`#sourced`, in `sources-mark`'s widget)
+        if is-web { place(top + left, [#metadata((which: "tl", src: k))<ref-line-box>]) }
         _ref-line(x)
+        if is-web { place(bottom + right, [#metadata((which: "br", src: k))<ref-line-box>]) }
         // to check (`generated`: the .bib's ids are known)
         if x.key == none and generated and show-work {
           slide-type("check")
@@ -1424,8 +1450,11 @@
     let n = _slide-at(m.location())
     for k in m.value {
       let x = _ref-resolve(k, data)
-      let id = if x.key != none { "key:" + str(x.key) } else { "text:" + x.shown }
+      let id = _ref-id(x)
       let e = out.at(id, default: (x: x, slides: ()))
+      // the same paper given by its identifier alone (`#sourced`) and with
+      // its text (`#reference`): shown with the text
+      if e.x.key == none and e.x.raw.text == "" and x.raw.text != "" { e.x = x }
       if e.slides.all(y => y.first() != n) { e.slides.push((n, m.location())) }
       out.insert(id, e)
     }
@@ -1434,6 +1463,65 @@
 }
 
 #let _source-label(key) = label("nalk-source:" + key)
+
+
+/// The group of a fact's source (`#sourced`), in a `context`: (key: shared
+/// with the ⓒ list's entry (a `#source`) or the `#reference` line, tip: the
+/// source in plain text).
+#let _fact-group(src, data) = if type(src) == dictionary {
+  let r = _source-resolve(_source-value("sourced", ..src))
+  (key: r.key, tip: (_src-text(r.title), _src-text(r.author), r.url).filter(x => x != none).join(", "))
+} else {
+  let x = _ref-resolve(src, data)
+  // the text after the identifier ("doi://… Author year, Title"), else the
+  // bibliography's title (none: `sources-mark` takes the reference line's)
+  let l = if x.key != none { data.ref-links.at(str(x.key), default: (:)) }
+  let title = if type(l) == dictionary { l.at("title", default: "") } else { "" }
+  let tip = if x.raw.text != "" { x.raw.text } else if title != "" { title }
+  (key: "ref:" + _ref-id(x), tip: tip, fallback: if x.key != none { str(x.key) } else { x.shown })
+}
+
+/// A fact on a slide, with its source(s): on the web, hovering the source
+/// (its `#reference` line, or its entry in the page's ⓒ list) outlines the
+/// fact, and hovering the fact names its source and highlights its
+/// reference line. Nothing in print. A source is what `#reference` takes
+/// (a DOI, arXiv id, URL, `<key>`: a publication) or a dictionary as
+/// `#source`'s, `(title:, author:, url:, date:)` (a web page, listed under
+/// the ⓒ): `#sourced("arXiv:2503.19786")[5 : 1]`.
+///
+/// Inline, the fact is a box (it does not break across lines): for a
+/// paragraph or a list item, `block: true`.
+/// -> content
+#let sourced(
+  /// The whole block (it may break across lines) rather than a box. -> bool
+  block: false,
+  /// The source(s), then the fact. -> arguments
+  ..args,
+) = {
+  let pos = args.pos()
+  if pos.len() < 2 { panic("sourced: a source (or several), then the fact") }
+  let body = pos.last()
+  let srcs = pos.slice(0, -1)
+  for s in srcs {
+    if type(s) not in (str, label, dictionary) {
+      panic("sourced: a source is a reference (string, label) or (title:, author:, url:, date:), not " + repr(s))
+    }
+  }
+  // what the deck's lists collect: the publications as `#reference`'s, the
+  // web pages as `#source`'s (the page's ⓒ)
+  let refs = srcs.filter(s => type(s) != dictionary)
+  let pages = srcs.filter(s => type(s) == dictionary)
+  let marks = {
+    if refs != () [#metadata(refs)<reference-src>]
+    for s in pages [#metadata(_source-value("sourced", ..s))<source>]
+  }
+  if not is-web { return marks + body }
+  // plain metadata (as `#img`'s corners), resolved by `sources-mark`
+  let corner(which) = [#metadata((which: which, srcs: srcs))<fact-box>]
+  let inner = { place(top + left, corner("tl")); body; place(bottom + right, corner("br")) }
+  marks
+  if block { std.block(inner) } else { box(inner) }
+}
 
 /// The ⓒ of a page with sources (the template's header calls it): on the
 /// web, a button listing them (the `sources` widget); in print, a link to
@@ -1446,7 +1534,36 @@
 ) = context {
   let p = here().page()
   let ms = query(<source>).filter(m => m.location().page() == p)
-  if ms == () { return }
+  // the page's facts (`#sourced`) and reference lines (web): their corners
+  let at-page(lbl) = query(lbl).filter(m => m.location().page() == p).map(m => {
+    let at = m.location().position()
+    (..m.value, x: at.x / 1pt, y: at.y / 1pt)
+  })
+  let pair(cs) = cs.filter(c => c.which == "tl").zip(cs.filter(c => c.which == "br"))
+  let data = course-data.get()
+  let facts = if is-web {
+    pair(at-page(<fact-box>)).map(((a, b)) => {
+      let gs = a.srcs.map(s => _fact-group(s, data))
+      (box: (a.x, a.y, b.x - a.x, b.y - a.y), gs: gs)
+    })
+  } else { () }
+  let lines = if is-web and facts != () {
+    pair(at-page(<ref-line-box>)).map(((a, b)) => {
+      let x = _ref-resolve(a.src, data)
+      (box: (a.x, a.y, b.x - a.x, b.y - a.y), group: "ref:" + _ref-id(x), text: x.raw.text)
+    })
+  } else { () }
+  // a fact's tooltip: its sources, named as their reference lines are when
+  // the fact only gives an identifier
+  let facts = facts.map(f => {
+    let tips = f.gs.map(g => if g.at("tip", default: none) != none { g.tip } else {
+      let l = lines.find(l => l.group == g.key and l.text != "")
+      if l != none { l.text } else { g.fallback }
+    })
+    (box: f.box, groups: f.gs.map(g => g.key), tip: tips.join(" · "))
+  })
+  let lines = lines.map(l => (box: l.box, group: l.group))
+  if ms == () and facts == () { return }
   let rs = ()
   for m in ms {
     let r = _source-resolve(m.value)
@@ -1460,6 +1577,13 @@
   let tls = corners.filter(c => c.which == "tl")
   let brs = corners.filter(c => c.which == "br")
   let boxes = tls.zip(brs).map(((a, b)) => (key: _source-resolve(a.src).key, box: (a.x, a.y, b.x - a.x, b.y - a.y)))
+  // only facts backed by publications: no ⓒ, the widget alone (hovering)
+  if ms == () {
+    box(interactive("sources", width: 0pt, height: 0pt, snapshot: false, props: (
+      sources: (), facts: facts, lines: lines,
+    )))
+    return
+  }
   h(gap)
   // in the colour of the text around it (the header's), not of links
   let mark = text(fill: text.fill, symbol)
@@ -1487,8 +1611,10 @@
             // what it is the source of: its images on the page (slide units),
             // none: the slide (`#source`)
             boxes: boxes.filter(x => x.key == r.key).map(x => x.box),
+            // its facts (`#sourced`), by their group
+            group: r.key,
           )
-        })),
+        }), facts: facts, lines: lines),
       ))
       mark
     })
