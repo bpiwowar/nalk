@@ -99,6 +99,23 @@ def build_cmd(
     print(dest)
 
 
+@app.command("serve")
+def serve_cmd(
+    course: CourseOpt = None,
+    port: Annotated[int, typer.Option("--port", help="the port (127.0.0.1)")] = 8770,
+) -> None:
+    """The editor: review, correct, mark checked and write questions, on
+    http://127.0.0.1:PORT/ (writes the files, keeping their comments)."""
+    try:
+        from .serve import serve
+    except ImportError:
+        print("the editor needs nalk-quiz[serve] (aiohttp)", file=sys.stderr)
+        raise typer.Exit(2)
+    c, s, _bank = _load(course)
+    print(f"quiz editor on http://127.0.0.1:{port}/ ({s.root}) — Ctrl-C to stop")
+    serve(c, s, port)
+
+
 class QuizKind:
     """The kind `quiz`: a resource per category; the practice page, written
     into the site (`write_site`)."""

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quiz editor</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@{{KATEX}}/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@{{KATEX}}/dist/katex.min.js" crossorigin="anonymous"></script>
+<style>
+  :root { --fg: #1d1d1f; --muted: #6b6b70; --line: #d9d9de; --soft: #f5f5f7; --accent: #0b5fff;
+          --ok: #137333; --ok-bg: #e6f4ea; --ko: #b3261e; --ko-bg: #fce8e6; --warn: #8a5a00; --warn-bg: #fff4d6; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg);
+         display: grid; grid-template-columns: 21rem 1fr 1fr; grid-template-rows: auto 1fr; }
+  header { grid-column: 1 / -1; display: flex; gap: 1rem; align-items: center; padding: .5rem 1rem; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 1rem; margin: 0; }
+  header .keys { color: var(--muted); font-size: .8rem; margin-left: auto; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 .25rem; font-size: .75rem; background: #fff; }
+  aside { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .filters { padding: .6rem; display: grid; gap: .35rem; border-bottom: 1px solid var(--line); }
+  .filters .row { display: flex; gap: .35rem; }
+  .filters select, .filters input { flex: 1; min-width: 0; }
+  #list { overflow: auto; flex: 1; margin: 0; padding: 0; list-style: none; }
+  #list li { padding: .4rem .6rem; border-bottom: 1px solid var(--soft); cursor: pointer; }
+  #list li.sel { background: #e8f0fe; }
+  #list .qid { font-family: ui-monospace, monospace; font-size: .78rem; color: var(--muted); }
+  #list .txt { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { font-size: .7rem; padding: 0 .4rem; border-radius: 99px; background: var(--soft); color: var(--muted); margin-left: .25rem; }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.ko { background: var(--ko-bg); color: var(--ko); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .count { padding: .35rem .6rem; color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); display: flex; gap: .5rem; }
+  #form, #preview { overflow: auto; padding: 1rem 1.2rem 4rem; min-height: 0; }
+  #preview { background: var(--soft); border-left: 1px solid var(--line); }
+  label.f { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); margin: .7rem 0 .2rem; }
+  input, select, textarea, button { font: inherit; }
+  input[type=text], select, textarea { border: 1px solid var(--line); border-radius: 5px; padding: .3rem .4rem; width: 100%; background: #fff; }
+  textarea { resize: vertical; min-height: 3.2rem; font-family: ui-monospace, monospace; font-size: .85rem; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+  .answer, .source { display: grid; grid-template-columns: auto 1fr auto; gap: .3rem .4rem; align-items: start; padding: .4rem; border: 1px solid var(--line); border-radius: 6px; margin: .3rem 0; background: #fff; }
+  .answer.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .answer textarea { min-height: 2rem; }
+  .answer .why { grid-column: 2 / 3; }
+  .source { grid-template-columns: 7rem 1fr auto; }
+  .tools button, button.small { padding: .1rem .4rem; font-size: .8rem; }
+  button { padding: .35rem .7rem; border-radius: 5px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--ko); }
+  .actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: 1rem; position: sticky; bottom: 0; background: #fff; padding: .5rem 0; border-top: 1px solid var(--line); }
+  .checkedbox { display: inline-flex; gap: .4rem; align-items: center; font-weight: 600; padding: .3rem .6rem; border-radius: 6px; background: var(--warn-bg); color: var(--warn); }
+  .checkedbox.on { background: var(--ok-bg); color: var(--ok); }
+  #problems { margin: .5rem 0; padding: 0; list-style: none; }
+  #problems li { padding: .25rem .5rem; border-radius: 4px; margin: .2rem 0; font-size: .85rem; }
+  #problems li.error { background: var(--ko-bg); color: var(--ko); }
+  #problems li.warning { background: var(--warn-bg); color: var(--warn); }
+  .extra { font-family: ui-monospace, monospace; font-size: .8rem; white-space: pre; background: var(--soft); padding: .4rem; border-radius: 5px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+  .pv-answers { list-style: none; padding: 0; }
+  .pv-answers li { border: 1px solid var(--line); border-radius: 7px; padding: .45rem .7rem; margin: .35rem 0; }
+  .pv-answers li.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .pv-answers .why { display: block; color: var(--muted); font-size: .85rem; }
+  .explanation { background: var(--soft); border-radius: 7px; padding: .5rem .7rem; }
+  .math[data-display=true] { display: block; text-align: center; margin: .4rem 0; }
+  code { background: var(--soft); padding: 0 .2rem; border-radius: 3px; }
+  #toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: #1d1d1f; color: #fff; padding: .45rem .9rem; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.on { opacity: .92; }
+  .muted { color: var(--muted); }
+  .dirty::after { content: " •"; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quiz editor</h1>
+  <button id="new">New question</button>
+  <button id="newcat">New category</button>
+  <span class="keys"><kbd>⌘S</kbd> save · <kbd>⌘↵</kbd> checked, save, next unchecked · <kbd>alt ↑↓</kbd> previous / next</span>
+</header>
+<aside>
+  <div class="filters">
+    <input id="f-text" type="search" placeholder="search (id, text)">
+    <div class="row">
+      <select id="f-cat"><option value="">all categories</option></select>
+      <select id="f-diff"><option value="">any difficulty</option></select>
+    </div>
+    <div class="row">
+      <select id="f-checked"><option value="">checked or not</option><option value="no" selected>unchecked</option><option value="yes">checked</option></select>
+      <select id="f-exam"><option value="">exam: any</option><option value="only">exam only</option><option value="never">never in exams</option><option value="both">both</option></select>
+    </div>
+    <div class="row"><select id="f-problems"><option value="">with or without problems</option><option value="yes">with problems</option></select></div>
+  </div>
+  <ul id="list"></ul>
+  <div class="count" id="count"></div>
+</aside>
+<section id="form"><p class="muted">Select a question.</p></section>
+<section id="preview"></section>
+<div id="toast"></div>
+<datalist id="targets"></datalist>
+<script>
+"use strict";
+let S = null;            // /api/bank
+let cur = null;          // {id (null: new), category, raw}
+let dirty = false;
+const KNOWN = ["id", "type", "difficulty", "question", "answers", "explanation", "sources", "exam", "checked", "origin"];
+const $ = (s) => document.querySelector(s);
+
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) e.append(c);
+  return e;
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
+function math(root) {
+  if (!window.katex) return;
+  for (const s of root.querySelectorAll("span.math")) {
+    try { katex.render(s.textContent, s, { displayMode: s.dataset.display === "true", throwOnError: false }); } catch (e) { /* TeX */ }
+  }
+}
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  return { status: r.status, ok: r.ok, data };
+}
+function setDirty(v) { dirty = v; document.title = (v ? "• " : "") + "Quiz editor"; const h = $("#form h2"); if (h) h.classList.toggle("dirty", v); }
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// ----------------------------------------------------------------- list
+async function reload(keep = true) {
+  const r = await api("GET", "/api/bank");
+  S = r.data;
+  const fc = $("#f-cat"), fd = $("#f-diff");
+  const vc = fc.value, vd = fd.value;
+  fc.replaceChildren(el("option", { value: "" }, "all categories"), ...S.categories.map((c) => el("option", { value: c.id }, `${c.title} (${c.file})`)));
+  fd.replaceChildren(el("option", { value: "" }, "any difficulty"), ...S.scale.map((n, i) => el("option", { value: i + 1 }, `difficulty ${n}`)), el("option", { value: "none" }, "no difficulty"));
+  fc.value = vc; fd.value = vd;
+  $("#targets").replaceChildren(...S.targets.map((t) => el("option", { value: t.slides || t.practical }, t.title)));
+  renderList();
+  if (keep && cur && cur.id && !dirty) {
+    const q = S.questions.find((x) => x.id === cur.id);
+    if (q) open(q.id, true);
+  }
+}
+function filtered() {
+  const text = $("#f-text").value.toLowerCase(), cat = $("#f-cat").value, diff = $("#f-diff").value;
+  const chk = $("#f-checked").value, exam = $("#f-exam").value, prob = $("#f-problems").value;
+  return S.questions.filter((q) => {
+    const r = q.raw;
+    if (cat && q.category !== cat) return false;
+    if (diff === "none" ? r.difficulty != null : diff && String(r.difficulty) !== diff) return false;
+    if (chk === "yes" && r.checked !== true) return false;
+    if (chk === "no" && r.checked === true) return false;
+    if (exam && (r.exam || "both") !== exam) return false;
+    if (prob && !q.problems.length) return false;
+    if (text && !(q.id + " " + (r.question || "") + " " + JSON.stringify(r.answers || [])).toLowerCase().includes(text)) return false;
+    return true;
+  });
+}
+function renderList() {
+  const qs = filtered();
+  $("#list").replaceChildren(...qs.map((q) => {
+    const r = q.raw;
+    const errs = q.problems.filter((p) => p.error).length;
+    return el("li", { "data-id": q.id, class: cur && cur.id === q.id ? "sel" : null, onclick: () => open(q.id) },
+      el("span", { class: "qid" }, q.id),
+      r.checked === true ? el("span", { class: "badge ok" }, "✓") : el("span", { class: "badge warn" }, "unchecked"),
+      r.exam === "only" ? el("span", { class: "badge" }, "exam only") : null,
+      r.origin === "llm" ? el("span", { class: "badge" }, "llm") : null,
+      errs ? el("span", { class: "badge ko" }, `${errs} error(s)`) : q.problems.length ? el("span", { class: "badge warn" }, "warning") : null,
+      el("span", { class: "txt" }, (r.question || "").replace(/\s+/g, " ")));
+  }));
+  const total = S.questions.length, unchecked = S.questions.filter((q) => q.raw.checked !== true).length;
+  $("#count").replaceChildren(el("span", {}, `${qs.length} shown`), el("span", {}, `${total} in all`), el("span", {}, `${unchecked} unchecked`));
+}
+for (const id of ["#f-text", "#f-cat", "#f-diff", "#f-checked", "#f-exam", "#f-problems"]) $(id).addEventListener("input", renderList);
+
+// ----------------------------------------------------------------- form
+function confirmLeave() { return !dirty || confirm("Discard the changes to this question?"); }
+function open(id, force = false) {
+  if (!force && !confirmLeave()) return;
+  const q = S.questions.find((x) => x.id === id);
+  if (!q) return;
+  cur = { id: q.id, category: q.category, raw: structuredClone(q.raw), problems: q.problems };
+  setDirty(false); renderForm(); renderList(); preview();
+}
+function blank(category) {
+  return { id: "", category, raw: { id: "", difficulty: null, question: "", answers: [{ text: "", correct: true }, { text: "" }], checked: false, origin: "teacher" }, problems: [], isNew: true };
+}
+function field(label, input) { return [el("label", { class: "f" }, label), input]; }
+function bind(input, get, set, after) {
+  input.value = get() ?? "";
+  input.addEventListener("input", () => { set(input.value); setDirty(true); if (after) after(); schedulePreview(); });
+  return input;
+}
+function auto(t) { const f = () => { t.style.height = "auto"; t.style.height = Math.min(400, t.scrollHeight + 2) + "px"; }; t.addEventListener("input", f); setTimeout(f); return t; }
+function renderForm() {
+  const r = cur.raw;
+  const f = $("#form");
+  const idInput = el("input", { type: "text", readonly: !cur.isNew, title: cur.isNew ? "" : "the id never changes: students' progress and exams use it" });
+  bind(idInput, () => r.id, (v) => (r.id = v.trim()));
+  const catSel = el("select", {}, S.categories.map((c) => el("option", { value: c.id }, c.title)));
+  catSel.value = cur.category; catSel.addEventListener("change", () => { cur.category = catSel.value; setDirty(true); });
+  const sel = (key, options, def) => {
+    const s = el("select", {}, options.map(([v, t]) => el("option", { value: v }, t)));
+    s.value = r[key] == null ? def : String(r[key]);
+    s.addEventListener("change", () => {
+      const v = s.value;
+      if (key === "difficulty") { if (v === "") delete r.difficulty; else r.difficulty = +v; }
+      else if (v === def && !(key in (S.questions.find((x) => x.id === cur.id)?.raw || {}))) delete r[key];
+      else r[key] = v;
+      setDirty(true); schedulePreview();
+    });
+    return s;
+  };
+  const checked = el("input", { type: "checkbox", checked: r.checked === true });
+  const cbox = el("label", { class: "checkedbox" + (r.checked === true ? " on" : "") }, checked, "checked");
+  checked.addEventListener("change", () => { r.checked = checked.checked; cbox.classList.toggle("on", checked.checked); setDirty(true); schedulePreview(); });
+
+  const answers = el("div");
+  function renderAnswers() {
+    answers.replaceChildren(...(r.answers || []).map((a, i) => {
+      if (typeof a !== "object") a = r.answers[i] = { text: String(a) };
+      const ok = el("input", { type: "checkbox", checked: a.correct === true, title: "correct" });
+      ok.addEventListener("change", () => { if (ok.checked) a.correct = true; else delete a.correct; setDirty(true); renderAnswers(); schedulePreview(); });
+      const text = auto(bind(el("textarea", { rows: 1, placeholder: "answer" }), () => a.text, (v) => (a.text = v)));
+      const why = bind(el("input", { type: "text", placeholder: "why (optional): shown once answered", class: "why" }), () => a.why, (v) => { if (v) a.why = v; else delete a.why; });
+      const move = (d) => { const j = i + d; if (j < 0 || j >= r.answers.length) return; [r.answers[i], r.answers[j]] = [r.answers[j], r.answers[i]]; setDirty(true); renderAnswers(); schedulePreview(); };
+      return el("div", { class: "answer" + (a.correct ? " correct" : "") }, ok, text,
+        el("span", { class: "tools" }, el("button", { onclick: () => move(-1), title: "up" }, "↑"), el("button", { onclick: () => move(1), title: "down" }, "↓"),
+          el("button", { class: "danger", title: "remove", onclick: () => { r.answers.splice(i, 1); setDirty(true); renderAnswers(); schedulePreview(); } }, "✕")),
+        el("span"), why);
+    }), el("button", { class: "small", onclick: () => { (r.answers ||= []).push({ text: "" }); setDirty(true); renderAnswers(); } }, "+ answer"));
+  }
+  renderAnswers();
+
+  const sources = el("div");
+  function renderSources() {
+    sources.replaceChildren(...(r.sources || []).map((s, i) => {
+      const kind = Object.keys(s)[0] || "slides";
+      const k = el("select", {}, ["slides", "practical", "ref"].map((x) => el("option", { value: x }, x)));
+      k.value = kind;
+      const v = el("input", { type: "text", list: kind === "ref" ? null : "targets", placeholder: kind === "ref" ? "doi://…, a URL, <key> text" : "module:label / notebook:anchor" });
+      v.value = s[kind] ?? "";
+      k.addEventListener("change", () => { r.sources[i] = { [k.value]: v.value }; setDirty(true); renderSources(); schedulePreview(); });
+      v.addEventListener("input", () => { r.sources[i] = { [k.value]: v.value }; setDirty(true); schedulePreview(); });
+      return el("div", { class: "source" }, k, v, el("button", { class: "small danger", onclick: () => { r.sources.splice(i, 1); if (!r.sources.length) delete r.sources; setDirty(true); renderSources(); schedulePreview(); } }, "✕"));
+    }), el("button", { class: "small", onclick: () => { (r.sources ||= []).push({ slides: "" }); setDirty(true); renderSources(); } }, "+ source"));
+  }
+  renderSources();
+
+  const extra = Object.fromEntries(Object.entries(r).filter(([k]) => !KNOWN.includes(k)));
+  const scale = S.scale.map((n, i) => [String(i + 1), n]);
+  f.replaceChildren(...[
+    el("h2", {}, cur.isNew ? "New question" : cur.id),
+    el("div", { class: "row" }, cbox, " ", el("span", { class: "muted" }, r.origin === "llm" ? "generated by an LLM: check it" : "")),
+    el("ul", { id: "problems" }),
+    el("div", { class: "grid4" },
+      el("div", {}, field("id", idInput)), el("div", {}, field("category", catSel)),
+      el("div", {}, field("difficulty", sel("difficulty", [["", "—"], ...scale], ""))),
+      el("div", {}, field("type", sel("type", [["single", "single answer"], ["multiple", "several answers"]], "single")))),
+    el("div", { class: "grid4" },
+      el("div", {}, field("exam", sel("exam", [["both", "practice + exams"], ["only", "exams only"], ["never", "practice only"]], "both"))),
+      el("div", {}, field("origin", sel("origin", [["teacher", "teacher"], ["llm", "llm"]], "teacher")))),
+    field("question (Markdown, $math$)", auto(bind(el("textarea", { rows: 3 }), () => r.question, (v) => (r.question = v)))),
+    field("answers (tick the right ones)", answers),
+    field("explanation (shown once answered)", auto(bind(el("textarea", { rows: 2 }), () => r.explanation, (v) => { if (v) r.explanation = v; else delete r.explanation; }))),
+    field("sources", sources),
+    Object.keys(extra).length ? field("other keys (kept as they are)", el("div", { class: "extra" }, JSON.stringify(extra, null, 1))) : null,
+    el("div", { class: "actions" },
+      el("button", { class: "primary", onclick: () => save(false) }, "Save"),
+      el("button", { onclick: () => save(true), title: "⌘↵" }, "Checked ✓, save, next"),
+      cur.isNew ? null : el("button", { onclick: duplicate }, "Duplicate"),
+      cur.isNew ? null : el("button", { class: "danger", onclick: remove }, "Delete"))].flat().filter(Boolean));
+  showProblems(cur.problems || []);
+}
+function showProblems(ps) {
+  const ul = $("#problems"); if (!ul) return;
+  ul.replaceChildren(...ps.map((p) => el("li", { class: p.error ? "error" : "warning" }, p.message)));
+}
+
+// -------------------------------------------------------------- preview
+let pvTimer = null;
+function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(preview, 250); }
+async function preview() {
+  if (!cur) return;
+  const r = await api("POST", "/api/preview", { raw: cur.raw, category: cur.category });
+  showProblems(r.data.problems || []);
+  const q = r.data.question;
+  const pv = $("#preview");
+  if (!q) { pv.replaceChildren(el("p", { class: "muted" }, "(no preview: see the problems)")); return; }
+  pv.replaceChildren(el("p", { class: "muted" }, "As the students see it, answered:"),
+    el("div", { class: "card" },
+      el("div", { html: q.q }),
+      q.t === "multiple" ? el("p", { class: "muted" }, "several answers may be right") : null,
+      el("ul", { class: "pv-answers" }, q.a.map((a) => el("li", { class: a.ok ? "ok" : null }, el("span", { html: a.h }), a.why ? el("span", { class: "why", html: a.why }) : null))),
+      q.e ? el("div", { class: "explanation", html: q.e }) : null,
+      q.s ? el("ul", {}, q.s.map((s) => el("li", { class: "muted" }, `${s.kind}: ${s.text}` + (s.deck ? ` (deck ${s.deck})` : "")))) : null));
+  math(pv);
+}
+
+// --------------------------------------------------------------- actions
+async function save(markChecked) {
+  if (!cur) return;
+  if (markChecked) cur.raw.checked = true;
+  let r;
+  if (cur.isNew) {
+    r = await api("POST", "/api/questions", { category: cur.category, raw: cur.raw, after: cur.after });
+    if (!r.ok) { toast(r.data.error || "not saved"); return; }
+  } else {
+    r = await api("PUT", "/api/questions/" + encodeURIComponent(cur.id), { category: cur.category, raw: cur.raw });
+    if (r.status === 422) {
+      showProblems(r.data.problems);
+      if (!confirm("This question has errors (listed above). Save it anyway?")) return;
+      r = await api("PUT", "/api/questions/" + encodeURIComponent(cur.id), { category: cur.category, raw: cur.raw, force: true });
+    }
+    if (!r.ok) { toast(r.data.error || "not saved"); return; }
+  }
+  const id = cur.raw.id;
+  setDirty(false); toast("Saved " + id);
+  await reload(false);
+  if (markChecked) { nextUnchecked(id); return; }
+  open(id, true);
+}
+function nextUnchecked(after) {
+  const qs = filtered().filter((q) => q.raw.checked !== true && q.id !== after);
+  const all = S.questions.map((q) => q.id);
+  const pos = all.indexOf(after);
+  const next = qs.find((q) => all.indexOf(q.id) > pos) || qs[0];
+  if (next) open(next.id, true); else { cur = null; $("#form").replaceChildren(el("p", {}, "No unchecked question left in this selection. 🎉")); $("#preview").replaceChildren(); renderList(); }
+}
+function duplicate() {
+  if (!confirmLeave()) return;
+  const raw = structuredClone(cur.raw);
+  raw.id = cur.id + "-copy"; raw.checked = false;
+  cur = { id: null, category: cur.category, raw, problems: [], isNew: true, after: cur.id };
+  setDirty(true); renderForm(); preview();
+}
+async function remove() {
+  if (!confirm(`Delete question ${cur.id}? (It is removed from ${S.questions.find((q) => q.id === cur.id).file}; git keeps it.)`)) return;
+  const r = await api("DELETE", "/api/questions/" + encodeURIComponent(cur.id));
+  if (!r.ok) { toast(r.data.error || "not deleted"); return; }
+  toast("Deleted " + cur.id); setDirty(false); cur = null;
+  $("#form").replaceChildren(el("p", { class: "muted" }, "Select a question.")); $("#preview").replaceChildren();
+  reload(false);
+}
+$("#new").addEventListener("click", () => {
+  if (!S.categories.length) { toast("Create a category first"); return; }
+  if (!confirmLeave()) return;
+  cur = blank($("#f-cat").value || S.categories[0].id); setDirty(true); renderForm(); preview();
+});
+$("#newcat").addEventListener("click", async () => {
+  const id = prompt("Category id (its file: quiz/<id>.yaml)"); if (!id) return;
+  const title = prompt("Its title", id) || id;
+  const lecture = prompt("Its lecture (id, optional): " + S.lectures.map((l) => l.id).join(", "), "") || null;
+  const r = await api("POST", "/api/categories", { id, title, lecture });
+  if (!r.ok) { toast(r.data.error); return; }
+  await reload(); toast("Category " + id + " created");
+});
+document.addEventListener("keydown", (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key === "s") { e.preventDefault(); save(false); }
+  else if (mod && e.key === "Enter") { e.preventDefault(); save(true); }
+  else if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    const qs = filtered(); const i = qs.findIndex((q) => cur && q.id === cur.id);
+    const n = qs[Math.max(0, Math.min(qs.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+    if (n) open(n.id);
+  }
+});
+reload().then(() => { const first = filtered()[0]; if (first) open(first.id, true); });
+</script>
+</body>
+</html>
