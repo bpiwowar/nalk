@@ -13,7 +13,7 @@
 | **shift-O** | Touying's overflow check on or off (dev server; costly, also sees a content too wide; see [overflow](building.md#overflow)) |
 | **O** | the slides that overflow (Touying's warnings), to go to or edit; **Esc** still shows the overview |
 | **W** | the slides marked work in progress (`#todo` 🚧) or to check (`#to-check` 👀), to go to, edit, or change (**S**) |
-| **shift-W** | change the slide's work state (work in progress, to check, done) and its note, written into the source (dev server); a click on the note, or an alt-click on the 🚧 / 👀 badge (top right), does the same |
+| **shift-W** | change the slide's work state (work in progress, to check, done) and its note, written into the source (dev server); a click on the note, or an alt-click on the framed 🚧 / 👀 icon (bottom right), does the same |
 | **Z** | open the Zotero item(s) of the slide's figures and references (dev server; always a picker first) |
 | **I** | open the slide's ["in detail" slides](details.md); in them, **I** or **Esc** goes back |
 | **H** | this help (dev server); `/` searches it, the API index lists every function |
@@ -41,7 +41,7 @@ its source in VS Code, **S** (or *state*) changes its work state (dev
 server). See [slide types and todo markers](slide-types.md).
 
 **shift-W**, a click on a slide's 🚧 / 👀 note or an alt-click on its
-🚧 / 👀 badge (top right), opens the slide's work
+framed 🚧 / 👀 icon (bottom right), opens the slide's work
 state: ↑ ↓ (or a click) picks *work in progress* (`#todo`), *to check*
 (`#to-check`) or *done* (no marker), the field is the note (optional; left
 untouched, the source's note is kept), Enter saves. The dev server writes it
@@ -91,7 +91,7 @@ lecture). While authoring, the slide types of the deck (📄 🚧 👀 ◇ 💻 
 **T**'s *In the deck*) show as icons in the bottom-right corner, those left
 out struck through: big for a moment when authoring resumes, then small; a
 click on them opens a small dialog to change them (as **T** does). The
-current slide's types are shown prominently in the top-right corner.
+current slide's types are framed among them.
 Presenting hides both, and the other author's aids: the work-in-progress
 markers (as M does elsewhere), overflow bars, the Typst error box, the toasts
 (but errors) and the build spinner. The mode is remembered, like the

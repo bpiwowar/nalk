@@ -16,8 +16,8 @@ outline and the structure browser show a badge, and the slide a small grey
 icon at the top right (a type with no icon shows as its name; `todo` has
 its own note, below).
 
-In the dev server, hovering a type in the badges at the top right of the
-window tells why the slide has it: the note of a `#todo` / `#to-check` (else
+In the dev server, hovering a framed type (the current slide's) in the icons
+at the bottom right of the window tells why the slide has it: the note of a `#todo` / `#to-check` (else
 the mark itself), a `#reference` not in the bibliography (which marks the
 slide `check`). A template or a module gives its own reason with
 `#slide-type-why("check", "…")`, next to its `#slide-type`.
@@ -68,7 +68,7 @@ type (the production site and its PDFs: see
 optional (*work in progress* by default).
 **W** lists the slides marked `todo` or `check`, to go to or edit; in the
 dev server, **shift-W**, a click on the note or an alt-click on the
-🚧 / 👀 badge (top right) changes a slide's state
+framed 🚧 / 👀 icon (bottom right) changes a slide's state
 (work in progress, to check, done) and its note, in the source (see
 [the viewer](viewer.md)).
 

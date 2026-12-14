@@ -43,7 +43,7 @@ function TodoNote({ note, kind, given }: { note: string; kind?: string; given?: 
   const check = kind === "check";
   const dev = document.body.dataset.dev === "true";
   // dev server: the default note ("to check", "work in progress") would
-  // repeat the slide's type badge, top right (slide-types.ts)
+  // repeat the slide's type, framed in the icons bottom right (slide-types.ts)
   if (dev && given === false) return null;
   const color = check ? "#a35a00" : "#cc0000";
   return (
@@ -213,7 +213,7 @@ deck = new Reveal({
 });
 deck.on("ready", (e: any) => renderAround(e.currentSlide));
 deck.on("slidechanged", (e: any) => renderAround(e.currentSlide));
-// authoring mode: the current slide's types, top right (slide-types.ts)
+// authoring mode: the current slide's types, framed in the icons bottom right (slide-types.ts)
 for (const ev of ["ready", "slidechanged"]) deck.on(ev, (e: any) => showSlideType(e.currentSlide));
 // the dev builds: an icon on the slides with speaker notes (notes-badge.ts)
 for (const ev of ["ready", "slidechanged"]) deck.on(ev, (e: any) => showNotesBadge(e.currentSlide));
@@ -283,7 +283,7 @@ function openPanel(content: React.ReactElement) {
 
 // a click on the authoring mode's icons: the slide types to show
 setDeckTypesClick(() => panelOpen || openPanel(<TypesDialog outline={outline} onTypes={applyShown} onClose={closePanel} />));
-// alt-click on the todo / to-check badge, top right: the work-state dialog
+// alt-click on the framed todo / to-check icon, bottom right: the work-state dialog
 setWorkClick((g) => panelOpen || editWork(g));
 
 // H: the authoring documentation, in the dev server (as in slide-app). A Reveal
