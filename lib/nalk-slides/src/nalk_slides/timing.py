@@ -18,8 +18,15 @@ adds up), each slide found again in the current sources (same file and
 heading line, else same file and title, nearest line; else the same id),
 and written into them as `#timing("<day>", "<duration>")` after the slide's
 heading: a slide keeps one per day it was given (one per year, typically).
-Applying again replaces the day's value (idempotent); the log is never
-changed. Slides that cannot be found are reported, never dropped.
+
+Once applied, a page load's records leave the log for `timings.applied.jsonl`
+(all of them, or none: a session with a slide that could not be placed, or
+still being recorded, stays). Only the days with records in the log are
+written; a day's value is computed from both files and replaces the one in
+the sources, so applying again changes nothing (idempotent), and a day
+recorded in several goes adds up. `--date` writes that day again even with
+nothing new. Slides that cannot be found are reported, and stay in the log
+unless `drop` (deleted slides: their time is lost).
 """
 
 from __future__ import annotations
@@ -35,11 +42,12 @@ from pathlib import Path
 from nalk_typst.calls import find_calls
 
 LOG_NAME = "timings.jsonl"
+ARCHIVE_NAME = "timings.applied.jsonl"  # the records already applied
 TICK = 15  # seconds between the viewer's ticks
 GAP = 60  # a longer silence ends the segment
 MIN_SEGMENT = 3  # shorter segments are paging through
 
-_HEADING = re.compile(r"^\s*=+\s")
+_HEADING = re.compile(r"^\s*=+(\s|$)")  # `===` alone: a continuation slide
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -48,14 +56,24 @@ def log_path(course) -> Path:
     return course.root / LOG_NAME
 
 
+def archive_path(course) -> Path:
+    return course.root / ARCHIVE_NAME
+
+
+def _line(r: dict) -> str:
+    return json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def session_key(r: dict) -> tuple:
+    return (r.get("deck"), r.get("session"))
+
+
 def append(path: Path, records: list[dict]) -> None:
     """Append `records` to the log, one JSON line each, in one write under
     an exclusive lock."""
     if not records:
         return
-    data = "".join(
-        json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in records
-    ).encode()
+    data = "".join(_line(r) for r in records).encode()
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
@@ -87,6 +105,51 @@ def read_log(path: Path) -> list[dict]:
         if isinstance(r, dict) and "t" in r and "ev" in r:
             out.append(r)
     return out
+
+
+def read_all(course) -> tuple[list[dict], list[dict]]:
+    """(applied records, pending records): the archive and the log, without
+    the log's records of sessions already in the archive (left there if
+    moving them was interrupted)."""
+    applied = read_log(archive_path(course))
+    done = {session_key(r) for r in applied}
+    pending = [r for r in read_log(log_path(course)) if session_key(r) not in done]
+    return applied, pending
+
+
+def move_to_archive(course, sessions: set[tuple]) -> None:
+    """Move the log's records of `sessions` ((deck, session)) to the
+    archive: appended there first, then removed from the log (under its
+    lock, so that what the servers append meanwhile is kept)."""
+    if not sessions:
+        return
+    path = log_path(course)
+    fd = os.open(path, os.O_RDWR)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            with os.fdopen(os.dup(fd), "rb") as f:
+                lines = f.read().decode("utf-8", "replace").splitlines(keepends=True)
+            moved, kept = [], []
+            for line in lines:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    r = None
+                if isinstance(r, dict) and session_key(r) in sessions:
+                    moved.append(r)
+                else:
+                    kept.append(line if line.endswith("\n") else line + "\n")
+            append(archive_path(course), moved)
+            data = "".join(kept).encode()
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.ftruncate(fd, 0)
+            os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 
 
 def now() -> str:
@@ -281,6 +344,8 @@ class DeckReport:
     skipped: list[dict] = field(default_factory=list)
     # day -> seconds on the title and section pages (no #timing for them)
     pages: dict[str, float] = field(default_factory=dict)
+    # the sessions with a slide not written: they stay in the log
+    unplaced: set = field(default_factory=set)
 
     def json(self) -> dict:
         return {"deck": self.deck, "written": self.written, "skipped": self.skipped}
@@ -301,9 +366,11 @@ def apply_deck(
     records: list[dict],
     date: str | None = None,
     dry_run: bool = False,
+    days: set[str] | None = None,
 ) -> DeckReport:
-    """Write the recorded times of `deck` (on day `date`, else every day)
-    into its sources, `outline` being its current outline."""
+    """Write the recorded times of `deck` (on day `date`, else every day;
+    only `days` if given) into its sources, `outline` being its current
+    outline."""
     report = DeckReport(deck)
     nodes = slide_nodes(outline)
     headings: dict[int, str] = {}
@@ -318,8 +385,11 @@ def apply_deck(
     found: dict[tuple[str, int], float] = {}
     node_of: dict[int, dict] = {}
     lost: dict[tuple[str, str], float] = {}
+    sessions_of: dict[tuple[str, int], set] = {}
     for s in segments(records):
         if s.deck != deck or (date and s.date != date):
+            continue
+        if days is not None and s.date not in days:
             continue
         if not s.rec.get("file"):  # a title or section page
             report.pages[s.date] = report.pages.get(s.date, 0) + s.seconds
@@ -328,7 +398,9 @@ def apply_deck(
         if n is None:
             k = (s.date, s.rec.get("title") or s.rec.get("id") or "?")
             lost[k] = lost.get(k, 0) + s.seconds
+            report.unplaced.add(session_key(s.rec))
             continue
+        sessions_of.setdefault((s.date, n["g"]), set()).add(session_key(s.rec))
         node_of[n["g"]] = n
         found[(s.date, n["g"])] = found.get((s.date, n["g"]), 0) + s.seconds
     for (day, title), secs in sorted(lost.items()):
@@ -365,6 +437,7 @@ def apply_deck(
                         "why": str(e),
                     }
                 )
+                report.unplaced |= sessions_of[(day, g)]
                 continue
         before = sources[file]
         r = set_timing(before, line, end, day, fmt_duration(secs))
@@ -372,6 +445,7 @@ def apply_deck(
             report.skipped.append(
                 {"date": day, "title": n.get("title"), "seconds": round(secs), "why": r}
             )
+            report.unplaced |= sessions_of[(day, g)]
             continue
         sources[file], _ = r
         report.written.append(
@@ -415,15 +489,40 @@ def valid_date(d: str | None) -> bool:
 
 
 # ------------------------------------------------------- the whole course
+def _active(recs: list[dict], at: datetime) -> bool:
+    """Whether a session is perhaps still being recorded."""
+    ts = [t for t in map(_time, recs) if t is not None]
+    return bool(ts) and (at - max(ts)).total_seconds() <= GAP
+
+
 def apply(
-    course, decks: list[str] | None = None, date: str | None = None, dry_run=False
+    course,
+    decks: list[str] | None = None,
+    date: str | None = None,
+    dry_run=False,
+    drop=False,
 ) -> list[DeckReport]:
     """Write the recorded times of `decks` (default: every deck in the log)
-    into the sources; each deck's outline is compiled (as `make outline`)."""
+    into the sources, for the days with records in the log (and `date`, if
+    given, even without), then move the sessions applied to the archive
+    (with `drop`, those with slides not written too: their time is lost);
+    each deck's outline is compiled (as `make outline`)."""
     from .outline import compile_outlines, schedule_decks
 
-    records = read_log(log_path(course))
-    in_log = sorted({r.get("deck") for r in records if r.get("deck")})
+    applied, pending = read_all(course)
+    records = applied + pending
+    todo: dict[str, set[str]] = {}  # deck -> days to write
+    for s in segments(pending):
+        if s.deck and (not date or s.date == date):
+            todo.setdefault(s.deck, set()).add(s.date)
+    if date:
+        for s in segments(applied):
+            if s.deck and s.date == date:
+                todo.setdefault(s.deck, set()).add(date)
+    by_session: dict[tuple, list[dict]] = {}
+    for r in pending:
+        by_session.setdefault(session_key(r), []).append(r)
+    in_log = sorted(set(todo) | {d for d, _ in by_session if d})
     wanted = [d for d in (decks or in_log) if d in in_log]
     if not wanted:
         return []
@@ -432,12 +531,41 @@ def apply(
     reports = []
     for deck, outline in compile_outlines(course, selected):
         reports.append(
-            apply_deck(course.root, deck["id"], outline, records, date, dry_run)
+            apply_deck(
+                course.root,
+                deck["id"],
+                outline,
+                records,
+                date,
+                dry_run,
+                todo.get(deck["id"], set()),
+            )
+        )
+    if not dry_run:
+        at = datetime.now().astimezone()
+        done_decks = {r.deck for r in reports}
+        unplaced = set() if drop else set().union(*(r.unplaced for r in reports))
+        move_to_archive(
+            course,
+            {
+                key
+                for key, recs in by_session.items()
+                if key[0] in done_decks
+                and key not in unplaced
+                and not _active(recs, at)
+                and (
+                    not date
+                    or all(s.date == date for s in segments(recs))
+                    and (_time(recs[0]) or at).date().isoformat() == date
+                )
+            },
         )
     return reports
 
 
-def report_lines(reports: list[DeckReport], dry_run: bool = False) -> list[str]:
+def report_lines(
+    reports: list[DeckReport], dry_run: bool = False, drop: bool = False
+) -> list[str]:
     out = []
     for r in reports:
         days: dict[str, list[dict]] = {}
@@ -453,8 +581,8 @@ def report_lines(reports: list[DeckReport], dry_run: bool = False) -> list[str]:
             out.append(f"{r.deck} {day}: {fmt_duration(secs)} on title / section pages")
         for s in r.skipped:
             out.append(
-                f"{r.deck} {s['date']}: NOT written: {s['title']!r}"
-                f" ({fmt_duration(s['seconds'])}): {s['why']}"
+                f"{r.deck} {s['date']}: {'dropped' if drop else 'NOT written'}:"
+                f" {s['title']!r} ({fmt_duration(s['seconds'])}): {s['why']}"
             )
         if not r.written and not r.skipped and not r.pages:
             out.append(f"{r.deck}: nothing recorded")

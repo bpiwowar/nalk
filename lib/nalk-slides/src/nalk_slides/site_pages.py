@@ -79,10 +79,10 @@ def deck_views(
     from the root); on a live page, `recorded`: the days slide times were
     recorded for the deck ([{date, time, written}], timing.py)."""
     from .site import entries, is_deck, setting
-    from .timing import fmt_duration, log_path, read_log, recorded_days, written_days
+    from .timing import fmt_duration, read_all, recorded_days, written_days
 
     site = as_site(site)
-    records = read_log(log_path(course)) if live else []
+    records = sum(read_all(course), []) if live else []
 
     rate = setting(sched, site, "timePerSlide")
     default_rate = rate if _number(rate) else 2

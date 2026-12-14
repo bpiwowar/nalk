@@ -157,7 +157,8 @@ Write and preview
   timings         the slide times recorded while presenting (ctrl-alt-T in a served
                   deck), per deck and day: timings.jsonl
   timing-apply    write them into the slides as #timing("<day>", "4m30s")
-                  (DECKS=… to select, DATE=YYYY-MM-DD one day, DRY=1 to only say)
+                  (DECKS=… to select, DATE=YYYY-MM-DD one day, DRY=1 to only say,
+                  DROP=1 to archive slides no longer found, their time lost)
 
 Build the decks
   html / build    the web decks, $(OUT)/<deck>/
@@ -276,7 +277,7 @@ timings:
 	@$(TS) timing show
 
 timing-apply: $(GEN)
-	@$(TS) timing apply $(DECKS) $(if $(DATE),--date=$(DATE)) $(if $(DRY),--dry-run)
+	@$(TS) timing apply $(DECKS) $(if $(DATE),--date=$(DATE)) $(if $(DRY),--dry-run) $(if $(DROP),--drop)
 
 duplicates:
 	@$(TS) outline --duplicates $(DECKS)

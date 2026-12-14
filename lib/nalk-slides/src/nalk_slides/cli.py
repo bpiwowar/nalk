@@ -410,6 +410,12 @@ def timing_apply(
     dry_run: Annotated[
         bool, typer.Option("--dry-run", "-n", help="say what, write nothing")
     ] = False,
+    drop: Annotated[
+        bool,
+        typer.Option(
+            "--drop", help="archive what cannot be written too (its time is lost)"
+        ),
+    ] = False,
 ) -> None:
     """Write the recorded times into the slides, as #timing("<day>", "4m30s")."""
     from .timing import apply, report_lines, valid_date
@@ -417,26 +423,28 @@ def timing_apply(
     if not valid_date(date):
         raise typer.BadParameter("--date: YYYY-MM-DD")
     ids = [course().resolve_deck(d).stem for d in decks] if decks else None
-    reports = apply(course(), ids, date, dry_run)
+    reports = apply(course(), ids, date, dry_run, drop)
     if not reports:
-        print("timings.jsonl: nothing recorded for these decks")
-    for line in report_lines(reports, dry_run):
+        print("timings.jsonl: nothing new recorded for these decks")
+    for line in report_lines(reports, dry_run, drop):
         print(line)
-    if any(r.skipped for r in reports):
+    if not drop and any(r.skipped for r in reports):
         raise typer.Exit(1)
 
 
 @timing_app.command("show")
 def timing_show() -> None:
-    """The days recorded per deck, and their total time."""
-    from .timing import fmt_duration, log_path, read_log, totals
+    """The days recorded per deck, their total time, and whether applied."""
+    from .timing import fmt_duration, log_path, read_all, totals
 
     c = course()
-    t = totals(read_log(log_path(c)))
+    applied, pending = read_all(c)
+    t, new = totals(applied + pending), totals(pending)
     if not t:
         print(f"{c.rel(log_path(c))}: nothing recorded")
     for (deck, day), secs in sorted(t.items()):
-        print(f"{deck:<16} {day}  {fmt_duration(secs)}")
+        state = "to apply" if (deck, day) in new else "applied"
+        print(f"{deck:<16} {day}  {fmt_duration(secs):>9}  {state}")
 
 
 @app.command("open-slide", context_settings=PASS, rich_help_panel=AUTHOR)

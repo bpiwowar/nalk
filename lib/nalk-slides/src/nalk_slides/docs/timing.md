@@ -29,14 +29,16 @@ The viewer sends the server what is on screen:
 The server appends each event to **`timings.jsonl`** in the course
 directory, with the time and what identifies the slide at that moment: its
 file, the line and text of its heading, its title and its id. The log is
-append-only and written under a lock, because each deck of `serve-course` has
-its own server process. Keep it out of git (gitignore it): what is kept
-is what `make timing-apply` writes into the slides.
+written under a lock, because each deck of `serve-course` has its own
+server process. Applying moves what it wrote to **`timings.applied.jsonl`**,
+so the log holds only what is still to apply. Keep both out of git
+(gitignore them): what is kept is what `make timing-apply` writes into the
+slides.
 
 ## Writing the times into the slides
 
 ```bash
-make timings                       # days recorded, per deck
+make timings                       # days recorded, per deck (applied or not)
 make timing-apply                  # write them all
 make timing-apply DECKS=lecture-2 DATE=2026-12-03 DRY=1   # one deck, one day, only say
 ```
@@ -62,8 +64,16 @@ written after the slide's heading:
 ```
 
 There is one call per day the lecture was given, sorted by date, so the
-years add up. Applying again replaces that day's value and changes nothing
-else. The log itself is never changed.
+years add up.
+
+Once written, a page load's records (a session) move from the log to
+`timings.applied.jsonl`. A session stays in the log if one of its slides
+could not be placed or it may still be recording (less than a minute old).
+Only the days with records left in the log are written. A day's value is
+computed from both files and replaces the one in the slides. So applying
+again changes nothing, and a lecture recorded in several goes adds up.
+`DATE=<day>` writes that day again even with nothing new, for instance
+after moving slides around.
 
 Each recorded slide is found again in the current sources, in this order:
 
@@ -72,8 +82,9 @@ Each recorded slide is found again in the current sources, in this order:
 3. the same id.
 
 Edits made since the lecture are fine as long as one of these still matches.
-A slide that cannot be found is reported (`NOT written`) and stays in the
-log. Apply soon after the lecture, before reworking the slides. Time spent
+A slide that cannot be found is reported (`NOT written`) and its session
+stays in the log. If it is gone for good (deleted), `make timing-apply
+DROP=1` archives the session anyway: its time is not written anywhere. Apply soon after the lecture, before reworking the slides. Time spent
 on title and section pages is reported but not written.
 
 `#timing(date, duration)` is metadata only: it never shows in the deck.
