@@ -267,6 +267,12 @@
     let x = utils.current-heading(level: level)
     if x == none { none } else { plain(x.body).trim() }
   }
+  // the Typst label of the heading starting the page (`=== Title <id>`):
+  // a stable address of the slide (#/<label>), whatever its title
+  let lab(level) = {
+    let x = utils.current-heading(level: level)
+    if x == none or not x.has("label") { none } else { str(x.label) }
+  }
   [#metadata((
       slide: utils.slide-counter.get().first(),
       page: here().page(),
@@ -275,6 +281,7 @@
       cont: if kind == "slide" { break-page() } else { none },
       h1: h(1),
       h2: if kind == "section" { none } else { h(2) },
+      label: if kind == "slide" { lab(3) } else if kind == "subsection" { lab(2) } else if kind == "section" { lab(1) } else { none },
       h3: if kind == "slide" {
         let t = _slide-title-parts()
         if t == none { h(3) } else {

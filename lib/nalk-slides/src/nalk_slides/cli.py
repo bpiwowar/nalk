@@ -461,6 +461,39 @@ def contact(
     print(f"{n} pages", file=sys.stderr)
 
 
+@app.command(rich_help_panel=AUTHOR)
+def label(
+    files: Annotated[
+        Optional[list[Path]],
+        typer.Argument(help="Typst files (default: every module, SRC/modules)"),
+    ] = None,
+    levels: Annotated[
+        str, typer.Option("--levels", help="heading levels labelled, e.g. 2,3")
+    ] = "3",
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="print the changes, write nothing")
+    ] = False,
+) -> None:
+    """Label the slides' headings that have none, `=== Title <module:slug>`:
+    a stable address (deck#/<label>) for links from elsewhere (quizzes)."""
+    from .labels import label_files
+
+    c = course()
+    targets = files or sorted(
+        p for p in (c.src / "modules").rglob("*.typ") if "figures" not in p.parts
+    )
+    lv = tuple(int(x) for x in levels.split(",") if x.strip())
+    changes = label_files(targets, lv, write=not dry_run)
+    for f, cs in changes.items():
+        for ch in cs:
+            print(f"{os.path.relpath(f)}:{ch.line}: {ch.new.strip()}")
+    n = sum(len(cs) for cs in changes.values())
+    print(
+        f"{n} heading(s) {'to label' if dry_run else 'labelled'} in {len(changes)} file(s)",
+        file=sys.stderr,
+    )
+
+
 @app.command("api-doc", rich_help_panel=AUTHOR)
 def api_doc(
     src: Annotated[

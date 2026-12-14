@@ -498,6 +498,7 @@ class DeckBuild:
         layout: dict = {}
         seen: dict[str, int] = {}
         sections = []
+        labels_seen: set[str] = set()
         for g, grp in enumerate(groups):
             ps = grp["pages"]
             page_divs = "\n      ".join(
@@ -543,11 +544,18 @@ class DeckBuild:
             notes = ""
             if g in speaker:
                 notes = f'\n      <aside class="notes">{speaker[g][1]}</aside>'
+            # the heading's label (`=== Title <label>`), a second address
+            # that survives a change of title (#/<label>): its first slide
+            label = grp.get("label")
+            anchor = ""
+            if label and label != ids[g] and label not in labels_seen:
+                labels_seen.add(label)
+                anchor = f'<i id="{html.escape(label, quote=True)}" hidden></i>'
             sections.append(
                 # the title's id on an empty element inside the section, not
                 # on it: Reveal writes numeric addresses (#/5/1), and still
                 # resolves a named one (#/marks) by that element
-                f'<section data-g="{g}"{t}>\n      <i id="{ids[g]}" hidden></i>'
+                f'<section data-g="{g}"{t}>\n      <i id="{ids[g]}" hidden></i>{anchor}'
                 f"\n      {page_divs}\n      "
                 + "\n      ".join(slots)
                 + notes

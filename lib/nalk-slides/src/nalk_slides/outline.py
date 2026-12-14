@@ -282,6 +282,7 @@ def deck_structure(  # noqa: C901
         ):
             if m["page"] not in last["pages"]:
                 last["pages"].append(m["page"])
+            last["label"] = last.get("label") or m.get("label")
         else:
             groups.append(
                 {
@@ -289,6 +290,8 @@ def deck_structure(  # noqa: C901
                     "kind": m["kind"],
                     "pages": [m["page"]],
                     "cont": cont,
+                    # the label of its heading (`=== Title <label>`), if any
+                    "label": m.get("label"),
                 }
             )
     g_of_page = {p: h for h, g in enumerate(groups) for p in g["pages"]}

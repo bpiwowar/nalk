@@ -28,6 +28,8 @@ META_RE = re.compile(r"#module-meta\((?:[^()]|\([^()]*\))*?\bid:\s*\"([^\"]+)\""
 HEADING_RE = re.compile(r"^(=+)\s+(.*?)\s*<([A-Za-z0-9_.:-]+)>\s*$", re.M)
 INCLUDE_RE = re.compile(r"#include\s+\"([^\"]+)\"")
 ANCHOR_RE = re.compile(r"^# %%.*?\banchor=\"([^\"]+)\"", re.M)
+HEADING_MD_RE = re.compile(r"^# #+\s+(.*)$", re.M)
+NAME_RE = re.compile(r"^#\s+practical_name:\s*(.+)$", re.M)
 REF_RE = re.compile(r"^(doi://\S+|isbn://\S+|arxiv://\S+|https?://\S+|<[^<>\s]+>.*)$")
 
 
@@ -43,8 +45,10 @@ class Module:
 @dataclass
 class Targets:
     modules: dict[str, Module] = field(default_factory=dict)
-    #: notebook id -> {anchor: cell header line}
+    #: notebook id -> {anchor: the cell's title}
     notebooks: dict[str, dict[str, str]] = field(default_factory=dict)
+    #: notebook id -> its title (practical_name)
+    notebook_titles: dict[str, str] = field(default_factory=dict)
     #: slide label -> module id
     labels: dict[str, str] = field(default_factory=dict)
     problems: list[Problem] = field(default_factory=list)
@@ -152,6 +156,11 @@ def scan_slides(src: Path, t: Targets) -> None:
                 )
 
 
+def _notebook_title(text: str, default: str) -> str:
+    m = NAME_RE.search(text)
+    return m.group(1).strip().strip("\"'") if m else default
+
+
 def scan_notebooks(src: Path, t: Targets) -> None:
     for f in sorted(src.glob("*.py")):
         text = f.read_text(encoding="utf-8", errors="replace")
@@ -159,8 +168,13 @@ def scan_notebooks(src: Path, t: Targets) -> None:
         for m in ANCHOR_RE.finditer(text):
             if m.group(1) in anchors:
                 t.problems.append(Problem(f.name, f"anchor {m.group(1)!r} twice"))
-            anchors[m.group(1)] = m.group(0)
+            # the cell's title: its first Markdown heading, else the anchor
+            h = HEADING_MD_RE.search(text, m.end(), m.end() + 2000)
+            nxt = text.find("\n# %%", m.end())
+            ok = h and (nxt < 0 or h.start() < nxt)
+            anchors[m.group(1)] = h.group(1).strip() if ok else m.group(1)
         t.notebooks[f.stem] = anchors
+        t.notebook_titles[f.stem] = _notebook_title(text, f.stem)
 
 
 def scan(slides: Path | None, practicals: Path | None) -> Targets:

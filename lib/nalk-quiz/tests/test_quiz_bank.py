@@ -97,6 +97,7 @@ def test_sources_resolve(tmp_path):
     nb = tmp_path / "pratical" / "sources"
     write(nb, "paint.py", '# %% [markdown] anchor="mixing"\n# ## Mixing\n')
     t = scan(src, nb)
+    assert t.notebooks["paint"] == {"mixing": "Mixing"}
     assert t.modules["colours"].decks == ["lecture-1"]
     assert t.labels["colours:sky"] == "colours"
     bank = load_bank(tmp_path / "quiz")
