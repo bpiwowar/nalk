@@ -112,6 +112,8 @@ something that names the course. Each site's build (`rsync-dev`,
 | `check-bundle`  | `uv` resolves the zip |
 
 All but `check-bundle` also take a single notebook: `make check:<name>`.
+`make check::<lecture>` runs `check` on the practicals of one lecture, by its id
+in the course file (`COURSE_YAML`): `make check::lecture-4`.
 
 ## 4. Deploy
 

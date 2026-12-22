@@ -597,6 +597,16 @@ CHECK_ENV = NOTEBOOK_PROFILE=$(CHECK_PROFILE) NOTEBOOK_OUTPUT=$(CHECK_OUTPUT) \
             $(NOTEBOOK_ENV)
 CHECK_LIMIT = $(if $(CHECK_TIMEOUT),perl -e 'alarm shift @ARGV; exec @ARGV or die' $(CHECK_TIMEOUT),)
 
+# `make check::<lecture>` runs the practicals of one lecture, by its id in
+# COURSE_YAML (e.g. check::lecture-4), those tagged `dev` too. It stands before
+# `check:%`, which matches it as well: make 3.81 takes the first match.
+check\:\:%:
+	@test -n "$(COURSE_YAML)" || { echo "check::<lecture> needs COURSE_YAML"; exit 1; }
+	@names=$$($(PYTHON) python -m nalk_notebooks.schedule --lecture $* $(COURSE_YAML)) || exit 1; \
+	if [ -z "$$names" ]; then echo "No practical in $*"; exit 0; fi; \
+	$(MAKE) $$(printf '$(RESOLVED_DIR)/%s.resolved ' $$names) \
+		&& echo "Done — see 'make show-tests'"
+
 # `make check:<name>` runs a single source.
 check\:%:
 	@$(MAKE) $(RESOLVED_DIR)/$*.resolved
@@ -1511,6 +1521,7 @@ Check the sources (run them as scripts, pass/fail)
                    matches the built notebooks.
                      CHECK_PROFILE / CHECK_OUTPUT / CHECK_TIMEOUT to adjust
   check:<name>     a single source (e.g. make check:$(firstword $(NAMES)))
+  check::<lecture> the practicals of one lecture (its id in COURSE_YAML)
   check-raw        every source as a plain script (imports the full $(SRC_ROOT)/):
                    faster and looser, for early debugging; misses inlining bugs
   check-raw:<name> raw run of a single source

@@ -82,11 +82,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group()
     for mode in MODES[1:]:
         group.add_argument(f"--{mode}", dest="mode", action="store_const", const=mode)
+    group.add_argument(
+        "--lecture", metavar="ID", help="the practicals of one lecture, by its id"
+    )
     parser.add_argument("--site", help="the site (default: main)")
     parser.add_argument("--today", help="the build's date, YYYY-MM-DD (default: today)")
     parser.add_argument("course", help="the course file (course.yaml)")
     args = parser.parse_args(argv)
     course = Course.load(args.course)
+    if args.lecture:
+        lectures = {lec.id: lec for lec in course.lectures if lec.id}
+        if args.lecture not in lectures:
+            parser.error(f"no lecture {args.lecture!r} (known: {', '.join(lectures)})")
+        print(" ".join(p.id for p in lectures[args.lecture].practicals))  # noqa: T201
+        return 0
     try:
         site = course.site(args.site, args.today)
     except SiteError as e:
