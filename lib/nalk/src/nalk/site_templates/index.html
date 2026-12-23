@@ -61,7 +61,8 @@
 </head>
 <body>
   <h1>{{ t.lectures }}
-  {%- if has_outline %} <button type="button" class="synopsis-toggle" data-expand="{{ t.expandAll }}" data-collapse="{{ t.collapseAll }}">{{ t.expandAll }}</button>{% endif %}</h1>
+  {%- if has_outline %} <button type="button" class="synopsis-toggle" data-expand="{{ t.expandAll }}" data-collapse="{{ t.collapseAll }}">{{ t.expandAll }}</button>{% endif %}
+  {%- if site.live and lectures | map(attribute="slides", default=[]) | sum(start=[]) | list %} <a href="/_deps" class="synopsis-toggle">{{ t.deps }}</a>{% endif %}</h1>
   <ul>
 {% for lec in lectures %}
 {% block lecture scoped %}

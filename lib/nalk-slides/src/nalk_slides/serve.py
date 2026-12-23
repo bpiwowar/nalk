@@ -12,6 +12,7 @@ and `built` (around each rebuild: the viewer's spinner), `errors`,
 - POST /option {overflow}: Touying's overflow check on or off (shift-O),
   then a full rebuild;
 - GET /goto?file=<path>&line=<n>: move the open decks to that slide;
+- GET /_deps: the graph of the course's dependencies (deps_page.py, shift-D);
 - GET /timing: answers, so the viewer knows it can record slide times
   (ctrl-alt-T); POST /timing {session, events: [{ev, g?, f?}]}: appended
   to the course's timings.jsonl (timing.py);
@@ -221,6 +222,23 @@ class DevServer:
         self.send({"type": "goto", "g": g})
         return web.Response(text=f"slide {g}\n")
 
+    async def deps(self, request: web.Request) -> web.Response:
+        """shift-D in the viewer: the graph of what the course's modules and
+        slides need (deps.py); only this deck's slides can be opened here."""
+        from .deps import build
+        from .deps_page import render
+        from .site import schedule
+
+        def page() -> str:
+            g = build(self.course, schedule(self.course))
+            slides = "slides" in request.query
+            return render(
+                g, slides, {self.deck.id: "./"}, self.deck.out.parent, "events"
+            )
+
+        text = await asyncio.to_thread(page)
+        return web.Response(text=text, content_type="text/html")
+
     async def static(self, request: web.Request) -> web.StreamResponse:
         rel = request.match_info.get("path", "")
         if rel == "" or rel.endswith("/"):
@@ -342,6 +360,7 @@ async def _serve(server: DevServer, port: int | None, socket: str | None) -> Non
     app.router.add_post("/work", server.work)
     app.router.add_post("/option", server.option)
     app.router.add_get("/goto", server.goto)
+    app.router.add_get("/_deps", server.deps)
     app.router.add_get("/timing", server.timing_probe)
     app.router.add_get("/zotero", server.zotero_get)
     app.router.add_post("/zotero", server.zotero_recheck)

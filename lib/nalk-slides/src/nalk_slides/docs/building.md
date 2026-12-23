@@ -15,6 +15,7 @@ section with an exported `HELP_PROJECT` define: a title line, then
 | `make check` | compile every deck; fail on errors, and when plain `typst compile` could not compile a deck from a clone (see [below](#without-nalk)); report the slides that overflow (`STRICT=1`: fail on them; `OVERFLOW=1`: Touying's check too, see [overflow](#overflow)) |
 | `make outline` | deck structure, slide counts, time vs the `target` of `course.yaml` |
 | `make outline-slides` | the same, with every slide and its `file:line` |
+| `make deps` | what modules and slides build on, against the course's order: unknown ids fail, a broken order warns (`STRICT=1`: fails); see [writing slides](authoring.md#what-builds-on-what) |
 | `make duplicates` | the files `#include`d more than once, by one deck or across decks, with where |
 | `make convert MODULE=<topic>` | port an MDX module (see [conversion](conversion.md)) |
 | `make migrate` | migrate the sources to the engine's API version (`DRY=1`: a diff only; see [upgrading](upgrading.md)) |

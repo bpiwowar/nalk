@@ -257,7 +257,10 @@ def check(
     out: Out = Path("out"),
     jobs: Annotated[int, typer.Option("--jobs", "-j")] = 0,
     strict: Annotated[
-        bool, typer.Option("--strict", help="Fail on overflowing slides too.")
+        bool,
+        typer.Option(
+            "--strict", help="Fail on overflowing slides and on `nalk deps` too."
+        ),
     ] = False,
     touying_overflow: Annotated[
         bool,
@@ -269,8 +272,10 @@ def check(
 ) -> None:
     """Compile every deck (`OUT/<deck>.pdf`); fail on errors, and when plain
     `typst compile` could not compile it from a clone (docs/building.md).
-    Overflowing slides (overflow.py) are reported; with `--strict`, they fail
-    the check too."""
+    Overflowing slides (overflow.py) are reported, and what the course's order
+    breaks (deps.py, whatever the decks given); with `--strict`, they fail the
+    check too."""
+    from . import deps
     from .engine import DeckCompiler
     from .outline import brief_errors
     from .overflow import MARKER_LABEL, marker_overflows, touying_overflows
@@ -307,9 +312,14 @@ def check(
             status = 1
     from .compat import api_problems
 
-    deps = sorted({p for comp in results for p in comp.dependencies})
-    for problem in api_problems(deps):
+    read = sorted({p for comp in results for p in comp.dependencies})
+    for problem in api_problems(read):
         print(f"error: {problem}")
+        status = 1
+    from .site import schedule
+
+    graph = deps.build(c, schedule(c))
+    if deps.report(graph, strict):
         status = 1
     overflowing = 0
     for f, comp in zip(files, results):
@@ -330,6 +340,10 @@ def check(
             for msg in found.values():
                 print(f"warning: {c.rel(f)}: {msg}")
             overflowing += len(found)
+            declared = comp.labels(["module-meta", "needs", "see"])
+            for msg in deps.missed(graph, declared, c.rel(f)):
+                print(f"warning: {msg}")
+                status = 1 if strict else status
     took = time.perf_counter() - t0
     if overflowing and strict:
         status = 1
@@ -467,6 +481,30 @@ def contact(
     c = course()
     n = contact_sheets(c, c.resolve_deck(deck), outdir, per)
     print(f"{n} pages", file=sys.stderr)
+
+
+@app.command(rich_help_panel=AUTHOR)
+def deps(
+    strict: Annotated[
+        bool, typer.Option("--strict", help="fail on warnings too")
+    ] = False,
+    json_: Annotated[
+        bool, typer.Option("--json", help="the modules, slides and dependencies")
+    ] = False,
+) -> None:
+    """Check that what a module or a slide needs (`prereqs:`, `#needs`) comes
+    before it in the course, and the lectures' numbers of `#see`."""
+    import json
+
+    from .deps import build, report
+    from .site import schedule
+
+    c = course()
+    g = build(c, schedule(c))
+    if json_:
+        print(json.dumps(g.to_dict(), indent=2, ensure_ascii=False))
+        return
+    raise typer.Exit(1 if report(g, strict) else 0)
 
 
 @app.command(rich_help_panel=AUTHOR)

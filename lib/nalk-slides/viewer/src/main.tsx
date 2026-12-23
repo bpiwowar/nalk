@@ -343,6 +343,12 @@ window.addEventListener("keydown", (e) => {
       body: JSON.stringify({ overflow: on }),
     }).catch((err) => console.error(err));
     flash(t(on ? "overflow.touying.on" : "overflow.touying.off"));
+  } else if (e.key === "D" && e.shiftKey && document.body.dataset.dev === "true") {
+    // shift-D (dev server): what the course's modules and slides need, a page
+    // of its own (deps_page.py). D alone is the chalkboard's (download the
+    // drawings), which leaves shift-modified keys alone
+    e.preventDefault();
+    window.open("_deps", "nalk-deps");
   } else if (e.key === "M" && e.shiftKey && document.body.dataset.dev === "true") {
     // shift-M (dev server): move an annotation's label, written back into the
     // source (AnnotEditor.tsx, POST annot in serve.py)

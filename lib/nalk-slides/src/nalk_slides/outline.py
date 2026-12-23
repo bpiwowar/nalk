@@ -26,7 +26,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from nalk_typst.calls import find_nodes
+from nalk_typst.calls import find_calls, find_nodes
 
 from .paths import Course
 
@@ -66,10 +66,15 @@ def scan(
     chain: list | None = None,
     out: list | None = None,
     deferred: list | None = None,
+    calls: tuple[str, ...] = (),
 ) -> list[dict]:
     """Headings of `file` and of what it includes, in document order; the
     headings inside `#details[…]` come last (in the deck, they are in the "in
-    detail" appendix), each group behind a `details: True` entry."""
+    detail" appendix), each group behind a `details: True` entry.
+
+    With `calls` (function names), also, at `level` -1: these calls
+    (`call`: a nalk_typst.calls.Call) and where each file starts (`enter`:
+    True) (deps.py)."""
     chain = chain or []
     out = [] if out is None else out
     top = deferred is None
@@ -85,7 +90,19 @@ def scan(
     def sink():
         return open_groups[-1][1] if open_groups else out
 
-    for n in find_nodes(src, ["title-slide", "details"]):
+    found = {c.start: c for c in find_calls(src, calls)} if calls else {}
+    if calls:
+        out.append(
+            {
+                "level": -1,
+                "text": "",
+                "enter": True,
+                "file": Path(file),
+                "line": 1,
+                "chain": chain,
+            }
+        )
+    for n in find_nodes(src, ["title-slide", "details", *calls]):
         while open_groups and n.start >= open_groups[-1][0]:
             open_groups.pop()
         here = {"file": Path(file), "line": n.line}
@@ -93,10 +110,29 @@ def scan(
             group = [{"level": 2, "text": "", "details": True, **here, "chain": chain}]
             deferred.append(group)
             open_groups.append((n.end, group))
+        elif n.kind == "call" and n.name in calls:
+            sink().append(
+                {
+                    "level": -1,
+                    "text": "",
+                    "call": found[n.start],
+                    **here,
+                    "chain": chain,
+                }
+            )
         elif n.kind == "call":  # title-slide
             sink().append({"level": 0, "text": "", **here, "chain": chain})
         elif n.kind == "heading":
-            sink().append({"level": n.level, "text": n.text, **here, "chain": chain})
+            sink().append(
+                {
+                    "level": n.level,
+                    "text": n.text,
+                    "plain": n.plain,
+                    "label": n.label,
+                    **here,
+                    "chain": chain,
+                }
+            )
         elif n.path is not None:  # an include
             scan(
                 course,
@@ -104,6 +140,7 @@ def scan(
                 [here, *chain],
                 sink(),
                 deferred,
+                calls,
             )
     if top:
         for g in deferred:

@@ -194,10 +194,41 @@ Figures and captions take the names too: see [figures](figures.md#a-figure-in-st
 
 - `#module-meta(id:, title:, minutes:, prereqs:, practicals:, sources:)`:
   `minutes` is what `make outline` adds up against the `target` of
-  `course.yaml`.
+  `course.yaml`; `prereqs`, the modules this one builds on (below).
 - `#synopsis[…]`: what a section covers, for the outline and the index.
 - `#slide-type("optional")`, `#todo("…")`, `#to-check("…")`: see
   [slide types](slide-types.md).
+
+### What builds on what
+
+Moving a module or a slide must not put it before what it uses. Say what that
+is, with a module's `id` or a slide's label (`=== Title <module:name>`; `nalk
+label` adds the missing ones):
+
+```typst
+#module-meta(id: "ranking", prereqs: ("weights",)) // the whole module
+
+=== A better score
+#needs("weights:idf") // this slide only: a slide, or a module
+As #see("weights", lecture: 1) showed, … #see("tuning:grid")[more on this later].
+```
+
+- `prereqs:` and `#needs(…)`: introduced **before**, and used here. Prefer
+  `#needs` when only a slide depends on it; a topic close to this one is not a
+  dependency.
+- `#see(id, lecture: 2)` shows "lecture 2" (`capital: true`: "Lecture 2"),
+  `#see(id)[…]` its body: a reference, before or after.
+
+Ids are literal strings: they are read in the sources by Typst's parser.
+`make deps` (`nalk deps`, also part of `make check`) checks them against the
+order of `course.yaml`, then of the decks. An unknown id is an error. The rest
+only warns (`STRICT=1`: fails): a dependency introduced later, in no lecture,
+or missing from a site; a cycle between modules; a wrong lecture number. A
+note says when a slide needs an optional one. `nalk deps --json` gives
+everything.
+
+The dev servers draw the graph, at `/_deps`: **shift-D** in a deck, or the link
+on the course's index. A column per lecture; the broken dependencies are red.
 
 ## Web or print only
 

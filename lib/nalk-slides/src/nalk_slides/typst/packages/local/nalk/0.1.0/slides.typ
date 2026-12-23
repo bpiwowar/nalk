@@ -8,6 +8,7 @@
 //   === Slide title       one slide (`#pause`, `#only`… for steps)
 //   #synopsis[…]          metadata for the outline, never rendered
 //   #module-meta(…)       module metadata (title, minutes, prereqs…)
+//   #needs(…) #see(…)     what the slide builds on, references (nalk deps)
 #import "@preview/touying:0.8.0": *
 #import "@preview/cetz:0.5.3"
 #import "figures.typ": *
@@ -316,6 +317,9 @@
   ))<web-fonts>]
 
 // ---------------------------------------------------------------- metadata
+/// The module: its `id` (what labels, quizzes and dependencies name it by),
+/// and the ids of what must come before it, `prereqs` (an array: a module's
+/// id or a slide's label; checked by `nalk deps`).
 #let module-meta(id: none, title: none, minutes: none, prereqs: (), practicals: (), sources: ()) = [#metadata((
     id: id,
     title: title,
@@ -324,6 +328,33 @@
     practicals: practicals,
     sources: sources,
   ))<module-meta>]
+
+/// What this slide uses that must have been introduced before: module ids or
+/// slide labels (`#needs("icl", "agents:react")`), right after its heading;
+/// never shown. `nalk deps` (and `nalk check`) warns when one comes later in
+/// the course. Literal strings: they are read in the source.
+#let needs(..ids) = [#metadata((needs: ids.pos()))<needs>]
+
+/// A reference to another place of the course, before or after this one: `id`
+/// is a module's id or a slide's label. Shows the lecture's number,
+/// `#see("rl-training", lecture: 2)` "lecture 2" (`capital: true`:
+/// "Lecture 2"), or its body, `#see("agents:react")[the ReAct slide]`.
+/// `nalk deps` checks that the place exists and that the number is its
+/// lecture's (the first is 1): plain typst cannot know it.
+#let see(id, lecture: none, capital: false, ..body) = {
+  assert(
+    (lecture == none) != (body.pos().len() == 0),
+    message: "see: either `lecture:` or a body",
+  )
+  [#metadata((see: id, lecture: lecture))<see>]
+  if lecture == none { body.pos().first() } else {
+    context {
+      let word = if text.lang == "fr" { "cours" } else { "lecture" }
+      if capital { word = upper(word.first()) + word.slice(1) }
+      [#word~#lecture]
+    }
+  }
+}
 
 /// What a section covers (index page, `make outline`); never shown in the deck.
 /// `text` is the plain-text version (outline); `body` keeps the markup.

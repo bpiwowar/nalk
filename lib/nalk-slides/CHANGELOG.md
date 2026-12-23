@@ -10,6 +10,12 @@ to in `.slide-app-version` (missing = 1); `make migrate` brings it up to date
 
 ### Added
 
+- What builds on what: `#module-meta(prereqs:)` is now checked, with
+  `#needs(…)` (what a slide uses) and `#see(…)` (a reference, with its
+  lecture's number). `make deps` / `nalk deps`, also run by `nalk check`:
+  unknown ids are errors, a broken order warns. The dev servers draw the
+  graph (`/_deps`, **shift-D**). See docs/authoring.md.
+- `nalk label` finds the headings and labels with Typst's parser.
 - `#sourced(..sources, fact)`: a fact with its source(s), a publication (as
   `#reference`) or a web page (as `#source`). On the web, hovering a
   reference line or an entry of the ⓒ list outlines the facts it backs,

@@ -70,6 +70,7 @@ STRINGS = {
         "optional": "optional",
         "outline": "Outline",
         "expandAll": "Show the full synopsis",
+        "deps": "Dependencies",
         "collapseAll": "Hide the synopsis",
     },
     "fr": {
@@ -79,6 +80,7 @@ STRINGS = {
         "optional": "optionnel",
         "outline": "Plan",
         "expandAll": "Afficher le synopsis complet",
+        "deps": "Dépendances",
         "collapseAll": "Masquer le synopsis",
     },
 }

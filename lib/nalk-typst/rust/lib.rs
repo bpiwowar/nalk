@@ -408,5 +408,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(font_faces, m)?)?;
     m.add_function(wrap_pyfunction!(calls::find_calls, m)?)?;
     m.add_function(wrap_pyfunction!(calls::find_nodes, m)?)?;
+    m.add_function(wrap_pyfunction!(calls::find_labels, m)?)?;
     Ok(())
 }

@@ -11,6 +11,7 @@
 | **shift-E** | the `#include` chain down to the slide (dev server) |
 | **shift-M** | move an annotation's label, written into the source (dev server, see [annotations](annotations.md)) |
 | **shift-O** | Touying's overflow check on or off (dev server; costly, also sees a content too wide; see [overflow](building.md#overflow)) |
+| **shift-D** | the graph of what builds on what in the course, the broken dependencies in red (dev server, see [writing slides](authoring.md#what-builds-on-what)) |
 | **O** | the slides that overflow (Touying's warnings), to go to or edit; **Esc** still shows the overview |
 | **W** | the slides marked work in progress (`#todo` 🚧) or to check (`#to-check` 👀), to go to, edit, or change (**S**) |
 | **shift-W** | change the slide's work state (work in progress, to check, done) and its note, written into the source (dev server); a click on the note, or an alt-click on the framed 🚧 / 👀 icon (bottom right), does the same |

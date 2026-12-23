@@ -13,16 +13,12 @@ changed, even when the title is.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from nalk_typst.calls import find_calls, find_nodes
+from nalk_typst.calls import find_calls, find_labels, find_nodes
 
 from .outline import slug
-
-HEADING_RE = re.compile(r"^(=+)[ \t]+(\S.*?)[ \t]*$")
-LABEL_RE = re.compile(r"<[A-Za-z0-9_.:-]+>$")
 
 
 def module_id(text: str, path: Path) -> str:
@@ -30,14 +26,6 @@ def module_id(text: str, path: Path) -> str:
         if (a := c.named("id")) and a.string:
             return a.string
     return path.stem
-
-
-def plain_title(title: str) -> str:
-    """The text of a heading's markup, roughly (for its slug)."""
-    t = re.sub(r"#[A-Za-z][\w.-]*(?:\([^()]*\))?\[([^\]]*)\]", r"\1", title)
-    t = re.sub(r"\$([^$]*)\$", r"\1", t)
-    t = re.sub(r"#[A-Za-z][\w.-]*(?:\([^()]*\))?", "", t)
-    return re.sub(r"[*_`\\]", "", t)
 
 
 @dataclass
@@ -51,31 +39,27 @@ def add_labels(
     text: str, mid: str, levels: tuple[int, ...] = (3,)
 ) -> tuple[str, list[Change]]:
     """`text` with a label on each heading of `levels` that has none."""
-    lines = text.split("\n")
-    taken = set(re.findall(r"<([A-Za-z0-9_.:-]+)>", text))
-    changes = []
-    # the headings at the start of a line (Typst's parser: not in raw
-    # blocks, comments or strings)
-    starts = [0] + [i + 1 for i, c in enumerate(text) if c == "\n"]
-    heading_lines = {
-        n.line - 1
-        for n in find_nodes(text)
-        if n.kind == "heading" and n.start == starts[n.line - 1]
-    }
-    for i, line in enumerate(lines):
-        if i not in heading_lines:
+    taken = set(find_labels(text))
+    changes: list[Change] = []
+    out, done = [], 0
+    for n in find_nodes(text):
+        # the headings at the start of a line that open a slide: a `===` alone
+        # continues the previous one
+        if n.kind != "heading" or n.level not in levels or n.label or not n.text:
             continue
-        m = HEADING_RE.match(line)
-        if not m or len(m.group(1)) not in levels or LABEL_RE.search(m.group(2)):
+        start = text.rfind("\n", 0, n.start) + 1
+        if start != n.start:
             continue
-        name = slug(plain_title(m.group(2))) or "slide"
+        name = slug(n.plain) or "slide"
         label, k = f"{mid}:{name}", 2
         while label in taken:
             label, k = f"{mid}:{name}-{k}", k + 1
         taken.add(label)
-        lines[i] = f"{line.rstrip()} <{label}>"
-        changes.append(Change(i + 1, line, lines[i]))
-    return "\n".join(lines), changes
+        heading = text[n.start : n.end].rstrip()
+        out += [text[done : n.start], new := f"{heading} <{label}>"]
+        done = n.start + len(heading)
+        changes.append(Change(n.line, heading, new))
+    return "".join(out) + text[done:], changes
 
 
 def label_files(

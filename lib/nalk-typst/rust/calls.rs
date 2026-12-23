@@ -45,6 +45,38 @@ fn value_of(node: &LinkedNode) -> Option<String> {
     }
 }
 
+/// The Python value of a literal: a string, a label (its name), an integer,
+/// or an array of them (a list), parentheses aside. None when `node` is not
+/// one: what it evaluates to is then only known once compiled.
+fn literal(py: Python<'_>, node: &LinkedNode) -> PyResult<Option<PyObject>> {
+    Ok(match node.cast::<ast::Expr>() {
+        Some(ast::Expr::Str(s)) => Some(s.get().to_string().into_pyobject(py)?.into()),
+        Some(ast::Expr::Label(l)) => Some(l.get().to_string().into_pyobject(py)?.into()),
+        Some(ast::Expr::Int(i)) => Some(i.get().into_pyobject(py)?.into()),
+        Some(ast::Expr::Parenthesized(_)) => {
+            match node.children().find(|c| c.cast::<ast::Expr>().is_some()) {
+                Some(c) => literal(py, &c)?,
+                None => None,
+            }
+        }
+        Some(ast::Expr::Array(_)) => {
+            let items = PyList::empty(py);
+            for c in node.children() {
+                if c.cast::<ast::Expr>().is_some() {
+                    match literal(py, &c)? {
+                        Some(v) => items.append(v)?,
+                        None => return Ok(None),
+                    }
+                } else if c.kind() == SyntaxKind::Spread {
+                    return Ok(None);
+                }
+            }
+            Some(items.into_any().unbind())
+        }
+        _ => None,
+    })
+}
+
 fn arg<'py>(
     py: Python<'py>,
     chars: &Chars,
@@ -72,12 +104,14 @@ fn arg<'py>(
         Some(v) => {
             d.set_item("kind", v.kind().name())?;
             d.set_item("value", value_of(&v))?;
+            d.set_item("literal", literal(py, &v)?)?;
             d.set_item("value_start", chars.of(v.range().start))?;
             d.set_item("value_end", chars.of(v.range().end))?;
         }
         None => {
             d.set_item("kind", node.kind().name())?;
             d.set_item("value", None::<String>)?;
+            d.set_item("literal", None::<String>)?;
         }
     }
     Ok(Some(d))
@@ -132,6 +166,7 @@ fn walk<'py>(
 /// parentheses, None for `f[…]`), `args` each `{name (a named argument),
 /// kind (Typst's syntax kind of the value: "string", "label", "content
 /// block"...), value (of a string, unescaped, or a label, without <>),
+/// literal (of a string, a label, an integer or an array of them, else None),
 /// start, end (the argument), value_start, value_end}`. Offsets are
 /// character indexes into `text`.
 #[pyfunction]
@@ -145,6 +180,64 @@ pub fn find_calls<'py>(
     let out = PyList::empty(py);
     walk(py, &chars, LinkedNode::new(&root), &names, &out)?;
     Ok(out)
+}
+
+/// The text of some markup, without its markup: what is in `#f(…)[here]` is
+/// kept, a call's arguments are not; an equation is its source.
+fn plain(node: &LinkedNode, out: &mut String) {
+    match node.kind() {
+        SyntaxKind::Text | SyntaxKind::SmartQuote | SyntaxKind::Shorthand | SyntaxKind::Link => {
+            out.push_str(node.leaf_text())
+        }
+        SyntaxKind::Space | SyntaxKind::Parbreak | SyntaxKind::Linebreak => out.push(' '),
+        SyntaxKind::Escape => {
+            if let Some(e) = node.cast::<ast::Escape>() {
+                out.push(e.get());
+            }
+        }
+        SyntaxKind::Raw => {
+            for c in node.children() {
+                match c.kind() {
+                    SyntaxKind::Text => out.push_str(c.leaf_text()),
+                    SyntaxKind::RawTrimmed => out.push(' '),
+                    _ => {}
+                }
+            }
+        }
+        SyntaxKind::Equation => out.push_str(node.full_text().trim_matches('$')),
+        SyntaxKind::Markup
+        | SyntaxKind::Strong
+        | SyntaxKind::Emph
+        | SyntaxKind::ContentBlock
+        | SyntaxKind::FuncCall
+        | SyntaxKind::Args => {
+            for c in node.children() {
+                // (…) arguments: only the trailing content blocks count
+                if node.kind() != SyntaxKind::Args || c.kind() == SyntaxKind::ContentBlock {
+                    plain(&c, out);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn walk_labels(node: LinkedNode, out: &mut Vec<String>) {
+    if let Some(l) = node.cast::<ast::Label>() {
+        out.push(l.get().to_string());
+    }
+    for c in node.children() {
+        walk_labels(c, out);
+    }
+}
+
+/// Every label written in a Typst file (`<label>`, without the <>), in source
+/// order; not those in comments or raw blocks.
+#[pyfunction]
+pub fn find_labels(text: &str) -> Vec<String> {
+    let mut out = vec![];
+    walk_labels(LinkedNode::new(&parse(text)), &mut out);
+    out
 }
 
 fn walk_nodes<'py>(
@@ -167,10 +260,14 @@ fn walk_nodes<'py>(
         d.set_item("level", h.depth().get())?;
         match node.children().find(|c| c.kind() == SyntaxKind::Markup) {
             Some(b) => {
+                let mut text = String::new();
+                plain(&b, &mut text);
+                d.set_item("plain", text.trim())?;
                 d.set_item("body_start", chars.of(b.range().start))?;
                 d.set_item("body_end", chars.of(b.range().end))?;
             }
             None => {
+                d.set_item("plain", "")?;
                 d.set_item("body_start", chars.of(r.end))?;
                 d.set_item("body_end", chars.of(r.end))?;
             }
@@ -214,7 +311,7 @@ fn walk_nodes<'py>(
 
 /// The structure of a Typst file (markup), in source order: its headings
 /// (`{kind: "heading", level, label (None: none), start, end, body_start,
-/// body_end}`), its
+/// body_end, plain (its text without markup)}`), its
 /// `#include`s (`{kind: "include", path (None when not a string), start,
 /// end}`) and the calls to the functions `names` (`{kind: "call", name,
 /// start, end}`). Offsets are character indexes into `text`; what is in

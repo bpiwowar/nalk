@@ -132,7 +132,7 @@ GEN      := lib/refs-links.json
 # needs `typst compile --package-path $(TYPST_PACKAGES) ...`
 TYPST_PACKAGES := $(TYPST_APP)/packages
 
-.PHONY: migrate-bib ALWAYS help update-makefile check-makefile unused-media optimize-images compute-svg-bb install-vscode open-slide images check-images setup outline outline-slides duplicates timings timing-apply serve html build snapshots pdf handout check format convert space live-test clean migrate check-version
+.PHONY: migrate-bib ALWAYS help update-makefile check-makefile unused-media optimize-images compute-svg-bb install-vscode open-slide images check-images setup outline outline-slides duplicates deps timings timing-apply serve html build snapshots pdf handout check format convert space live-test clean migrate check-version
 
 # `make help`: the text below, in sections. A line at column 0 is a section
 # title, "  <target>  <description>" an entry, a deeper line its continuation.
@@ -154,6 +154,9 @@ Write and preview
   outline         deck structure, slide counts and time vs the schedule's target
   outline-slides  the same, with every slide and its file:line
   duplicates      the files #included more than once (by one deck or several)
+  deps            what a module or slide needs (prereqs:, #needs) and the course
+                  gives later, or not at all (STRICT=1: fail on it); the graph:
+                  serve-course's /_deps, shift-D in a served deck
   timings         the slide times recorded while presenting (ctrl-alt-T in a served
                   deck), per deck and day: timings.jsonl
   timing-apply    write them into the slides as #timing("<day>", "4m30s")
@@ -170,7 +173,8 @@ Build the decks
 
 Check
   check           compile every deck, fail on errors; report overflowing
-                  slides (STRICT=1: fail on them; OVERFLOW=1: Touying's check)
+                  slides and `deps` (STRICT=1: fail on them; OVERFLOW=1:
+                  Touying's check)
   live-test       browser checks of the viewer (nalk-slides[browser], pytest)
 
 Images and media
@@ -281,6 +285,10 @@ timing-apply: $(GEN)
 
 duplicates:
 	@$(TS) outline --duplicates $(DECKS)
+
+# the order of the whole course (whatever DECKS): read in the sources, quick
+deps:
+	@$(TS) deps $(if $(filter 1 yes true,$(STRICT)),--strict)
 
 serve: $(GEN) images check-version
 	$(TS) serve $(call deck-file,$(DECK)) --out=$(OUT) $(if $(SOCKET),--socket=$(SOCKET),--port=$(PORT))

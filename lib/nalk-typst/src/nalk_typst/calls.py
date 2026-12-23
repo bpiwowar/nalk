@@ -12,6 +12,7 @@ import bisect
 from dataclasses import dataclass, field
 
 from ._native import find_calls as _find_calls
+from ._native import find_labels as _find_labels
 from ._native import find_nodes as _find_nodes
 
 
@@ -24,6 +25,9 @@ class Arg:
     value: str | None  # a string (unescaped) or a label (without <>)
     value_start: int  # the value alone
     value_end: int
+    # a string, a label, an integer or an array (list) of them, as Python
+    # values; None when it is computed: known only once compiled
+    literal: str | int | list | None = None
 
     def text(self, src: str) -> str:
         """The value as written."""
@@ -81,6 +85,7 @@ def find_calls(src: str, names: list[str] | tuple[str, ...]) -> list[Call]:
                 a["value"],
                 a.get("value_start", a["start"]),
                 a.get("value_end", a["end"]),
+                a.get("literal"),
             )
             for a in c["args"]
         ]
@@ -100,6 +105,7 @@ class Node:
     level: int = 0  # a heading's
     text: str = ""  # a heading's body, as written (stripped)
     label: str | None = None  # a heading's (without <>)
+    plain: str = ""  # a heading's text, without its markup
     path: str | None = None  # an include's (None: not a string)
     name: str | None = None  # a call's function
 
@@ -120,8 +126,15 @@ def find_nodes(src: str, names: list[str] | tuple[str, ...] = ()) -> list[Node]:
                 level=n.get("level", 0),
                 text=text,
                 label=n.get("label"),
+                plain=n.get("plain", ""),
                 path=n.get("path"),
                 name=n.get("name"),
             )
         )
     return out
+
+
+def find_labels(src: str) -> list[str]:
+    """Every label written in a source (without the <>), in source order (not
+    those in comments or raw blocks)."""
+    return list(_find_labels(src))

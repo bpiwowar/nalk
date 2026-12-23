@@ -8,8 +8,8 @@ when a source, a template, a data file or a file a kind's entries come from
 (say a practical's source) changed (outlines recomputed, the open pages
 reloaded via /_events); each deck on /[<decks>/]<id>/, served by its own
 dev server (`nalk serve --socket=<out>/<id>.sock`), started on its
-first request and proxied; other files from the static directories, in
-order.
+first request and proxied; the graph of the course's dependencies on /_deps
+(deps_page.py); other files from the static directories, in order.
 
 A deck server this server started is stopped once no request to its deck has
 been open for `idle` seconds (0: never), to free its memory: an open deck
@@ -307,6 +307,8 @@ class CourseServer:
             return await self.events(request)
         if path == "_timing/apply" and request.method == "POST":
             return await self.timing_apply(request)
+        if path == "_deps":
+            return await self.deps(request)
         pages = await self.pages()
         page = path + "index.html" if not path or path.endswith("/") else path
         if page in pages:
@@ -320,6 +322,8 @@ class CourseServer:
         if deck and deck in self.ids():
             if inner == deck:
                 raise web.HTTPMovedPermanently(f"/{prefix}{deck}/")
+            if inner == f"{deck}/_deps":  # shift-D in a deck: all decks are here
+                raise web.HTTPFound("/_deps")
             self.enter(deck)
             try:
                 return await self.serve_deck(request, deck, prefix)
@@ -333,6 +337,23 @@ class CourseServer:
                 if f.is_relative_to(d) and f.is_file():
                     return web.FileResponse(f)
         return web.Response(status=404, text="not found\n")
+
+    async def deps(self, request: web.Request) -> web.Response:
+        """The graph of what the modules and slides need (deps.py), read in
+        the sources each time."""
+        from .deps import build
+        from .deps_page import render
+
+        prefix = f"/{self.decks}/" if self.decks else "/"
+        decks = {i: f"{prefix}{i}/" for i in self.ids()}
+
+        def page() -> str:
+            g = build(self.course, schedule(self.course))
+            slides = "slides" in request.query
+            return render(g, slides, decks, self.sockets, "/_events")
+
+        text = await asyncio.to_thread(page)
+        return web.Response(text=text, content_type="text/html")
 
     async def timing_apply(self, request: web.Request) -> web.Response:
         """The index's "write timings": a deck's recorded slide times into
