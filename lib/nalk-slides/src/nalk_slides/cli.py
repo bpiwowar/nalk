@@ -128,6 +128,28 @@ def sync(
         raise typer.Exit(1)
 
 
+@app.command("fix-refs", rich_help_panel=AUTHOR)
+def fix_refs(
+    bib: Annotated[Path, typer.Argument(help="the course's bibliography")],
+    src: Annotated[Path, typer.Option(help="the sources, scanned for #reference")],
+    dry: Annotated[
+        bool, typer.Option("--dry-run", help="only say what is wrong, and the fix")
+    ] = False,
+) -> None:
+    """The references cited that `sync` could not complete, one by one: replace
+    an old entry of the .bib, or update the item in the local Zotero (a
+    preprint into the published version cited). Asks before each change."""
+    from nalk_typst import sync as s
+
+    from .fix_refs import run
+
+    before = bib.read_text()
+    run(bib, src, dry)
+    if bib.read_text() != before:
+        # the links of #reference (lib/refs-links.json)
+        raise typer.Exit(s.main(str(bib), use_zotero=True))
+
+
 @app.command(rich_help_panel=SETUP)
 def fonts() -> None:
     """Where the engine's fonts are (passed to every compilation)."""

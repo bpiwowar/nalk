@@ -74,10 +74,30 @@ reference you just cited is fetched from Zotero and the slide shows it at the
 next rebuild. One not in Zotero is reported once per server run; add it to
 Zotero and restart the server (or run `make`) to fetch it.
 
-A paper whose key (Zotero's) is already taken by another entry is not added:
-cite that entry, or fix the key in Zotero. Zotero 7 must let other apps talk
+A paper whose key (Zotero's) is already in the .bib is not added, and an
+entry is never updated: see the next section. Zotero 7 must let other apps talk
 to it: Settings → Advanced → "Allow other applications on this computer to
 communicate with Zotero".
+
+### References that stay unresolved: `make fix-refs`
+
+`make fix-refs` (`nalk fix-refs --src=<SRC> <BIB>`; `DRY=1` / `--dry-run`:
+only say) takes the references still missing from the .bib one by one, says
+what is wrong, shows what would change, and does it once you accept:
+
+- **the .bib has an older entry of the work** (the item was corrected in
+  Zotero since, e.g. from the preprint to the published version): the entry
+  is replaced by Zotero's. Not while the sources cite it by a key that would
+  go: the places are listed;
+- **Zotero has the title under another identifier** (the preprint, when the
+  slide cites the published version): the item is updated from what doi.org
+  says of the DOI cited (type, venue, date, pages, DOI, link), then its entry
+  replaced. Its title, authors, tags, collections and files are kept, its
+  arXiv id goes to *Extra*. This needs Zotero 10, which asks you to allow
+  it: "Allow" is for one change, "Always Allow" for all those of the run
+  (nalk never saves the key);
+- **anything else** (not in Zotero, a key taken by another work): open the item
+  or the paper's page, change it by hand, and have it looked up again.
 
 Without `ZOTERO`, nothing talks to Zotero: add the entries to the .bib
 yourself (from a Zotero export).

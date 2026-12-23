@@ -15,6 +15,10 @@ to in `.slide-app-version` (missing = 1); `make migrate` brings it up to date
   lecture's number). `make deps` / `nalk deps`, also run by `nalk check`:
   unknown ids are errors, a broken order warns. The dev servers draw the
   graph (`/_deps`, **shift-D**). See docs/authoring.md.
+- `make fix-refs` / `nalk fix-refs`: the references that `nalk sync` cannot
+  complete, fixed one by one, after asking: an old entry of the .bib replaced,
+  a preprint updated in the local Zotero (10) into the version cited. The
+  messages of `sync` tell the two cases apart. See docs/citations.md.
 - `nalk label` finds the headings and labels with Typst's parser.
 - `#sourced(..sources, fact)`: a fact with its source(s), a publication (as
   `#reference`) or a web page (as `#source`). On the web, hovering a

@@ -392,6 +392,7 @@ def _fetch(bib: str, src: pathlib.Path, items: dict, missing: set[str] | None) -
         if missing is not None and written in missing:
             continue
         ref = zotero.find(r["ident"], canonical, r["raw"]) if r["ident"] else None
+        by_ident = ref is not None
         if not ref and title:
             ref = zotero.find_title(title, year, norm_title)
         entry = zotero.biblatex(ref) if ref else None
@@ -403,9 +404,16 @@ def _fetch(bib: str, src: pathlib.Path, items: dict, missing: set[str] | None) -
         key = re.match(r"@\w+\{([^,\s]+),", entry).group(1)
         if key in keys or set(entry_ids(entry)) & known:
             print(
-                f"reference {written}: Zotero gives {key}, whose key or "
-                f"identifier is already in {bib}: cite it as <{key}>, or fix "
-                "it in Zotero (one item per work, with the identifier cited)",
+                f"reference {written}: "
+                + (
+                    f"{bib} has an older entry of Zotero's {key}, without this "
+                    "identifier: replace it"
+                    if by_ident or not r["ident"]
+                    else f"Zotero has it as {key}, under another identifier (a "
+                    "preprint?): set the cited one in Zotero, then replace the "
+                    f"entry in {bib}"
+                )
+                + " (`nalk fix-refs` does it)",
                 file=sys.stderr,
             )
             # not looked up again on each change (a Zotero lookup takes
